@@ -1,28 +1,32 @@
 
 setup_conda_sra <- function() {
-  
+  system("conda create -n sra_env -c conda-forge -c bioconda sra-tools")
 }
 
 document_conda_sra <- function(write_yml = FALSE) {
-  out <- system("ls -la", intern = TRUE)
+  out <- system("conda sra_env export", intern = TRUE)
   ifelse(write_yml, readr::write_lines(out, sep = "\n"), NA)
   return(cat(out, sep = "\n"))
 }
 
 setup_conda_sylph <- function() {
-
+  system("conda create -n sylph_env -c conda-forge -c bioconda sylph")
 }
 
 document_conda_sylph <- function() {
-
+  out <- system("conda sylph_env export", intern = TRUE)
+  ifelse(write_yml, readr::write_lines(out, sep = "\n"), NA)
+  return(cat(out, sep = "\n"))
 }
 
 setup_conda_sourmash <- function() {
-
+  system("conda create -n smash_env -c conda-forge -c bioconda sourmash")
 }
 
 document_conda_sourmash <- function() {
-
+  out <- system("conda smash_env export", intern = TRUE)
+  ifelse(write_yml, readr::write_lines(out, sep = "\n"), NA)
+  return(cat(out, sep = "\n"))
 }
 
 setup_conda_funprofiler <- function() {
