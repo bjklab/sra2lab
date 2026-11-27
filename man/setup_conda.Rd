@@ -39,7 +39,9 @@ Each `setup_conda_*()` function creates a conda environment holding one
 tool, installed from the conda-forge and bioconda channels:
 \describe{
   \item{`setup_conda_sra()`}{[SRA Toolkit](https://github.com/ncbi/sra-tools)
-    (`sra-tools`), in `sra_env`.}
+    (`sra-tools`) and [EDirect](https://www.ncbi.nlm.nih.gov/books/NBK179288/)
+    (`entrez-direct`, which provides `esearch` and `efetch` for
+    [get_bioproject_runs()]), in `sra_env`.}
   \item{`setup_conda_sylph()`}{[sylph](https://github.com/bluenote-1577/sylph),
     in `sylph_env`.}
   \item{`setup_conda_sourmash()`}{[sourmash](https://github.com/sourmash-bio/sourmash),

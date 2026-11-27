@@ -6,12 +6,17 @@ Authors@R:
     person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
            role = c("aut", "cre"))
 Description: Creates and documents conda environments for the tools used to
-    download sequence data from the NCBI Sequence Read Archive (SRA Toolkit)
-    and to profile it (sylph, sourmash and fmh-funprofiler).
+    find and download sequence data from the NCBI Sequence Read Archive (SRA
+    Toolkit and EDirect) and to profile it (sylph, sourmash and
+    fmh-funprofiler). Retrieves run-level SRA and BioSample metadata for a
+    BioProject.
 URL: http://github.com/bjklab/sra2lab
 SystemRequirements: conda (e.g. Miniconda)
 Depends:
     R (>= 4.0)
+Imports:
+    tibble,
+    xml2
 Suggests:
     testthat (>= 3.0.0)
 License: MIT + file LICENSE

@@ -38,7 +38,7 @@ test_that("setup functions build the expected conda create commands", {
   expect_equal(
     calls$args[[1]],
     c("create", "-n", "sra_env", "-c", "conda-forge", "-c", "bioconda",
-      "sra-tools")
+      "sra-tools", "entrez-direct")
   )
   expect_equal(calls$args[[2]][c(3, 8)], c("sylph_env", "sylph"))
   expect_equal(

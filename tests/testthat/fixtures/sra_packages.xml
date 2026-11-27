@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Synthetic efetch -db sra -format xml output, modeled on lv2sra submissions -->
+<EXPERIMENT_PACKAGE_SET>
+  <EXPERIMENT_PACKAGE>
+    <EXPERIMENT accession="SRX0000001" alias="MOT-0001">
+      <TITLE>Shotgun metagenomic sequencing of stool: MOT-0001</TITLE>
+      <STUDY_REF accession="SRP000001">
+        <IDENTIFIERS>
+          <EXTERNAL_ID namespace="BioProject">PRJNA000001</EXTERNAL_ID>
+        </IDENTIFIERS>
+      </STUDY_REF>
+      <DESIGN>
+        <LIBRARY_DESCRIPTOR>
+          <LIBRARY_NAME>MOT-0001</LIBRARY_NAME>
+          <LIBRARY_STRATEGY>WGS</LIBRARY_STRATEGY>
+          <LIBRARY_SOURCE>METAGENOMIC</LIBRARY_SOURCE>
+          <LIBRARY_SELECTION>RANDOM</LIBRARY_SELECTION>
+          <LIBRARY_LAYOUT><PAIRED/></LIBRARY_LAYOUT>
+        </LIBRARY_DESCRIPTOR>
+      </DESIGN>
+      <PLATFORM>
+        <ILLUMINA><INSTRUMENT_MODEL>Illumina NovaSeq 6000</INSTRUMENT_MODEL></ILLUMINA>
+      </PLATFORM>
+    </EXPERIMENT>
+    <STUDY accession="SRP000001">
+      <IDENTIFIERS>
+        <EXTERNAL_ID namespace="BioProject" label="primary">PRJNA000001</EXTERNAL_ID>
+      </IDENTIFIERS>
+      <DESCRIPTOR><STUDY_TITLE>Example metagenome study</STUDY_TITLE></DESCRIPTOR>
+    </STUDY>
+    <SAMPLE accession="SRS0000001">
+      <IDENTIFIERS>
+        <EXTERNAL_ID namespace="BioSample">SAMN00000001</EXTERNAL_ID>
+      </IDENTIFIERS>
+      <SAMPLE_NAME>
+        <TAXON_ID>408170</TAXON_ID>
+        <SCIENTIFIC_NAME>human gut metagenome</SCIENTIFIC_NAME>
+      </SAMPLE_NAME>
+      <SAMPLE_ATTRIBUTES>
+        <SAMPLE_ATTRIBUTE><TAG>sample_name</TAG><VALUE>MOT-0001</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>sample_title</TAG><VALUE>P001 Stool</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>host</TAG><VALUE>Homo sapiens</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>isolation_source</TAG><VALUE>stool</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>collection_date</TAG><VALUE>2025-03-14</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>geo_loc_name</TAG><VALUE>USA: Pennsylvania, Philadelphia</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>lat_lon</TAG><VALUE>39.95 N 75.19 W</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>host_subject_id</TAG><VALUE>P001</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>organism</TAG><VALUE>human gut metagenome</VALUE></SAMPLE_ATTRIBUTE>
+      </SAMPLE_ATTRIBUTES>
+    </SAMPLE>
+    <RUN_SET>
+      <RUN accession="SRR0000001" alias="MOT-0001_L001" total_spots="1000" total_bases="300000" size="123456" published="2026-01-02 03:04:05"/>
+      <RUN accession="SRR0000002" alias="MOT-0001_L002" total_spots="2000" total_bases="600000" size="234567" published="2026-01-02 03:04:05"/>
+    </RUN_SET>
+  </EXPERIMENT_PACKAGE>
+  <EXPERIMENT_PACKAGE>
+    <EXPERIMENT accession="SRX0000002">
+      <TITLE>Shotgun metagenomic sequencing of buffer: MOT-0002</TITLE>
+      <DESIGN>
+        <LIBRARY_DESCRIPTOR>
+          <LIBRARY_NAME>MOT-0002</LIBRARY_NAME>
+          <LIBRARY_STRATEGY>WGS</LIBRARY_STRATEGY>
+          <LIBRARY_SOURCE>METAGENOMIC</LIBRARY_SOURCE>
+          <LIBRARY_SELECTION>RANDOM</LIBRARY_SELECTION>
+          <LIBRARY_LAYOUT><SINGLE/></LIBRARY_LAYOUT>
+        </LIBRARY_DESCRIPTOR>
+      </DESIGN>
+      <PLATFORM>
+        <ILLUMINA><INSTRUMENT_MODEL>Illumina NovaSeq 6000</INSTRUMENT_MODEL></ILLUMINA>
+      </PLATFORM>
+    </EXPERIMENT>
+    <STUDY accession="SRP000001">
+      <IDENTIFIERS>
+        <EXTERNAL_ID namespace="BioProject" label="primary">PRJNA000001</EXTERNAL_ID>
+      </IDENTIFIERS>
+    </STUDY>
+    <SAMPLE accession="SRS0000002">
+      <IDENTIFIERS>
+        <EXTERNAL_ID namespace="BioSample">SAMN00000002</EXTERNAL_ID>
+      </IDENTIFIERS>
+      <SAMPLE_NAME>
+        <TAXON_ID>2994539</TAXON_ID>
+        <SCIENTIFIC_NAME>blank sample</SCIENTIFIC_NAME>
+      </SAMPLE_NAME>
+      <SAMPLE_ATTRIBUTES>
+        <SAMPLE_ATTRIBUTE><TAG>sample_name</TAG><VALUE>MOT-0002</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>isolation_source</TAG><VALUE>buffer</VALUE></SAMPLE_ATTRIBUTE>
+        <SAMPLE_ATTRIBUTE><TAG>collection_date</TAG><VALUE>2025-03-15</VALUE></SAMPLE_ATTRIBUTE>
+      </SAMPLE_ATTRIBUTES>
+    </SAMPLE>
+    <RUN_SET>
+      <RUN accession="SRR0000003" total_spots="10" total_bases="3000" size="999"/>
+    </RUN_SET>
+  </EXPERIMENT_PACKAGE>
+</EXPERIMENT_PACKAGE_SET>

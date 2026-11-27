@@ -4,7 +4,9 @@
 #' tool, installed from the conda-forge and bioconda channels:
 #' \describe{
 #'   \item{`setup_conda_sra()`}{[SRA Toolkit](https://github.com/ncbi/sra-tools)
-#'     (`sra-tools`), in `sra_env`.}
+#'     (`sra-tools`) and [EDirect](https://www.ncbi.nlm.nih.gov/books/NBK179288/)
+#'     (`entrez-direct`, which provides `esearch` and `efetch` for
+#'     [get_bioproject_runs()]), in `sra_env`.}
 #'   \item{`setup_conda_sylph()`}{[sylph](https://github.com/bluenote-1577/sylph),
 #'     in `sylph_env`.}
 #'   \item{`setup_conda_sourmash()`}{[sourmash](https://github.com/sourmash-bio/sourmash),
@@ -49,7 +51,8 @@ NULL
 #' @export
 setup_conda_sra <- function(env_name = "sra_env", yes = FALSE,
                             overwrite = FALSE) {
-  conda_create(env_name, "sra-tools", yes = yes, overwrite = overwrite)
+  conda_create(env_name, c("sra-tools", "entrez-direct"), yes = yes,
+               overwrite = overwrite)
 }
 
 #' @rdname setup_conda
@@ -181,8 +184,10 @@ conda_bin <- function(default = "~/miniconda3/bin/conda") {
 
 conda_channels <- c("conda-forge", "bioconda")
 
-run_conda <- function(args, intern = FALSE) {
-  system2(conda_bin(), args = shQuote(args), stdout = if (intern) TRUE else "")
+# `stdout`: "" prints to the console, TRUE captures the output as a character
+# vector, and a file path writes it to that file.
+run_conda <- function(args, intern = FALSE, stdout = if (intern) TRUE else "") {
+  system2(conda_bin(), args = shQuote(args), stdout = stdout)
 }
 
 conda_env_names <- function() {
