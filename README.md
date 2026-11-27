@@ -35,7 +35,8 @@ setup_conda_sra()
 setup_conda_sylph(yes = TRUE)
 
 # print an environment's specification and save it for reproducibility
-document_conda_sra(write_yml = TRUE, file = "envs/sra_env.yml")
+# (writes methods/sra_env.yml; use `dir` to save it elsewhere)
+document_conda_sra(write_yml = TRUE)
 ```
 
 ## BioProject run metadata

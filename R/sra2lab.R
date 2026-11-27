@@ -98,46 +98,56 @@ setup_conda_funprofiler <- function(env_name = "funprofiler_env", yes = FALSE,
 #' with `conda env create -f <file>`.
 #'
 #' @param env_name Name of the conda environment to export.
-#' @param write_yml If `TRUE`, write the export to `file`.
-#' @param file Path of the YAML file to write when `write_yml` is `TRUE`.
-#'   Defaults to `<env_name>.yml` in the working directory.
+#' @param write_yml If `TRUE`, write the export to `<dir>/<file>`.
+#' @param dir Directory to save the YAML file in when `write_yml` is `TRUE`.
+#'   Created if needed. Defaults to `methods/` in the working directory.
+#' @param file Name of the YAML file to write in `dir`. Defaults to
+#'   `<env_name>.yml`.
 #'
 #' @return The lines of the environment export, invisibly.
 #' @name document_conda
 #' @examples
 #' \dontrun{
 #' document_conda_sra()
-#' document_conda_sylph(write_yml = TRUE, file = tempfile(fileext = ".yml"))
+#' # writes methods/sylph_env.yml
+#' document_conda_sylph(write_yml = TRUE)
+#'
+#' # writes envs/sra.yml
+#' document_conda_sra(write_yml = TRUE, dir = "envs", file = "sra.yml")
 #' }
 NULL
 
 #' @rdname document_conda
 #' @export
 document_conda_sra <- function(env_name = "sra_env", write_yml = FALSE,
+                               dir = "methods",
                                file = paste0(env_name, ".yml")) {
-  conda_export(env_name, write_yml = write_yml, file = file)
+  conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
 }
 
 #' @rdname document_conda
 #' @export
 document_conda_sylph <- function(env_name = "sylph_env", write_yml = FALSE,
+                                 dir = "methods",
                                  file = paste0(env_name, ".yml")) {
-  conda_export(env_name, write_yml = write_yml, file = file)
+  conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
 }
 
 #' @rdname document_conda
 #' @export
 document_conda_sourmash <- function(env_name = "smash_env", write_yml = FALSE,
+                                    dir = "methods",
                                     file = paste0(env_name, ".yml")) {
-  conda_export(env_name, write_yml = write_yml, file = file)
+  conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
 }
 
 #' @rdname document_conda
 #' @export
 document_conda_funprofiler <- function(env_name = "funprofiler_env",
                                        write_yml = FALSE,
+                                       dir = "methods",
                                        file = paste0(env_name, ".yml")) {
-  conda_export(env_name, write_yml = write_yml, file = file)
+  conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
 }
 
 #' Locate the conda executable
@@ -233,7 +243,8 @@ conda_create <- function(env_name, packages, channels = conda_channels,
   invisible(run_conda(args))
 }
 
-conda_export <- function(env_name, write_yml = FALSE, file = NULL) {
+conda_export <- function(env_name, write_yml = FALSE, dir = "methods",
+                         file = paste0(env_name, ".yml")) {
   out <- run_conda(c("env", "export", "-n", env_name), intern = TRUE)
   status <- attr(out, "status")
   if (!is.null(status) && status != 0) {
@@ -241,8 +252,17 @@ conda_export <- function(env_name, write_yml = FALSE, file = NULL) {
          call. = FALSE)
   }
   if (isTRUE(write_yml)) {
-    writeLines(out, file)
-    message("Wrote ", file)
+    if (!is.character(dir) || length(dir) != 1 || is.na(dir) || !nzchar(dir)) {
+      stop("`dir` must be a single directory path.", call. = FALSE)
+    }
+    if (!is.character(file) || length(file) != 1 || is.na(file) ||
+        !nzchar(file)) {
+      stop("`file` must be a single file name.", call. = FALSE)
+    }
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    path <- file.path(dir, file)
+    writeLines(out, path)
+    message("Wrote ", path)
   }
   cat(out, sep = "\n")
   invisible(out)

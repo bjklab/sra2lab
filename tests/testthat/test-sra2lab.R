@@ -75,18 +75,65 @@ test_that("document functions export, print and optionally write YAML", {
   expect_equal(out, yml)
   expect_equal(calls$args[[1]], c("env", "export", "-n", "sra_env"))
 
-  file <- tempfile(fileext = ".yml")
+  dir <- file.path(tempfile(), "nested", "envs")
   expect_message(
-    expect_output(document_conda_sylph(write_yml = TRUE, file = file)),
-    "Wrote"
+    expect_output(document_conda_sylph(write_yml = TRUE, dir = dir,
+                                       file = "sylph.yml")),
+    "Wrote .*sylph\\.yml"
   )
-  expect_equal(readLines(file), yml)
+  expect_equal(readLines(file.path(dir, "sylph.yml")), yml)
   expect_equal(calls$args[[2]][4], "sylph_env")
 
   expect_output(document_conda_sourmash())
   expect_output(document_conda_funprofiler())
   expect_equal(calls$args[[3]][4], "smash_env")
   expect_equal(calls$args[[4]][4], "funprofiler_env")
+})
+
+test_that("write_yml = TRUE saves <env_name>.yml in methods/ by default", {
+  yml <- c("name: x", "dependencies: []")
+  capture_conda_calls(output = yml)
+  wd <- tempfile("wd")
+  dir.create(wd)
+  old <- setwd(wd)
+  on.exit(setwd(old), add = TRUE)
+
+  # nothing is written, and no directory created, unless write_yml = TRUE
+  expect_output(document_conda_sra())
+  expect_false(dir.exists("methods"))
+
+  fns <- list(document_conda_sra, document_conda_sylph,
+              document_conda_sourmash, document_conda_funprofiler)
+  for (fn in fns) {
+    expect_equal(formals(fn)$dir, "methods")
+    suppressMessages(expect_output(fn(write_yml = TRUE)))
+  }
+  expect_setequal(
+    list.files("methods"),
+    c("sra_env.yml", "sylph_env.yml", "smash_env.yml", "funprofiler_env.yml")
+  )
+  expect_equal(readLines(file.path("methods", "sra_env.yml")), yml)
+
+  # an env_name sets the default file name
+  suppressMessages(expect_output(
+    document_conda_sra(env_name = "other_env", write_yml = TRUE)
+  ))
+  expect_true(file.exists(file.path("methods", "other_env.yml")))
+})
+
+test_that("document functions check `dir` and `file`", {
+  capture_conda_calls(output = "name: x")
+  expect_error(
+    suppressMessages(expect_output(document_conda_sra(write_yml = TRUE,
+                                                      dir = c("a", "b")))),
+    "`dir`"
+  )
+  expect_error(
+    suppressMessages(expect_output(document_conda_sra(write_yml = TRUE,
+                                                      dir = tempfile(),
+                                                      file = ""))),
+    "`file`"
+  )
 })
 
 test_that("document functions error when conda export fails", {
