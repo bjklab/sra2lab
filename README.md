@@ -1,7 +1,10 @@
 # sra2lab
 
 The *sra2lab* package sets up and documents the conda environments used to
-download sequence data from the NCBI Sequence Read Archive and to profile it.
+find and download sequence data from the NCBI Sequence Read Archive (SRA) and
+to profile it. It also retrieves run-level SRA and BioSample metadata for a
+BioProject, and sketches SRA runs with sourmash one run at a time, so a whole
+BioProject can be sketched without storing all of its reads locally.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
@@ -27,54 +30,127 @@ options(sra2lab.conda = "/path/to/conda")
 
 ## Example Workflow
 
+This example sketches the smallest runs of a public human gut metagenome
+BioProject, [PRJNA1566796](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1566796)
+(53 paired-end Illumina runs of about 20–820 MB each). Run it from your project
+directory: the environment files go to `methods/` and the signatures to
+`data/smash/`.
+
+### 1. Set up the conda environments
+
 ```r
 library(sra2lab)
 
-# create the environments
-setup_conda_sra()
-setup_conda_sylph(yes = TRUE)
+# SRA Toolkit (fasterq-dump) + EDirect (esearch, efetch), in sra_env
+setup_conda_sra(yes = TRUE)
 
-# print an environment's specification and save it for reproducibility
-# (writes methods/sra_env.yml; use `dir` to save it elsewhere)
-document_conda_sra(write_yml = TRUE)
+# sourmash, in smash_env
+setup_conda_sourmash(yes = TRUE)
 ```
 
-## BioProject run metadata
+`yes = TRUE` lets conda install without asking for confirmation. If an
+environment already exists, these calls stop with an error and leave it
+untouched; use `overwrite = TRUE` to remove and recreate it.
+
+### 2. Document the environments
+
+```r
+# print each environment's specification and save it for your methods:
+# writes methods/sra_env.yml and methods/smash_env.yml
+document_conda_sra(write_yml = TRUE)
+document_conda_sourmash(write_yml = TRUE)
+```
+
+Either environment can be recreated elsewhere with
+`conda env create -f methods/sra_env.yml`. Use `dir` to save the files
+somewhere other than `methods/`.
+
+### 3. Get the run metadata for a BioProject
+
+```r
+runs <- get_bioproject_runs("PRJNA1566796")
+runs
+#> # A tibble: 53 × 32
+#> # ℹ 32 variables: run_accession <chr>, run_alias <chr>, spots <dbl>, ...
+
+# run, experiment, library and sample columns, then one column per BioSample
+# attribute given at submission (e.g. collection_date, host, geo_loc_name)
+names(runs)
+
+# keep the metadata alongside the signatures
+dir.create("data", showWarnings = FALSE)
+write.csv(runs, "data/PRJNA1566796_runs.csv", row.names = FALSE)
+```
 
 `get_bioproject_runs()` runs `esearch -db sra -query <bioproject> | efetch -format xml`
-inside `sra_env` and returns a tibble with one row per SRA run (SRR ID). The
-columns hold run, experiment, library and sample accessions, plus every
-BioSample attribute given at submission (e.g. `sample_name`, `sample_title`,
-`host`, `isolation_source`, `collection_date`, `geo_loc_name`, `lat_lon`,
-`host_subject_id`).
+inside `sra_env` and returns one row per SRA run (SRR ID). Which BioSample
+attribute columns appear depends on what the submitters provided; for
+submissions made with [lv2sra](https://github.com/bjklab/lv2sra) they include
+`sample_name`, `sample_title`, `host`, `isolation_source`, `collection_date`,
+`geo_loc_name`, `lat_lon` and `host_subject_id`.
+
+### 4. Sketch the runs with sourmash
 
 ```r
-runs <- get_bioproject_runs("PRJNA123456")
-runs[, c("run_accession", "sample_name", "isolation_source", "collection_date")]
+# pick the runs to sketch, e.g. shotgun metagenomes, smallest first
+wgs <- runs[runs$library_strategy == "WGS", ]
+wgs <- wgs[order(wgs$size), ]
+to_sketch <- head(wgs, 2)
+
+res <- smash_runs(to_sketch, k = 31, scaled = 1000, method = "abund", seed = 42)
+#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: sketching ...
+#> [1/2] SRR41944128: wrote data/smash/smash_SRR41944128.sig
+#> [2/2] SRR41944112: downloading ...
+#> [2/2] SRR41944112: sketching ...
+#> [2/2] SRR41944112: wrote data/smash/smash_SRR41944112.sig
+#> Done: 2 sketched, 0 skipped, 0 failed.
+
+res
+#> # A tibble: 2 × 4
+#>   run_accession signature                        status   message
+#>   <chr>         <chr>                            <chr>    <chr>
+#> 1 SRR41944128   data/smash/smash_SRR41944128.sig sketched <NA>
+#> 2 SRR41944112   data/smash/smash_SRR41944112.sig sketched <NA>
 ```
 
-`sra_env` environments created before EDirect was added can be rebuilt with
-`setup_conda_sra(overwrite = TRUE)`.
+For each run in turn, `smash_runs()` downloads the reads with
+`fasterq-dump --split-spot` (both mates of a pair in one file) into
+`working_data.fastq.gz`, sketches them with
+`sourmash sketch dna -p k=31,scaled=1000,abund,seed=42`, and writes
+`data/smash/smash_<SRR>.sig`, with the signature named after the run. Only one
+run's reads are on disk at a time, and `working_data.fastq.gz` is deleted at
+the end. `fasterq-dump` also needs temporary space in the working directory
+while it downloads.
 
-## Sketching runs with sourmash
-
-`smash_runs()` takes the output of `get_bioproject_runs()` (or a filtered
-version of it) and, one run at a time, downloads the reads with
-`fasterq-dump --split-spot` into `working_data.fastq.gz`, sketches them with
-`sourmash sketch dna`, and writes `data/smash/smash_<SRR>.sig`. Only one run's
-reads are on disk at any time, and `working_data.fastq.gz` is deleted at the
-end.
+### 5. Check the results
 
 ```r
-runs <- get_bioproject_runs("PRJNA123456")
-setup_conda_sourmash()
-res <- smash_runs(runs, k = 31, scaled = 1000, method = "abund", seed = 42)
-res[res$status == "failed", ]
+# any runs that failed, and why
+res[res$status == "failed", c("run_accession", "message")]
+
+# join the signature paths back onto the metadata (runs sketched now, or
+# skipped because their signature already existed)
+sketched <- merge(runs, res[!is.na(res$signature), ], by = "run_accession")
 ```
 
-Runs whose signature already exists are skipped, so an interrupted job can be
-restarted with the same call (`overwrite = TRUE` re-sketches them).
+To sketch the rest of the BioProject, run `smash_runs(wgs)`. Runs whose
+signature already exists are skipped, so an interrupted job can be restarted
+with the same call (`overwrite = TRUE` sketches them again). A run that fails
+to download or sketch is reported with a warning, and the remaining runs still
+go ahead.
 
-`fasterq-dump` and `sourmash` print a lot of progress output; `quiet = TRUE`
-hides it (the default is `quiet = FALSE`). If a step fails, the end of its
-output is kept in the result's `message` column.
+`fasterq-dump` and `sourmash` print a lot of progress output;
+`smash_runs(..., quiet = TRUE)` hides it (the default is `quiet = FALSE`). If
+a step fails, the end of its output is kept in the result's `message` column.
+
+## Notes
+
+- `sra_env` environments created before EDirect was added can be rebuilt with
+  `setup_conda_sra(overwrite = TRUE)`.
+- NCBI limits requests without an API key to 3 per second. EDirect uses the key
+  in the `NCBI_API_KEY` environment variable when it is set, and sends the
+  address in `EMAIL` (otherwise `<username>@<hostname>`) with each request.
+  Both can be set in `~/.Renviron`.
+- EDirect may print `curl ... unexpected eof` messages when NCBI drops a
+  connection; it retries on its own, so these can usually be ignored.
