@@ -1,0 +1,176 @@
+# run_conda() is mocked throughout, so these tests never call conda.
+
+# A `conda env list` listing to return from the mock.
+fake_env_list <- c(
+  "# conda environments:",
+  "#",
+  "# * -> active",
+  "base                     /home/user/miniconda3",
+  "sylph_env             *  /home/user/miniconda3/envs/sylph_env",
+  "                         /other/place/unnamed_env",
+  ""
+)
+
+# Mocks run_conda(). `conda env list` calls return `env_list` and are not
+# recorded; every other call is recorded in `calls$args`.
+capture_conda_calls <- function(env = parent.frame(), output = character(),
+                                env_list = character()) {
+  calls <- new.env()
+  calls$args <- list()
+  local_mocked_bindings(
+    run_conda = function(args, intern = FALSE) {
+      if (identical(args[1:2], c("env", "list"))) return(env_list)
+      calls$args[[length(calls$args) + 1]] <- args
+      if (intern) output else 0L
+    },
+    .env = env
+  )
+  calls
+}
+
+test_that("setup functions build the expected conda create commands", {
+  calls <- capture_conda_calls()
+
+  expect_equal(setup_conda_sra(), 0L)
+  setup_conda_sylph()
+  setup_conda_sourmash(env_name = "my_env", yes = TRUE)
+
+  expect_equal(
+    calls$args[[1]],
+    c("create", "-n", "sra_env", "-c", "conda-forge", "-c", "bioconda",
+      "sra-tools")
+  )
+  expect_equal(calls$args[[2]][c(3, 8)], c("sylph_env", "sylph"))
+  expect_equal(
+    calls$args[[3]],
+    c("create", "-n", "my_env", "-c", "conda-forge", "-c", "bioconda",
+      "sourmash", "--yes")
+  )
+})
+
+test_that("setup_conda_funprofiler() creates the env then pip installs", {
+  calls <- capture_conda_calls()
+
+  setup_conda_funprofiler()
+
+  expect_length(calls$args, 2)
+  expect_equal(
+    calls$args[[1]][-(1:7)],
+    c("pandas", "numpy", "sourmash", "biom-format")
+  )
+  expect_equal(calls$args[[2]][1:4], c("run", "-n", "funprofiler_env", "pip"))
+  expect_match(calls$args[[2]][6], "KoslickiLab/fmh-funprofiler", fixed = TRUE)
+})
+
+test_that("setup_conda_funprofiler() stops if conda create fails", {
+  local_mocked_bindings(run_conda = function(args, intern = FALSE) 1L)
+  expect_error(setup_conda_funprofiler(), "conda create")
+})
+
+test_that("document functions export, print and optionally write YAML", {
+  yml <- c("name: sra_env", "dependencies:", "  - sra-tools")
+  calls <- capture_conda_calls(output = yml)
+
+  expect_output(out <- document_conda_sra(), "name: sra_env")
+  expect_equal(out, yml)
+  expect_equal(calls$args[[1]], c("env", "export", "-n", "sra_env"))
+
+  file <- tempfile(fileext = ".yml")
+  expect_message(
+    expect_output(document_conda_sylph(write_yml = TRUE, file = file)),
+    "Wrote"
+  )
+  expect_equal(readLines(file), yml)
+  expect_equal(calls$args[[2]][4], "sylph_env")
+
+  expect_output(document_conda_sourmash())
+  expect_output(document_conda_funprofiler())
+  expect_equal(calls$args[[3]][4], "smash_env")
+  expect_equal(calls$args[[4]][4], "funprofiler_env")
+})
+
+test_that("document functions error when conda export fails", {
+  local_mocked_bindings(
+    run_conda = function(args, intern = FALSE) {
+      structure(character(), status = 1L)
+    }
+  )
+  expect_error(document_conda_sra(), "conda env export")
+})
+
+test_that("conda_bin() prefers the sra2lab.conda option", {
+  fake <- tempfile(fileext = ".yml")
+  file.create(fake)
+  old <- options(sra2lab.conda = fake)
+  on.exit(options(old), add = TRUE)
+  expect_equal(conda_bin(), fake)
+})
+
+test_that("conda_bin() errors when conda cannot be found", {
+  old_opt <- options(sra2lab.conda = NULL)
+  old_env <- Sys.getenv(c("CONDA_EXE", "PATH"), unset = NA)
+  on.exit({
+    options(old_opt)
+    for (v in names(old_env)) {
+      if (is.na(old_env[[v]])) Sys.unsetenv(v) else
+        do.call(Sys.setenv, as.list(old_env[v]))
+    }
+  }, add = TRUE)
+  Sys.unsetenv("CONDA_EXE")
+  Sys.setenv(PATH = tempfile())
+
+  expect_error(conda_bin(default = tempfile()), "Could not find conda")
+})
+
+test_that("conda_bin() falls back to the miniconda3 default path", {
+  old <- options(sra2lab.conda = NULL)
+  on.exit(options(old), add = TRUE)
+  fake <- tempfile()
+  file.create(fake)
+  expect_equal(conda_bin(default = fake), fake)
+  expect_equal(formals(conda_bin)$default, "~/miniconda3/bin/conda")
+})
+
+test_that("conda_env_names() parses named, active and unnamed environments", {
+  local_mocked_bindings(run_conda = function(args, intern = FALSE) fake_env_list)
+  names <- conda_env_names()
+  expect_true(all(c("base", "sylph_env", "unnamed_env") %in% names))
+  expect_false("*" %in% names)
+  expect_true(conda_env_exists("sylph_env"))
+  expect_false(conda_env_exists("sra_env"))
+})
+
+test_that("setup functions stop if the environment already exists", {
+  calls <- capture_conda_calls(env_list = fake_env_list)
+
+  expect_error(setup_conda_sylph(), "'sylph_env' already exists")
+  expect_error(setup_conda_funprofiler(env_name = "base"), "already exists")
+  expect_length(calls$args, 0)
+
+  # a name that does not exist yet is created as usual
+  setup_conda_sra()
+  expect_equal(calls$args[[1]][1:3], c("create", "-n", "sra_env"))
+})
+
+test_that("overwrite = TRUE removes the existing environment first", {
+  calls <- capture_conda_calls(env_list = fake_env_list)
+
+  expect_message(
+    setup_conda_sylph(overwrite = TRUE, yes = TRUE),
+    "Removing existing conda environment 'sylph_env'"
+  )
+  expect_equal(calls$args[[1]], c("env", "remove", "-n", "sylph_env", "--yes"))
+  expect_equal(calls$args[[2]][1:3], c("create", "-n", "sylph_env"))
+})
+
+test_that("setup stops if removing the existing environment fails", {
+  local_mocked_bindings(
+    run_conda = function(args, intern = FALSE) {
+      if (identical(args[1:2], c("env", "list"))) fake_env_list else 1L
+    }
+  )
+  expect_error(
+    suppressMessages(setup_conda_sylph(overwrite = TRUE)),
+    "conda env remove"
+  )
+})
