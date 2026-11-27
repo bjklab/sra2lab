@@ -184,10 +184,11 @@ conda_bin <- function(default = "~/miniconda3/bin/conda") {
 
 conda_channels <- c("conda-forge", "bioconda")
 
-# `stdout`: "" prints to the console, TRUE captures the output as a character
-# vector, and a file path writes it to that file.
-run_conda <- function(args, intern = FALSE, stdout = if (intern) TRUE else "") {
-  system2(conda_bin(), args = shQuote(args), stdout = stdout)
+# `stdout` / `stderr`: "" prints to the console, TRUE captures the output as
+# a character vector, and a file path writes it to that file.
+run_conda <- function(args, intern = FALSE, stdout = if (intern) TRUE else "",
+                      stderr = "") {
+  system2(conda_bin(), args = shQuote(args), stdout = stdout, stderr = stderr)
 }
 
 conda_env_names <- function() {

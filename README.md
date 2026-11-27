@@ -54,3 +54,26 @@ runs[, c("run_accession", "sample_name", "isolation_source", "collection_date")]
 
 `sra_env` environments created before EDirect was added can be rebuilt with
 `setup_conda_sra(overwrite = TRUE)`.
+
+## Sketching runs with sourmash
+
+`smash_runs()` takes the output of `get_bioproject_runs()` (or a filtered
+version of it) and, one run at a time, downloads the reads with
+`fasterq-dump --split-spot` into `working_data.fastq.gz`, sketches them with
+`sourmash sketch dna`, and writes `data/smash/smash_<SRR>.sig`. Only one run's
+reads are on disk at any time, and `working_data.fastq.gz` is deleted at the
+end.
+
+```r
+runs <- get_bioproject_runs("PRJNA123456")
+setup_conda_sourmash()
+res <- smash_runs(runs, k = 31, scaled = 1000, method = "abund", seed = 42)
+res[res$status == "failed", ]
+```
+
+Runs whose signature already exists are skipped, so an interrupted job can be
+restarted with the same call (`overwrite = TRUE` re-sketches them).
+
+`fasterq-dump` and `sourmash` print a lot of progress output; `quiet = TRUE`
+hides it (the default is `quiet = FALSE`). If a step fails, the end of its
+output is kept in the result's `message` column.
