@@ -83,6 +83,17 @@ file isn't found.
   two-stage database in the directory above your working directory. This file
   is several gigabytes; check that the download finished before using it, as
   sylph rejects an incomplete `.syl2db` file.
+
+  Other useful GTDB files are on the GTDB downloads page,
+  <https://gtdb.ecogenomic.org/downloads>. These include the bacterial and
+  archaeal metadata tables, which give each genome's GTDB taxonomy, quality
+  and other details, and the bacterial and archaeal tree files. The metadata
+  can be joined to sylph profiles by genome accession to add taxonomy: the
+  accession is part of the `Genome_file` column (e.g. `GCA_000437855.1`),
+  and appears in the metadata's `accession` column with an `RS_` or `GB_`
+  prefix (e.g. `GB_GCA_000437855.1`). The trees can be used for
+  phylogenetic analyses of the profiles. Use the files from the same GTDB
+  release as your sylph database (r232 for the default).
 - **`funprofiler_runs()`: a KEGG Orthology (KO) sketch.** Pre-built KO
   sketches are at <https://zenodo.org/records/10045253>. The default,
   `database = "../KOs_sketched_scaled_1000.sig.zip"` (about 100 MB), expects
@@ -143,16 +154,35 @@ untouched; use `overwrite = TRUE` to remove and recreate it.
 
 ```r
 # print each environment's specification and save it for your methods:
-# writes methods/sra_env.yml, methods/smash_env.yml and methods/sylph_env.yml
+# writes methods/sra_env.yml, methods/smash_env.yml, methods/sylph_env.yml
+# and methods/funprofiler_env.yml
 document_conda_sra(write_yml = TRUE)
 document_conda_sourmash(write_yml = TRUE)
 document_conda_sylph(write_yml = TRUE)
 document_conda_funprofiler(write_yml = TRUE)
 ```
 
-Either environment can be recreated elsewhere with
-`conda env create -f methods/sra_env.yml`. Use `dir` to save the files
-somewhere other than `methods/`.
+**Why document the environments?** The `document_conda_*()` functions make
+the processing reproducible. `setup_conda_*()` installs the newest versions
+of the tools available on the day it runs, so the same setup code run later
+can give different versions of sourmash, sylph or their dependencies, and
+results can change with them. Each YAML file records the exact conditions an
+analysis ran under: the conda channels and every package in the environment,
+with its exact version and build. Saving these files with your project (and
+in version control, alongside your code and outputs) lets you:
+
+- report the exact tool versions in a methods section;
+- recreate the same environment later, or on another computer, with
+  `conda env create -f methods/sra_env.yml`;
+- check whether an environment has changed since an analysis was run, by
+  documenting it again and comparing the files.
+
+Document the environments when you set them up, and again whenever you
+update or recreate them (`overwrite = TRUE`), so the saved files always
+match the outputs they produced. The exported builds are specific to the
+operating system they were made on, so recreating an environment on a
+different system (e.g. macOS to Linux) may need some packages adjusted. Use
+`dir` to save the files somewhere other than `methods/`.
 
 ### 3. Get the run metadata for a BioProject
 
@@ -410,3 +440,30 @@ outputs fail.
   Both can be set in `~/.Renviron`.
 - EDirect may print `curl ... unexpected eof` messages when NCBI drops a
   connection; it retries on its own, so these can usually be ignored.
+
+## Citing the tools
+
+If you use *sra2lab* to sketch or profile reads, please cite the tools it
+runs:
+
+- **sourmash** (`smash_runs()` and `smash_local()`; fmh-funprofiler also
+  uses sourmash to sketch and compare reads):
+  - Pierce NT, Irber L, Reiter T, Brooks P, Brown CT. Large-scale sequence
+    comparisons with sourmash. *F1000Research*. 2019;8:1006.
+    <https://doi.org/10.12688/f1000research.19675.1>
+  - Irber L, Pierce-Ward NT, Abuelanin M, et al. sourmash v4: A multitool to
+    quickly search, compare, and analyze genomic and metagenomic data sets.
+    *Journal of Open Source Software*. 2024;9(98):6830.
+    <https://doi.org/10.21105/joss.06830>
+- **sylph** (`sylph_runs()`, `sylph_local()`):
+  - Shaw J, Yu YW. Rapid species-level metagenome profiling and containment
+    estimation with sylph. *Nature Biotechnology*. 2025;43(8):1348–1359.
+    <https://doi.org/10.1038/s41587-024-02412-y>
+- **fmh-funprofiler** (`funprofiler_runs()`, `funprofiler_local()`):
+  - Hera MR, Liu S, Wei W, Rodriguez JS, Ma C, Koslicki D. Metagenomic
+    functional profiling: to sketch or not to sketch? *Bioinformatics*.
+    2024;40(Suppl 2):ii165–ii173.
+    <https://doi.org/10.1093/bioinformatics/btae397>
+
+`multiprocess_runs()` and `multiprocess_local()` use the tools above that are
+named in `process_path`.
