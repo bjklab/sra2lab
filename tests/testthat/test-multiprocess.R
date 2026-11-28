@@ -6,7 +6,7 @@
 # "funprofiler") to the samples it fails for.
 mock_multi <- function(env = parent.frame(),
                        envs = c("sra_env", "smash_env", "sylph_env",
-                                "funprofiler_env"),
+                                "funprofiler_env", "rgi_env"),
                        fail = list()) {
   calls <- new.env()
   calls$log <- character()
@@ -87,6 +87,20 @@ mock_multi <- function(env = parent.frame(),
         writeLines(c("ko_id,abundance", "ko:K00001,1"), args[10])
         return(0L)
       }
+      if ("bwt" %in% args) {
+        bwt <- args[match("rgi", args):length(args)]
+        reads <- bwt[c(match("-1", bwt), match("-2", bwt)) + 1]
+        reads <- reads[!is.na(reads)]
+        prefix <- bwt[match("-o", bwt) + 1]
+        id <- sub("_(kma|bowtie2|bwa).*$", "", basename(prefix))
+        log("rgi", id, reads)
+        calls$rgi_args <- bwt
+        if (fails("rgi", id)) return(1L)
+        for (f in c(rgi_bwt_outputs, rgi_bam_outputs)) {
+          writeLines(id, paste0(prefix, ".", f))
+        }
+        return(0L)
+      }
       stop("unexpected conda call: ", paste(args, collapse = " "))
     },
     .env = env
@@ -99,6 +113,8 @@ local_multi_dir <- function() {
   dir.create(dir)
   writeLines("db", file.path(dir, "gtdb.syl2db"))
   writeLines("db", file.path(dir, "KOs.sig.zip"))
+  dir.create(file.path(dir, "localDB"))
+  writeLines("ref", file.path(dir, "localDB", "card_reference.fasta"))
   dir
 }
 
@@ -106,9 +122,11 @@ local_multi_dir <- function() {
 multi_args <- function(dir) {
   list(sylph_database = file.path(dir, "gtdb.syl2db"),
        funprofiler_database = file.path(dir, "KOs.sig.zip"),
+       rgi_card_db = file.path(dir, "localDB"),
        smash_outdir = file.path(dir, "smash"),
        sylph_outdir = file.path(dir, "sylph"),
        funprofiler_outdir = file.path(dir, "funprofiler"),
+       rgi_outdir = file.path(dir, "rgi"),
        working_file = file.path(dir, "working_data.fastq.gz"))
 }
 
@@ -134,7 +152,7 @@ test_that("multiprocess_runs() downloads once and runs each pathway", {
 
   expect_s3_class(res, "tbl_df")
   expect_named(res, c("run_accession", "process", "k", "scaled", "method",
-                      "output", "status", "message"))
+                      "aligner", "output", "status", "message"))
   expect_equal(res$process, rep(c("smash", "sylph"), 2))
   expect_equal(res$status, rep(c("sketched", "profiled"), 2))
   expect_equal(res$k, rep(c(31, NA), 2))
@@ -173,7 +191,7 @@ test_that("process_path = all three runs all three, in the order given", {
   expect_true(all(file.exists(res$output)))
   # funcprofiler's leftover sketch was removed with the working file
   expect_setequal(list.files(dir),
-                  c("gtdb.syl2db", "KOs.sig.zip", "smash", "sylph",
+                  c("gtdb.syl2db", "KOs.sig.zip", "localDB", "smash", "sylph",
                     "funprofiler"))
   # the default is all three pathways
   expect_equal(eval(formals(multiprocess_runs)$process_path),
@@ -259,7 +277,7 @@ test_that("multiprocess_local() uses each specimen's pair for each pathway", {
     }
   )
   expect_named(res, c("specimen_id", "process", "k", "scaled", "method",
-                      "output", "status", "message"))
+                      "aligner", "output", "status", "message"))
   expect_equal(res$specimen_id, rep(c("S-1", "S-2", "S-3"), each = 3))
   expect_equal(res$status, c("sketched", "profiled", "profiled",
                              "sketched", "profiled", "profiled",
@@ -328,4 +346,104 @@ test_that("multiprocess_*() validate their arguments before downloading", {
   expect_error(multiprocess_local(tibble::tibble(specimen_id = "S-1"),
                                   file.path(dir, "nope")),
                "`local_files` must be an existing directory")
+})
+
+test_that("process_path = \"rgi\" adds RGI read mapping from the same reads", {
+  calls <- mock_multi()
+  dir <- local_multi_dir()
+  msgs <- capture_messages(res <- do.call(
+    multiprocess_runs,
+    c(list(runs, process_path = c("sylph", "rgi"),
+           rgi_aligner = c("kma", "bwa")),
+      multi_args(dir))
+  ))
+  # one download per run, then sylph, then rgi bwt once per aligner
+  expect_equal(calls$log, c("download SRR0000001", "sylph SRR0000001",
+                            "rgi SRR0000001", "rgi SRR0000001",
+                            "download SRR0000002", "sylph SRR0000002",
+                            "rgi SRR0000002", "rgi SRR0000002"))
+  expect_match(msgs, "Done: 2 profiled, 4 mapped, 0 skipped, 0 failed.",
+               fixed = TRUE, all = FALSE)
+  expect_equal(res$process, rep(c("sylph", "rgi", "rgi"), 2))
+  expect_equal(res$aligner, rep(c(NA, "kma", "bwa"), 2))
+  expect_equal(res$status, rep(c("profiled", "mapped", "mapped"), 2))
+  expect_equal(basename(res$output[1:3]),
+               c("SRR0000001_profiling.tsv",
+                 "SRR0000001_kma.gene_mapping_data.txt",
+                 "SRR0000001_bwa.gene_mapping_data.txt"))
+  # the same outputs as rgi_runs(), without the BAM
+  expect_setequal(list.files(file.path(dir, "rgi")),
+                  paste0(rep(c("SRR0000001", "SRR0000002"), each = 12),
+                         rep(c("_kma.", "_bwa."), each = 6),
+                         rgi_bwt_outputs))
+  # sylph and rgi read the same downloaded file
+  expect_identical(calls$seen[[1]], calls$seen[[2]])
+  expect_true("--local" %in% calls$rgi_args)
+
+  # the default process_path does not include rgi
+  expect_equal(eval(formals(multiprocess_runs)$process_path),
+               c("smash", "sylph", "funprofiler"))
+})
+
+test_that("multiprocess_local() runs rgi on the read pair", {
+  calls <- mock_multi()
+  dir <- local_multi_dir()
+  fastq <- file.path(dir, "fastq")
+  dir.create(fastq)
+  for (f in c("S-1_R1.fastq.gz", "S-1_R2.fastq.gz")) {
+    con <- gzfile(file.path(fastq, f), "w")
+    writeLines(paste0("@S-1/", sub("^.*_R([12]).*$", "\\1", f)), con)
+    close(con)
+  }
+  res <- suppressMessages(do.call(
+    multiprocess_local,
+    c(list(tibble::tibble(specimen_id = "S-1"), fastq,
+           process_path = c("rgi", "funprofiler")),
+      multi_args(dir))
+  ))
+  expect_equal(res$process, c("rgi", "funprofiler"))
+  expect_equal(res$status, c("mapped", "profiled"))
+  # rgi reads R1 and R2 as a pair; funprofiler reads them joined
+  expect_equal(calls$seen[[1]], c("@S-1/1", "@S-1/2"))
+  expect_equal(calls$seen[[2]], "@S-1/1|@S-1/2")
+  expect_equal(calls$rgi_args[c(3, 5)], c("-1", "-2"))
+})
+
+test_that("a failed rgi pathway does not fail the others", {
+  mock_multi(fail = list(rgi = "SRR0000001"))
+  dir <- local_multi_dir()
+  expect_warning(
+    res <- suppressMessages(do.call(
+      multiprocess_runs, c(list(runs[1, ], process_path = c("smash", "rgi")),
+                           multi_args(dir))
+    )),
+    "SRR0000001: rgi bwt failed"
+  )
+  expect_equal(res$status, c("sketched", "failed"))
+  expect_false(any(startsWith(list.files(file.path(dir, "rgi")),
+                              "SRR0000001")))
+})
+
+test_that("the rgi pathway's arguments and database are checked first", {
+  calls <- mock_multi()
+  dir <- local_multi_dir()
+  a <- multi_args(dir)
+  expect_error(do.call(multiprocess_runs,
+                       c(list(runs, process_path = "rgi",
+                              rgi_aligner = "minimap2"), a)),
+               "`rgi_aligner` must be one or more of")
+  expect_error(do.call(multiprocess_runs,
+                       c(list(runs, process_path = "rgi",
+                              rgi_include_other_models = TRUE), a)),
+               "lacks card_reference_all.fasta")
+  a$rgi_card_db <- file.path(dir, "missing", "localDB")
+  expect_error(do.call(multiprocess_runs, c(list(runs, process_path = "rgi"),
+                                            a)),
+               "CARD database not found")
+  expect_length(calls$log, 0)
+
+  mock_multi(envs = c("sra_env", "smash_env"))
+  expect_error(do.call(multiprocess_runs,
+                       c(list(runs, process_path = "rgi"), multi_args(dir))),
+               "'rgi_env' does not exist.*setup_conda_rgi")
 })

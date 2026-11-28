@@ -1,0 +1,71 @@
+# sra2lab 0.2.0
+
+## New features
+
+* `smash_local()`, `sylph_local()` and `funprofiler_local()` sketch and
+  profile paired-end reads already on disk. They take a table of specimen IDs
+  and a directory of FASTQ files, find each specimen's R1 and R2 files (as
+  lv2sra does), and write the same outputs as the `*_runs()` functions, named
+  by specimen ID.
+
+* `multiprocess_runs()` and `multiprocess_local()` run any combination of the
+  sourmash, sylph, funprofiler and RGI pathways (`process_path`) on each SRA
+  run or read pair, from a single download. Their outputs are the same files
+  the single-pathway functions write, so either can skip the other's outputs.
+
+* `setup_conda_rgi()` and `document_conda_rgi()` create and document a conda
+  environment (`rgi_env`) for the CARD Resistance Gene Identifier (RGI),
+  including the Jellyfish k-mer counter (`kmer-jellyfish`) that RGI needs.
+
+* `rgi_runs()` and `rgi_local()` find antibiotic resistance genes by mapping
+  reads to the Comprehensive Antibiotic Resistance Database (CARD) with
+  `rgi bwt`, writing to `data/rgi/`. They check before downloading anything
+  that the CARD data loaded in `card_db` (default `../localDB`) supports the
+  chosen options, and delete the BAM alignments unless `keep_bam = TRUE`.
+
+## Documentation
+
+* Two vignettes walk through complete workflows on BioProject PRJNA1556220:
+  `vignette("sylph-workflow")` (taxonomic profiling) and
+  `vignette("funprofiler-workflow")` (functional profiling). Their analysis
+  steps run on real results shipped with the package.
+
+* A pkgdown website, <https://bjklab.github.io/sra2lab/>, is built and
+  published by GitHub Actions.
+
+* The README describes the package's requirements (conda, the environment
+  each function needs, reference databases, and network and disk use), links
+  to the GTDB downloads and to the sylph, KO and CARD databases, explains why
+  to document conda environments for reproducible research, and lists
+  citations for the tools.
+
+## Other changes
+
+* All the `*_runs()` and `*_local()` functions now share one per-sample loop,
+  which records a result for each output file.
+
+# sra2lab 0.1.0
+
+* First version of the package.
+
+* `setup_conda_sra()`, `setup_conda_sylph()`, `setup_conda_sourmash()` and
+  `setup_conda_funprofiler()` create a conda environment for each tool,
+  stopping if the environment already exists unless `overwrite = TRUE`.
+  `conda_bin()` finds conda, using `~/miniconda3/bin/conda` by default.
+
+* `document_conda_sra()`, `document_conda_sylph()`,
+  `document_conda_sourmash()` and `document_conda_funprofiler()` export each
+  environment, optionally writing it to a YAML file in `methods/`.
+
+* `get_bioproject_runs()` lists the SRA runs in a BioProject, with their
+  experiment, library and BioSample metadata, using EDirect.
+
+* `smash_runs()` downloads each SRA run in turn and sketches it with
+  sourmash, with one signature file per combination of `k`, `scaled` and
+  `method`.
+
+* `sylph_runs()` downloads each SRA run in turn and profiles it with sylph.
+
+* `funprofiler_runs()` downloads each SRA run in turn and profiles its KEGG
+  Orthology groups with fmh-funprofiler, after checking that the KO database
+  has the requested `k` and `scaled`.

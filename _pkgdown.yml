@@ -47,8 +47,8 @@ reference:
       - rgi_reads
   - title: Run several pathways at once
     desc: >
-      Run any combination of the sourmash, sylph and funprofiler pathways on
-      each run or read pair, from a single download.
+      Run any combination of the sourmash, sylph, funprofiler and RGI
+      pathways on each run or read pair, from a single download.
     contents:
       - multiprocess
 

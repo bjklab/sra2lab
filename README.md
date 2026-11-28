@@ -425,8 +425,8 @@ reads file. Specimens without both read files are reported and recorded as
 ## Several pathways at once
 
 `multiprocess_runs()` and `multiprocess_local()` run any combination of the
-sourmash, sylph and funprofiler pathways on each sample, so each SRA run is
-downloaded (or each local read pair found) only once:
+sourmash, sylph, funprofiler and RGI pathways on each sample, so each SRA run
+is downloaded (or each local read pair found) only once:
 
 ```r
 # sourmash signatures and sylph profiles from one download per run
@@ -438,20 +438,30 @@ res <- multiprocess_runs(to_sketch, process_path = c("smash", "sylph"))
 #> ...
 #> Done: 2 sketched, 2 profiled, 0 skipped, 0 failed.
 
-# all three (the default), for local read pairs
+# the default three, for local read pairs
 res <- multiprocess_local(specimens, local_files = "fastq",
                           process_path = c("smash", "sylph", "funprofiler"))
+
+# all four, including antibiotic resistance genes with RGI
+res <- multiprocess_runs(
+  to_sketch, process_path = c("smash", "sylph", "funprofiler", "rgi")
+)
 ```
 
 The pathways run in the order given in `process_path`, and write exactly the
-same files as `smash_runs()`, `sylph_runs()` and `funprofiler_runs()` (or the
-`*_local()` functions), so outputs made one way are skipped the other.
+same files as `smash_runs()`, `sylph_runs()`, `funprofiler_runs()` and
+`rgi_runs()` (or the `*_local()` functions), so outputs made one way are
+skipped the other. The default `process_path` is the first three; add
+`"rgi"` to map reads to CARD as well (which needs CARD's data loaded, see
+[Antibiotic resistance genes with RGI](#antibiotic-resistance-genes-with-rgi)).
 Arguments that differ between tools carry the pathway's name: `smash_k`,
 `smash_scaled`, `smash_method` and `seed` for sourmash; `sylph_database` for
 sylph; `funprofiler_database`, `funprofiler_k`, `funprofiler_scaled` and
-`threshold_bp` for funprofiler; and `smash_outdir`, `sylph_outdir` and
-`funprofiler_outdir`. The result has one row per sample and output file,
-with a `process` column naming the pathway. If one pathway fails for a
+`threshold_bp` for funprofiler; `rgi_card_db`, `rgi_aligner`,
+`rgi_include_wildcard`, `rgi_include_other_models` and `rgi_keep_bam` for
+RGI; and `smash_outdir`, `sylph_outdir`, `funprofiler_outdir` and
+`rgi_outdir`. The result has one row per sample and output file, with a
+`process` column naming the pathway. If one pathway fails for a
 sample, the others still run; if the download fails, all of that sample's
 outputs fail.
 

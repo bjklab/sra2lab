@@ -1,8 +1,9 @@
 #' Run several processing pathways on each SRA run or local read pair
 #'
 #' `multiprocess_runs()` and `multiprocess_local()` combine [smash_runs()],
-#' [sylph_runs()] and [funprofiler_runs()] (or [smash_local()],
-#' [sylph_local()] and [funprofiler_local()]) so that each sample's reads are
+#' [sylph_runs()], [funprofiler_runs()] and [rgi_runs()] (or [smash_local()],
+#' [sylph_local()], [funprofiler_local()] and [rgi_local()]) so that each
+#' sample's reads are
 #' downloaded or found once, and then processed by every pathway named in
 #' `process_path` before moving on to the next sample:
 #' \describe{
@@ -13,6 +14,10 @@
 #'   \item{`"funprofiler"`}{KEGG Orthology profiles, as from
 #'     [funprofiler_runs()]:
 #'     `<funprofiler_outdir>/<id>_k<k>_scale<scaled>_ko_profiles.csv`.}
+#'   \item{`"rgi"`}{antibiotic resistance gene read mapping, as from
+#'     [rgi_runs()]:
+#'     `<rgi_outdir>/<id>_<aligner>[_wildcard][_other_models].gene_mapping_data.txt`,
+#'     with RGI's other outputs alongside.}
 #' }
 #' where `<id>` is the run accession (`multiprocess_runs()`) or the specimen
 #' ID (`multiprocess_local()`). The pathways run in the order given in
@@ -23,14 +28,15 @@
 #' For SRA runs, the reads are downloaded once per run into `working_file`
 #' (as in [smash_runs()]), which every pathway then reads; it is deleted at
 #' the end. For local reads, R1 and R2 are found as in [smash_local()]; the
-#' smash and sylph pathways read the pair directly, and the funprofiler
+#' smash, sylph and rgi pathways read the pair directly, and the funprofiler
 #' pathway joins them into `working_file` first.
 #'
 #' Arguments that mean different things for different tools are prefixed
 #' with the pathway's name: `smash_k` and `smash_scaled` are DNA k-mer sizes
 #' and scaled values for sourmash, while `funprofiler_k` and
 #' `funprofiler_scaled` are protein k-mer sizes and scaled values for
-#' `funcprofiler`. Arguments for pathways not in `process_path` are ignored,
+#' `funcprofiler`, and the `rgi_*` arguments are those of [rgi_runs()].
+#' Arguments for pathways not in `process_path` are ignored,
 #' and only the conda environments and databases of the chosen pathways need
 #' to exist. Every chosen pathway's arguments, environments and databases are
 #' checked before any reads are downloaded.
@@ -43,20 +49,25 @@
 #' finding the read pair) fails, all of that sample's outputs fail.
 #'
 #' @param process_path The pathways to run: one or more of `"smash"`,
-#'   `"sylph"` and `"funprofiler"`. Defaults to all three.
+#'   `"sylph"`, `"funprofiler"` and `"rgi"`. Defaults to `"smash"`, `"sylph"`
+#'   and `"funprofiler"`; add `"rgi"` to map reads to CARD as well.
 #' @param smash_k,smash_scaled,smash_method,seed The `k`, `scaled`, `method`
 #'   and `seed` of [smash_runs()].
 #' @param sylph_database The `database` of [sylph_runs()].
 #' @param funprofiler_database,funprofiler_k,funprofiler_scaled,threshold_bp
 #'   The `database`, `k`, `scaled` and `threshold_bp` of
 #'   [funprofiler_runs()].
-#' @param smash_outdir,sylph_outdir,funprofiler_outdir Output directories for
-#'   each pathway, with the same defaults as the single-pathway functions.
+#' @param rgi_card_db,rgi_aligner,rgi_include_wildcard,rgi_include_other_models,rgi_keep_bam
+#'   The `card_db`, `aligner`, `include_wildcard`, `include_other_models` and
+#'   `keep_bam` of [rgi_runs()].
+#' @param smash_outdir,sylph_outdir,funprofiler_outdir,rgi_outdir Output
+#'   directories for each pathway, with the same defaults as the
+#'   single-pathway functions.
 #' @param working_file Path of the temporary reads file: the downloaded reads
 #'   for `multiprocess_runs()`, or the joined R1 and R2 for the funprofiler
 #'   pathway of `multiprocess_local()`.
-#' @param threads Number of threads for `fasterq-dump`, `sylph sketch` and
-#'   `sylph profile`.
+#' @param threads Number of threads for `fasterq-dump`, `sylph sketch`,
+#'   `sylph profile` and `rgi bwt`.
 #' @param quiet If `TRUE`, hide the tools' console output. Defaults to
 #'   `FALSE`.
 #' @param overwrite If `TRUE`, make outputs that already exist again. If
@@ -65,16 +76,19 @@
 #' @inheritParams local_reads
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see
 #'   [setup_conda_funprofiler()]).
+#' @param rgi_env Conda environment with RGI (see [setup_conda_rgi()]).
 #'
 #' @return A tibble with one row per sample and output file, invisibly, with
 #'   columns `run_accession` (`multiprocess_runs()`) or `specimen_id`
-#'   (`multiprocess_local()`), `process` (`"smash"`, `"sylph"` or
-#'   `"funprofiler"`), `k`, `scaled` and `method` (the parameters of that
-#'   output, `NA` where they do not apply), `output` (path to the output file,
-#'   `NA` if it failed), `status` (`"sketched"`, `"profiled"`, `"skipped"` or
-#'   `"failed"`) and `message` (why it failed, otherwise `NA`).
-#' @seealso [smash_runs()], [sylph_runs()], [funprofiler_runs()] and
-#'   [smash_local()] for the single pathways.
+#'   (`multiprocess_local()`), `process` (`"smash"`, `"sylph"`,
+#'   `"funprofiler"` or `"rgi"`), `k`, `scaled`, `method` and `aligner` (the
+#'   parameters of that output, `NA` where they do not apply), `output` (path
+#'   to the output file, `NA` if it failed; for rgi, the
+#'   `gene_mapping_data.txt` file), `status` (`"sketched"`, `"profiled"`,
+#'   `"mapped"`, `"skipped"` or `"failed"`) and `message` (why it failed,
+#'   otherwise `NA`).
+#' @seealso [smash_runs()], [sylph_runs()], [funprofiler_runs()],
+#'   [rgi_runs()] and [smash_local()] for the single pathways.
 #' @name multiprocess
 #' @examples
 #' \dontrun{
@@ -84,8 +98,13 @@
 #' # sourmash signatures and sylph profiles from one download per run
 #' res <- multiprocess_runs(wgs, process_path = c("smash", "sylph"))
 #'
-#' # all three, with two k-mer sizes for sourmash
+#' # the default three, with two k-mer sizes for sourmash
 #' res <- multiprocess_runs(wgs, smash_k = c(21, 31))
+#'
+#' # all four, including RGI (CARD data loaded in ../localDB)
+#' res <- multiprocess_runs(
+#'   wgs, process_path = c("smash", "sylph", "funprofiler", "rgi")
+#' )
 #'
 #' # the same for local read pairs
 #' specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
@@ -105,33 +124,32 @@ multiprocess_runs <- function(runs,
                                 "../KOs_sketched_scaled_1000.sig.zip",
                               funprofiler_k = 11, funprofiler_scaled = 1000,
                               threshold_bp = 1000,
+                              rgi_card_db = "../localDB", rgi_aligner = "kma",
+                              rgi_include_wildcard = FALSE,
+                              rgi_include_other_models = FALSE,
+                              rgi_keep_bam = FALSE,
                               smash_outdir = file.path("data", "smash"),
                               sylph_outdir = file.path("data", "sylph"),
                               funprofiler_outdir =
                                 file.path("data", "funprofiler"),
+                              rgi_outdir = file.path("data", "rgi"),
                               working_file = "working_data.fastq.gz",
                               threads = 6, quiet = FALSE, overwrite = FALSE,
                               sra_env = "sra_env", smash_env = "smash_env",
                               sylph_env = "sylph_env",
-                              funprofiler_env = "funprofiler_env") {
+                              funprofiler_env = "funprofiler_env",
+                              rgi_env = "rgi_env") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_env(sra_env, "setup_conda_sra()")
-  check_pathways(process_path, smash_k, smash_scaled, smash_method, seed,
-                 sylph_database, funprofiler_database, funprofiler_k,
-                 funprofiler_scaled, threshold_bp, smash_env, sylph_env,
-                 funprofiler_env)
+  opts <- mget(pathway_args)
+  check_pathways(process_path, opts)
 
   on.exit(unlink(c(working_file, funcprofiler_leftovers(working_file))),
           add = TRUE)
-  paths <- build_pathways(
-    process_path, smash_k, smash_scaled, smash_method, seed, sylph_database,
-    funprofiler_database, funprofiler_k, funprofiler_scaled, threshold_bp,
-    smash_outdir, sylph_outdir, funprofiler_outdir, threads, quiet,
-    smash_env, sylph_env, funprofiler_env
-  )
+  paths <- build_pathways(process_path, opts)
   result <- run_pathways(
     accessions, "run_accession", paths,
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
@@ -153,24 +171,29 @@ multiprocess_local <- function(specimens, local_files,
                                  "../KOs_sketched_scaled_1000.sig.zip",
                                funprofiler_k = 11, funprofiler_scaled = 1000,
                                threshold_bp = 1000,
+                               rgi_card_db = "../localDB",
+                               rgi_aligner = "kma",
+                               rgi_include_wildcard = FALSE,
+                               rgi_include_other_models = FALSE,
+                               rgi_keep_bam = FALSE,
                                smash_outdir = file.path("data", "smash"),
                                sylph_outdir = file.path("data", "sylph"),
                                funprofiler_outdir =
                                  file.path("data", "funprofiler"),
+                               rgi_outdir = file.path("data", "rgi"),
                                working_file = "working_data.fastq.gz",
                                threads = 6, quiet = FALSE, overwrite = FALSE,
                                smash_env = "smash_env",
                                sylph_env = "sylph_env",
-                               funprofiler_env = "funprofiler_env") {
+                               funprofiler_env = "funprofiler_env",
+                               rgi_env = "rgi_env") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
-  check_pathways(process_path, smash_k, smash_scaled, smash_method, seed,
-                 sylph_database, funprofiler_database, funprofiler_k,
-                 funprofiler_scaled, threshold_bp, smash_env, sylph_env,
-                 funprofiler_env)
+  opts <- mget(pathway_args)
+  check_pathways(process_path, opts)
   pairs <- match_local_reads(ids, local_files)
 
   plain_file <- sub("\\.gz$", "", working_file)
@@ -179,10 +202,7 @@ multiprocess_local <- function(specimens, local_files,
   on.exit(unlink(c(joined, funcprofiler_leftovers(gz_file),
                    funcprofiler_leftovers(plain_file))), add = TRUE)
   paths <- build_pathways(
-    process_path, smash_k, smash_scaled, smash_method, seed, sylph_database,
-    funprofiler_database, funprofiler_k, funprofiler_scaled, threshold_bp,
-    smash_outdir, sylph_outdir, funprofiler_outdir, threads, quiet,
-    smash_env, sylph_env, funprofiler_env,
+    process_path, opts,
     # funcprofiler takes one file: join R1 and R2, and remove the joined
     # file once the pathway is done
     ko_reads = function(reads) join_reads(reads, gz_file, plain_file),
@@ -198,52 +218,68 @@ multiprocess_local <- function(specimens, local_files,
 
 # Internal helpers ---------------------------------------------------------
 
-pathway_names <- c("smash", "sylph", "funprofiler")
+pathway_names <- c("smash", "sylph", "funprofiler", "rgi")
+
+# The multiprocess_*() arguments passed on to the pathways, as a named list.
+pathway_args <- c(
+  "smash_k", "smash_scaled", "smash_method", "seed", "sylph_database",
+  "funprofiler_database", "funprofiler_k", "funprofiler_scaled",
+  "threshold_bp", "rgi_card_db", "rgi_aligner", "rgi_include_wildcard",
+  "rgi_include_other_models", "rgi_keep_bam", "smash_outdir", "sylph_outdir",
+  "funprofiler_outdir", "rgi_outdir", "threads", "quiet", "smash_env",
+  "sylph_env", "funprofiler_env", "rgi_env"
+)
 
 check_process_path <- function(process_path) {
   if (!is.character(process_path) || length(process_path) == 0 ||
       anyNA(process_path) || !all(process_path %in% pathway_names)) {
-    stop("`process_path` must be one or more of \"smash\", \"sylph\" and ",
-         "\"funprofiler\".", call. = FALSE)
+    stop("`process_path` must be one or more of \"smash\", \"sylph\", ",
+         "\"funprofiler\" and \"rgi\".", call. = FALSE)
   }
   unique(process_path)
 }
 
 # Check the arguments, environments and databases of the chosen pathways.
-check_pathways <- function(process_path, smash_k, smash_scaled, smash_method,
-                           seed, sylph_database, funprofiler_database,
-                           funprofiler_k, funprofiler_scaled, threshold_bp,
-                           smash_env, sylph_env, funprofiler_env) {
+# `o` is the named list of multiprocess_*() arguments (see pathway_args).
+check_pathways <- function(process_path, o) {
+  # rethrow a single-pathway error with the multiprocess argument names
+  renamed <- function(expr, prefix, args) {
+    tryCatch(expr, error = function(e) {
+      stop(prefix_args(conditionMessage(e), prefix, args), call. = FALSE)
+    })
+  }
   if ("smash" %in% process_path) {
-    tryCatch(check_sketch_args(smash_k, smash_scaled, smash_method, seed),
-             error = function(e) stop(prefix_args(conditionMessage(e),
-                                                  "smash_", c("k", "scaled", "method")),
-                                      call. = FALSE))
-    check_env(smash_env, "setup_conda_sourmash()")
+    renamed(check_sketch_args(o$smash_k, o$smash_scaled, o$smash_method,
+                              o$seed),
+            "smash_", c("k", "scaled", "method"))
+    check_env(o$smash_env, "setup_conda_sourmash()")
   }
   if ("sylph" %in% process_path) {
-    tryCatch(check_database(sylph_database, "sylph database"),
-             error = function(e) stop(sub("`database`", "`sylph_database`",
-                                          conditionMessage(e), fixed = TRUE),
-                                      call. = FALSE))
-    check_env(sylph_env, "setup_conda_sylph()")
+    renamed(check_database(o$sylph_database, "sylph database"),
+            "sylph_", "database")
+    check_env(o$sylph_env, "setup_conda_sylph()")
   }
   if ("funprofiler" %in% process_path) {
-    tryCatch(check_ko_args(funprofiler_k, funprofiler_scaled, threshold_bp),
-             error = function(e) stop(prefix_args(conditionMessage(e),
-                                                  "funprofiler_", c("k", "scaled")),
-                                      call. = FALSE))
-    tryCatch(check_database(funprofiler_database, "KO database"),
-             error = function(e) stop(sub("`database`",
-                                          "`funprofiler_database`",
-                                          conditionMessage(e), fixed = TRUE),
-                                      call. = FALSE))
-    check_env(funprofiler_env, "setup_conda_funprofiler()")
-    tryCatch(check_ko_database(funprofiler_database, funprofiler_k,
-                               funprofiler_scaled, funprofiler_env),
-             error = function(e) stop(prefix_args(conditionMessage(e),
-                                                  "funprofiler_", c("k", "scaled")),
-                                      call. = FALSE))
+    renamed(check_ko_args(o$funprofiler_k, o$funprofiler_scaled,
+                          o$threshold_bp),
+            "funprofiler_", c("k", "scaled"))
+    renamed(check_database(o$funprofiler_database, "KO database"),
+            "funprofiler_", "database")
+    check_env(o$funprofiler_env, "setup_conda_funprofiler()")
+    renamed(check_ko_database(o$funprofiler_database, o$funprofiler_k,
+                              o$funprofiler_scaled, o$funprofiler_env),
+            "funprofiler_", c("k", "scaled"))
+  }
+  if ("rgi" %in% process_path) {
+    rgi_flags <- c("aligner", "include_wildcard", "include_other_models",
+                   "keep_bam")
+    renamed(check_rgi_args(o$rgi_aligner, o$rgi_include_wildcard,
+                           o$rgi_include_other_models, o$rgi_keep_bam),
+            "rgi_", rgi_flags)
+    renamed(check_card_db(o$rgi_card_db, o$rgi_include_wildcard,
+                          o$rgi_include_other_models),
+            "rgi_", "card_db")
+    check_env(o$rgi_env, "setup_conda_rgi()")
   }
   invisible(process_path)
 }
@@ -258,50 +294,61 @@ prefix_args <- function(msg, prefix, args) {
 }
 
 # One list per chosen pathway, in process_path order, with: combos (its
-# output parameters, with columns process, k, scaled and method), outputs
-# (id -> paths), work (as for process_samples()) and done (status label).
-build_pathways <- function(process_path, smash_k, smash_scaled, smash_method,
-                           seed, sylph_database, funprofiler_database,
-                           funprofiler_k, funprofiler_scaled, threshold_bp,
-                           smash_outdir, sylph_outdir, funprofiler_outdir,
-                           threads, quiet, smash_env, sylph_env,
-                           funprofiler_env, ko_reads = identity,
+# output parameters, with columns process, k, scaled, method and aligner),
+# outputs (id -> paths), work (as for process_samples()) and done (status
+# label). `o` is the named list of multiprocess_*() arguments.
+build_pathways <- function(process_path, o, ko_reads = identity,
                            ko_done = function() NULL) {
+  # every pathway's combos get the same columns, NA where they don't apply
+  pathway_combos <- function(process, combos) {
+    out <- data.frame(process = rep(process, max(1, nrow(combos))),
+                      k = NA_real_, scaled = NA_real_, method = NA_character_,
+                      aligner = NA_character_, stringsAsFactors = FALSE)
+    for (col in intersect(names(combos), names(out))) out[[col]] <- combos[[col]]
+    out
+  }
   lapply(process_path, function(p) {
     switch(
       p,
       smash = {
-        combos <- sketch_combos(smash_k, smash_scaled, smash_method)
-        dir.create(smash_outdir, recursive = TRUE, showWarnings = FALSE)
-        list(combos = data.frame(process = "smash", combos,
-                                 stringsAsFactors = FALSE),
-             outputs = sketch_outputs(smash_outdir, combos, seed),
-             work = sketch_work(combos, seed, smash_env, quiet),
+        combos <- sketch_combos(o$smash_k, o$smash_scaled, o$smash_method)
+        dir.create(o$smash_outdir, recursive = TRUE, showWarnings = FALSE)
+        list(combos = pathway_combos("smash", combos),
+             outputs = sketch_outputs(o$smash_outdir, combos, o$seed),
+             work = sketch_work(combos, o$seed, o$smash_env, o$quiet),
              done = "sketched")
       },
       sylph = {
-        dir.create(sylph_outdir, recursive = TRUE, showWarnings = FALSE)
-        list(combos = data.frame(process = "sylph", k = NA_real_,
-                                 scaled = NA_real_, method = NA_character_,
-                                 stringsAsFactors = FALSE),
-             outputs = sylph_outputs(sylph_outdir),
-             work = sylph_work(sylph_database, threads, sylph_env, quiet),
+        dir.create(o$sylph_outdir, recursive = TRUE, showWarnings = FALSE)
+        list(combos = pathway_combos("sylph", one_output()),
+             outputs = sylph_outputs(o$sylph_outdir),
+             work = sylph_work(o$sylph_database, o$threads, o$sylph_env,
+                               o$quiet),
              done = "profiled")
       },
       funprofiler = {
-        combos <- ko_combos(funprofiler_k, funprofiler_scaled)
-        dir.create(funprofiler_outdir, recursive = TRUE, showWarnings = FALSE)
-        work <- ko_work(combos, funprofiler_database, threshold_bp,
-                        funprofiler_env, quiet)
-        list(combos = data.frame(process = "funprofiler", combos,
-                                 method = NA_character_,
-                                 stringsAsFactors = FALSE),
-             outputs = ko_outputs(funprofiler_outdir, combos),
+        combos <- ko_combos(o$funprofiler_k, o$funprofiler_scaled)
+        dir.create(o$funprofiler_outdir, recursive = TRUE,
+                   showWarnings = FALSE)
+        work <- ko_work(combos, o$funprofiler_database, o$threshold_bp,
+                        o$funprofiler_env, o$quiet)
+        list(combos = pathway_combos("funprofiler", combos),
+             outputs = ko_outputs(o$funprofiler_outdir, combos),
              work = function(id, reads, todo, outs, label) {
                on.exit(ko_done(), add = TRUE)
                work(id, ko_reads(reads), todo, outs, label)
              },
              done = "profiled")
+      },
+      rgi = {
+        combos <- rgi_combos(o$rgi_aligner, o$rgi_include_wildcard,
+                             o$rgi_include_other_models)
+        dir.create(o$rgi_outdir, recursive = TRUE, showWarnings = FALSE)
+        list(combos = pathway_combos("rgi", combos),
+             outputs = rgi_outputs(o$rgi_outdir, combos),
+             work = rgi_work(combos, o$rgi_card_db, o$rgi_keep_bam,
+                             o$threads, o$rgi_env, o$quiet),
+             done = "mapped")
       }
     )
   })
