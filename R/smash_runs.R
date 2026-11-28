@@ -69,7 +69,8 @@
 #'   `method`, `signature` (path to the signature file, `NA` if it failed),
 #'   `status` (`"sketched"`, `"skipped"` or `"failed"`) and `message` (why it
 #'   failed, otherwise `NA`).
-#' @seealso [get_bioproject_runs()] to list the runs in a BioProject.
+#' @seealso [get_bioproject_runs()] to list the runs in a BioProject, and
+#'   [smash_local()] for local paired-end reads.
 #' @export
 #' @examples
 #' \dontrun{
@@ -90,19 +91,9 @@ smash_runs <- function(runs, k = 31, scaled = 1000,
                        working_file = "working_data.fastq.gz",
                        threads = 6, quiet = FALSE, overwrite = FALSE,
                        sra_env = "sra_env", smash_env = "smash_env") {
-  if (!is.character(method) || length(method) == 0 ||
-      anyNA(method) || !all(method %in% c("abund", "noabund"))) {
-    stop("`method` must be \"abund\", \"noabund\" or both.", call. = FALSE)
-  }
+  check_sketch_args(k, scaled, method, seed)
   check_flag(quiet, "quiet")
   accessions <- check_runs(runs)
-  check_whole_numbers(k, "k")
-  check_whole_numbers(scaled, "scaled")
-  if (length(seed) != 1) {
-    stop("`seed` must be a single value; only one seed is allowed.",
-         call. = FALSE)
-  }
-  check_whole_numbers(seed, "seed", single = TRUE, min = 0)
   check_whole_numbers(threads, "threads", single = TRUE)
 
   check_env(sra_env, "setup_conda_sra()")
@@ -111,71 +102,52 @@ smash_runs <- function(runs, k = 31, scaled = 1000,
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(working_file), add = TRUE)
 
-  # every combination of the sketch parameters, k varying slowest
-  combos <- expand.grid(method = unique(method), scaled = unique(scaled),
-                        k = unique(k), stringsAsFactors = FALSE,
-                        KEEP.OUT.ATTRS = FALSE)[, c("k", "scaled", "method")]
-  suffixes <- signature_suffix(combos$k, combos$scaled, seed, combos$method)
-  n <- length(accessions)
-
-  results <- purrr::pmap(
-    list(index = seq_len(n), run_accession = accessions),
-    function(index, run_accession) {
-      signatures <- file.path(outdir, paste0(run_accession, suffixes))
-      label <- sprintf("[%d/%d] %s", index, n, run_accession)
-      todo <- isTRUE(overwrite) | !file.exists(signatures)
-      rows <- function(status, message = NA_character_) {
-        tibble::tibble(run_accession = run_accession, k = combos$k,
-                       scaled = combos$scaled, method = combos$method,
-                       signature = signatures, status = status,
-                       message = message)
-      }
-      if (!any(todo)) {
-        message(label, ": ", paste(signatures, collapse = ", "),
-                if (length(signatures) > 1) " exist" else " exists",
-                ", skipping.")
-        return(rows("skipped"))
-      }
-      problem <- tryCatch({
-        message(label, ": downloading ...")
-        unlink(working_file)
-        download_run(run_accession, working_file, threads, sra_env, quiet)
-        message(label, ": sketching ...")
-        sketch_reads(working_file, signatures[todo], combos[todo, ], seed,
-                     run_accession, smash_env, quiet)
-        NA_character_
-      }, error = function(e) conditionMessage(e))
-
-      out <- rows(ifelse(todo, "sketched", "skipped"))
-      if (is.na(problem)) {
-        message(label, ": wrote ", paste(signatures[todo], collapse = ", "))
-      } else {
-        unlink(signatures[todo])
-        warning(label, ": ", problem, call. = FALSE)
-        out$signature[todo] <- NA_character_
-        out$status[todo] <- "failed"
-        out$message[todo] <- problem
-      }
-      out
-    }
+  combos <- sketch_combos(k, scaled, method)
+  result <- process_samples(
+    accessions, "run_accession", combos,
+    outputs = sketch_outputs(outdir, combos, seed),
+    get_reads = sra_reads(working_file, threads, sra_env, quiet),
+    work = sketch_work(combos, seed, smash_env, quiet),
+    output_col = "signature", done = "sketched", overwrite = overwrite
   )
-
-  result <- if (n == 0) {
-    tibble::tibble(run_accession = character(), k = numeric(),
-                   scaled = numeric(), method = character(),
-                   signature = character(), status = character(),
-                   message = character())
-  } else {
-    do.call(rbind, results)
-  }
-  message(sprintf("Done: %d sketched, %d skipped, %d failed.",
-                  sum(result$status == "sketched"),
-                  sum(result$status == "skipped"),
-                  sum(result$status == "failed")))
   invisible(result)
 }
 
 # Internal helpers ---------------------------------------------------------
+
+check_sketch_args <- function(k, scaled, method, seed) {
+  if (!is.character(method) || length(method) == 0 ||
+      anyNA(method) || !all(method %in% c("abund", "noabund"))) {
+    stop("`method` must be \"abund\", \"noabund\" or both.", call. = FALSE)
+  }
+  check_whole_numbers(k, "k")
+  check_whole_numbers(scaled, "scaled")
+  if (length(seed) != 1) {
+    stop("`seed` must be a single value; only one seed is allowed.",
+         call. = FALSE)
+  }
+  check_whole_numbers(seed, "seed", single = TRUE, min = 0)
+}
+
+# Every combination of the sketch parameters, k varying slowest.
+sketch_combos <- function(k, scaled, method) {
+  expand.grid(method = unique(method), scaled = unique(scaled),
+              k = unique(k), stringsAsFactors = FALSE,
+              KEEP.OUT.ATTRS = FALSE)[, c("k", "scaled", "method")]
+}
+
+sketch_outputs <- function(outdir, combos, seed) {
+  suffixes <- signature_suffix(combos$k, combos$scaled, seed, combos$method)
+  function(id) file.path(outdir, paste0(id, suffixes))
+}
+
+sketch_work <- function(combos, seed, smash_env, quiet) {
+  function(id, reads, todo, outs, label) {
+    message(label, ": sketching ...")
+    sketch_reads(reads, outs[todo], combos[todo, , drop = FALSE], seed, id,
+                 smash_env, quiet)
+  }
+}
 
 # File name ending recording the sketch parameters, e.g.
 # "_k31_scale1000_seed42_abund.sig"; vectorised over k, scaled and method.
@@ -185,8 +157,9 @@ signature_suffix <- function(k, scaled, seed, method) {
          "_seed", num(seed), "_", method, ".sig")
 }
 
-# Sketch a reads file into one sourmash signature file per row of `combos`
-# (columns k, scaled, method), each named after the run. The reads are read
+# Sketch reads (one file, or several such as R1 and R2, which sourmash merges
+# into one sketch because of --name) into one sourmash signature file per row
+# of `combos` (columns k, scaled, method), each named `name`. The reads are read
 # once: with several combinations, all are sketched into a temporary file
 # (one `-p` each), which split_signatures() then splits.
 sketch_reads <- function(reads, signatures, combos, seed, name, env_name,

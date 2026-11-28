@@ -57,8 +57,9 @@
 #'   `run_accession`, `profile` (path to the profile file, `NA` if it
 #'   failed), `status` (`"profiled"`, `"skipped"` or `"failed"`) and
 #'   `message` (why it failed, otherwise `NA`).
-#' @seealso [get_bioproject_runs()] to list the runs in a BioProject, and
-#'   [smash_runs()] to sketch them with sourmash.
+#' @seealso [get_bioproject_runs()] to list the runs in a BioProject,
+#'   [smash_runs()] to sketch them with sourmash, and [sylph_local()] for
+#'   local paired-end reads.
 #' @export
 #' @examples
 #' \dontrun{
@@ -78,65 +79,51 @@ sylph_runs <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
   check_flag(quiet, "quiet")
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
-  if (!is.character(database) || length(database) != 1 || is.na(database)) {
-    stop("`database` must be the path to a sylph database.", call. = FALSE)
-  }
-  if (!file.exists(database)) {
-    stop("sylph database not found: ", database, call. = FALSE)
-  }
+  check_database(database, "sylph database")
   check_env(sra_env, "setup_conda_sra()")
   check_env(sylph_env, "setup_conda_sylph()")
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(working_file), add = TRUE)
-  n <- length(accessions)
 
-  results <- purrr::pmap(
-    list(index = seq_len(n), run_accession = accessions),
-    function(index, run_accession) {
-      profile <- file.path(outdir, paste0(run_accession, "_profiling.tsv"))
-      label <- sprintf("[%d/%d] %s", index, n, run_accession)
-      if (file.exists(profile) && !isTRUE(overwrite)) {
-        message(label, ": ", profile, " exists, skipping.")
-        return(list(run_accession, profile, "skipped", NA_character_))
-      }
-      problem <- tryCatch({
-        message(label, ": downloading ...")
-        unlink(working_file)
-        download_run(run_accession, working_file, threads, sra_env, quiet)
-        message(label, ": profiling ...")
-        profile_reads(working_file, profile, database, run_accession,
-                      threads, sylph_env, quiet)
-        NA_character_
-      }, error = function(e) conditionMessage(e))
-
-      if (is.na(problem)) {
-        message(label, ": wrote ", profile)
-        list(run_accession, profile, "profiled", NA_character_)
-      } else {
-        unlink(profile)
-        warning(label, ": ", problem, call. = FALSE)
-        list(run_accession, NA_character_, "failed", problem)
-      }
-    }
+  result <- process_samples(
+    accessions, "run_accession", one_output(),
+    outputs = sylph_outputs(outdir),
+    get_reads = sra_reads(working_file, threads, sra_env, quiet),
+    work = sylph_work(database, threads, sylph_env, quiet),
+    output_col = "profile", done = "profiled", overwrite = overwrite
   )
-
-  result <- tibble::tibble(
-    run_accession = accessions,
-    profile = vapply(results, `[[`, character(1), 2),
-    status = vapply(results, `[[`, character(1), 3),
-    message = vapply(results, `[[`, character(1), 4)
-  )
-  message(sprintf("Done: %d profiled, %d skipped, %d failed.",
-                  sum(result$status == "profiled"),
-                  sum(result$status == "skipped"),
-                  sum(result$status == "failed")))
   invisible(result)
 }
 
 # Internal helpers ---------------------------------------------------------
 
-# Sketch a reads file as sample `name` and profile it against `database`.
+check_database <- function(database, what) {
+  if (!is.character(database) || length(database) != 1 || is.na(database)) {
+    stop("`database` must be the path to a ", what, ".", call. = FALSE)
+  }
+  if (!file.exists(database)) {
+    stop(what, " not found: ", database, call. = FALSE)
+  }
+  invisible(database)
+}
+
+# One output per sample, with no parameter columns.
+one_output <- function() data.frame(row.names = 1L)
+
+sylph_outputs <- function(outdir) {
+  function(id) file.path(outdir, paste0(id, "_profiling.tsv"))
+}
+
+sylph_work <- function(database, threads, sylph_env, quiet) {
+  function(id, reads, todo, outs, label) {
+    message(label, ": profiling ...")
+    profile_reads(reads, outs, database, id, threads, sylph_env, quiet)
+  }
+}
+
+# Sketch reads as sample `name` and profile it against `database`. `reads` is
+# one file (single-end, or both mates in one file) or an R1 and R2 pair.
 profile_reads <- function(reads, profile, database, name, threads, env_name,
                           quiet = FALSE) {
   sketch_dir <- tempfile("sylph")
@@ -145,11 +132,14 @@ profile_reads <- function(reads, profile, database, name, threads, env_name,
 
   status <- run_conda_logged(c(
     "run", "--no-capture-output", "-n", env_name,
-    "sylph", "sketch", "-t", threads, "-r", reads, "-S", name,
-    "-d", sketch_dir
+    "sylph", "sketch", "-t", threads,
+    if (length(reads) == 2) c("-1", reads[[1]], "-2", reads[[2]]) else
+      c("-r", reads),
+    "-S", name, "-d", sketch_dir
   ), quiet = quiet)
-  sketch <- file.path(sketch_dir, paste0(name, ".sylsp"))
-  if (status != 0 || !file.exists(sketch)) {
+  # <name>.sylsp, or <name>.paired.sylsp for an R1/R2 pair
+  sketch <- list.files(sketch_dir, pattern = "\\.sylsp$", full.names = TRUE)
+  if (status != 0 || length(sketch) != 1) {
     step_error("sylph sketch", status)
   }
 

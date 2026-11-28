@@ -102,6 +102,7 @@ profiles <- do.call(rbind, lapply(
 }
 }
 \seealso{
-[get_bioproject_runs()] to list the runs in a BioProject, and
-  [smash_runs()] to sketch them with sourmash.
+[get_bioproject_runs()] to list the runs in a BioProject,
+  [smash_runs()] to sketch them with sourmash, and [sylph_local()] for
+  local paired-end reads.
 }

@@ -83,3 +83,193 @@ download_run <- function(run_accession, path, threads, env_name,
   }
   invisible(path)
 }
+
+# Process samples one at a time with purrr::pmap(), skipping those whose
+# outputs already exist. Shared by the *_runs() and *_local() functions.
+#
+# ids:       sample IDs (run accessions or specimen IDs), used in file names.
+# id_col:    name of the ID column in the result.
+# combos:    data frame of parameter combinations, one row per output file
+#            per sample (a one-row, zero-column data frame for one output).
+# outputs:   function(id) returning the output paths, one per combos row.
+# get_reads: function(id, label) returning the reads to use (paths); may
+#            download them. An error marks the sample failed.
+# work:      function(id, reads, todo, outs, label) writing outs[todo].
+# output_col, done: name of the output path column, and the status of a
+#            sample whose outputs were written ("sketched", "profiled").
+process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
+                            output_col, done, overwrite = FALSE) {
+  n <- length(ids)
+  results <- purrr::pmap(
+    list(index = seq_len(n), id = ids),
+    function(index, id) {
+      outs <- outputs(id)
+      label <- sprintf("[%d/%d] %s", index, n, id)
+      todo <- isTRUE(overwrite) | !file.exists(outs)
+      out <- data.frame(id = rep(id, nrow(combos)), stringsAsFactors = FALSE)
+      out <- cbind(out, combos)
+      out$output <- outs
+      out$status <- ifelse(todo, done, "skipped")
+      out$message <- NA_character_
+      if (!any(todo)) {
+        message(label, ": ", paste(outs, collapse = ", "),
+                if (length(outs) > 1) " exist" else " exists", ", skipping.")
+        return(out)
+      }
+      problem <- tryCatch({
+        reads <- get_reads(id, label)
+        work(id, reads, todo, outs, label)
+        NA_character_
+      }, error = function(e) conditionMessage(e))
+
+      if (is.na(problem)) {
+        message(label, ": wrote ", paste(outs[todo], collapse = ", "))
+      } else {
+        unlink(outs[todo])
+        warning(label, ": ", problem, call. = FALSE)
+        out$output[todo] <- NA_character_
+        out$status[todo] <- "failed"
+        out$message[todo] <- problem
+      }
+      out
+    }
+  )
+
+  result <- if (n == 0) {
+    empty <- cbind(data.frame(id = character()), combos[0, , drop = FALSE])
+    empty$output <- character()
+    empty$status <- character()
+    empty$message <- character()
+    empty
+  } else {
+    do.call(rbind, results)
+  }
+  rownames(result) <- NULL
+  names(result)[names(result) == "id"] <- id_col
+  names(result)[names(result) == "output"] <- output_col
+  message(sprintf("Done: %d %s, %d skipped, %d failed.",
+                  sum(result$status == done), done,
+                  sum(result$status == "skipped"),
+                  sum(result$status == "failed")))
+  tibble::as_tibble(result)
+}
+
+# get_reads() for SRA runs: download into `working_file`.
+sra_reads <- function(working_file, threads, sra_env, quiet) {
+  function(id, label) {
+    message(label, ": downloading ...")
+    unlink(working_file)
+    download_run(id, working_file, threads, sra_env, quiet)
+    working_file
+  }
+}
+
+# get_reads() for local specimens: the matched R1 and R2 files.
+local_reads <- function(pairs, local_files) {
+  function(id, label) {
+    i <- match(id, pairs$specimen_id)
+    if (is.na(pairs$r1[i]) || is.na(pairs$r2[i])) {
+      stop("no R1/R2 read pair found in ", local_files, call. = FALSE)
+    }
+    message(label, ": reading ", basename(pairs$r1[i]), " + ",
+            basename(pairs$r2[i]))
+    c(pairs$r1[i], pairs$r2[i])
+  }
+}
+
+# Validate a specimens table; returns its specimen IDs. The IDs are used in
+# output file names, so they must be unique and free of path separators.
+check_specimens <- function(specimens) {
+  if (!is.data.frame(specimens) || !"specimen_id" %in% names(specimens)) {
+    stop("`specimens` must be a data frame with a `specimen_id` column.",
+         call. = FALSE)
+  }
+  ids <- as.character(specimens$specimen_id)
+  bad <- is.na(ids) | !nzchar(ids) | grepl("[/\\\\]", ids)
+  if (any(bad)) {
+    stop("`specimen_id` values must be non-empty and contain no '/' or '\\': ",
+         paste(utils::head(unique(ids[bad]), 5), collapse = ", "),
+         call. = FALSE)
+  }
+  dup <- unique(ids[duplicated(ids)])
+  if (length(dup)) {
+    stop("`specimen_id` values must be unique; duplicated: ",
+         paste(utils::head(dup, 5), collapse = ", "), call. = FALSE)
+  }
+  ids
+}
+
+check_local_files <- function(local_files) {
+  if (!is.character(local_files) || length(local_files) != 1 ||
+      is.na(local_files) || !dir.exists(local_files)) {
+    stop("`local_files` must be an existing directory of FASTQ files.",
+         call. = FALSE)
+  }
+  invisible(local_files)
+}
+
+# Find each specimen's paired read files in `local_files`, as lv2sra does:
+# files are recognized by their R1/R2 designator (e.g.
+# S-01_S294_R1_001.fastq.gz), and a file belongs to a specimen when the text
+# before "_R1"/"_R2" is the specimen ID, alone or followed by "_" and
+# anything else, so specimen S-1 does not claim the files of S-10. Each file
+# stem goes to its longest matching ID. Returns a data frame with columns
+# specimen_id, r1 and r2 (full paths, NA if not found).
+match_local_reads <- function(ids, local_files) {
+  pattern <- "_R[12](_001)?\\.f(ast)?q(\\.gz)?$"
+  fq_files <- list.files(local_files, pattern = pattern)
+  fq_read <- sub("^.*_R([12])(_001)?\\.f(ast)?q(\\.gz)?$", "\\1", fq_files)
+  fq_stem <- sub(pattern, "", fq_files)
+  fq_samples <- unique(fq_stem)
+
+  stem_sample <- vapply(fq_samples, function(stem) {
+    hits <- ids[stem == ids | startsWith(stem, paste0(ids, "_"))]
+    if (length(hits)) hits[which.max(nchar(hits))] else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+
+  stem_reads <- function(read) {
+    idx <- fq_read == read
+    fq_files[idx][match(fq_samples, fq_stem[idx])]
+  }
+  stem_r1 <- stem_reads("1")
+  stem_r2 <- stem_reads("2")
+
+  # take R1 and R2 from the same stem, preferring a complete pair and then
+  # the shortest stem (an exact match to the specimen ID comes first)
+  stem_complete <- !is.na(stem_r1) & !is.na(stem_r2)
+  stem_order <- order(!stem_complete, nchar(fq_samples))
+  chosen <- stem_order[match(ids, stem_sample[stem_order])]
+  r1 <- stem_r1[chosen]
+  r2 <- stem_r2[chosen]
+
+  paired <- stem_sample[stem_complete & !is.na(stem_sample)]
+  multi <- unique(paired[duplicated(paired)])
+  if (length(multi)) {
+    warning(length(multi), " specimen(s) match more than one pair of FASTQ ",
+            "files in ", local_files, "; only one pair is used for each: ",
+            paste(utils::head(multi, 10), collapse = ", "),
+            if (length(multi) > 10) ", ..." else "", call. = FALSE)
+  }
+
+  count_pct <- function(found) {
+    sprintf("%d of %d (%.1f%%)", sum(found), length(found),
+            if (length(found)) 100 * mean(found) else 0)
+  }
+  message("Specimen matches with ", local_files, ":\n",
+          "  specimens with files found: ", count_pct(ids %in% stem_sample),
+          "\n",
+          "  file stems matching a specimen: ", count_pct(!is.na(stem_sample)))
+
+  full <- function(f) ifelse(is.na(f), NA_character_,
+                             file.path(local_files, f))
+  pairs <- data.frame(specimen_id = ids, r1 = full(r1), r2 = full(r2),
+                      stringsAsFactors = FALSE)
+  incomplete <- is.na(pairs$r1) | is.na(pairs$r2)
+  if (any(incomplete)) {
+    warning(sum(incomplete), " specimen(s) lack an R1 and/or R2 file in ",
+            local_files, " and will be marked failed: ",
+            paste(utils::head(ids[incomplete], 10), collapse = ", "),
+            if (sum(incomplete) > 10) ", ..." else "", call. = FALSE)
+  }
+  pairs
+}

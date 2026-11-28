@@ -133,5 +133,6 @@ kos <- do.call(rbind, lapply(seq_len(nrow(res)), function(i) {
 }
 }
 \seealso{
-[get_bioproject_runs()] to list the runs in a BioProject.
+[get_bioproject_runs()] to list the runs in a BioProject, and
+  [funprofiler_local()] for local paired-end reads.
 }

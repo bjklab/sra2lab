@@ -81,7 +81,8 @@
 #'   invisibly, with columns `run_accession`, `k`, `scaled`, `profile` (path
 #'   to the profile file, `NA` if it failed), `status` (`"profiled"`,
 #'   `"skipped"` or `"failed"`) and `message` (why it failed, otherwise `NA`).
-#' @seealso [get_bioproject_runs()] to list the runs in a BioProject.
+#' @seealso [get_bioproject_runs()] to list the runs in a BioProject, and
+#'   [funprofiler_local()] for local paired-end reads.
 #' @export
 #' @examples
 #' \dontrun{
@@ -104,20 +105,9 @@ funprofiler_runs <- function(runs,
                              funprofiler_env = "funprofiler_env") {
   check_flag(quiet, "quiet")
   accessions <- check_runs(runs)
-  check_whole_numbers(k, "k")
-  if (!all(k %in% c(7, 11, 15))) {
-    stop("`k` must be 7, 11 or 15 (protein k-mer sizes).", call. = FALSE)
-  }
-  check_whole_numbers(scaled, "scaled")
-  check_whole_numbers(threshold_bp, "threshold_bp", single = TRUE)
+  check_ko_args(k, scaled, threshold_bp)
   check_whole_numbers(threads, "threads", single = TRUE)
-  if (!is.character(database) || length(database) != 1 || is.na(database)) {
-    stop("`database` must be the path to a KO reference sketch.",
-         call. = FALSE)
-  }
-  if (!file.exists(database)) {
-    stop("KO database not found: ", database, call. = FALSE)
-  }
+  check_database(database, "KO database")
   check_env(sra_env, "setup_conda_sra()")
   check_env(funprofiler_env, "setup_conda_funprofiler()")
   check_ko_database(database, k, scaled, funprofiler_env)
@@ -126,68 +116,49 @@ funprofiler_runs <- function(runs,
   on.exit(unlink(c(working_file, funcprofiler_leftovers(working_file))),
           add = TRUE)
 
-  combos <- expand.grid(scaled = unique(scaled), k = unique(k),
-                        KEEP.OUT.ATTRS = FALSE)[, c("k", "scaled")]
-  suffixes <- ko_profile_suffix(combos$k, combos$scaled)
-  n <- length(accessions)
-
-  results <- purrr::pmap(
-    list(index = seq_len(n), run_accession = accessions),
-    function(index, run_accession) {
-      profiles <- file.path(outdir, paste0(run_accession, suffixes))
-      label <- sprintf("[%d/%d] %s", index, n, run_accession)
-      todo <- isTRUE(overwrite) | !file.exists(profiles)
-      out <- tibble::tibble(run_accession = run_accession, k = combos$k,
-                            scaled = combos$scaled, profile = profiles,
-                            status = ifelse(todo, "profiled", "skipped"),
-                            message = NA_character_)
-      if (!any(todo)) {
-        message(label, ": ", paste(profiles, collapse = ", "),
-                if (length(profiles) > 1) " exist" else " exists",
-                ", skipping.")
-        return(out)
-      }
-      problem <- tryCatch({
-        message(label, ": downloading ...")
-        unlink(working_file)
-        download_run(run_accession, working_file, threads, sra_env, quiet)
-        for (i in which(todo)) {
-          message(label, ": profiling (k=", combos$k[i], ", scaled=",
-                  combos$scaled[i], ") ...")
-          profile_kos(working_file, profiles[i], database, combos$k[i],
-                      combos$scaled[i], threshold_bp, funprofiler_env, quiet)
-        }
-        NA_character_
-      }, error = function(e) conditionMessage(e))
-
-      if (is.na(problem)) {
-        message(label, ": wrote ", paste(profiles[todo], collapse = ", "))
-      } else {
-        unlink(profiles[todo])
-        warning(label, ": ", problem, call. = FALSE)
-        out$profile[todo] <- NA_character_
-        out$status[todo] <- "failed"
-        out$message[todo] <- problem
-      }
-      out
-    }
+  combos <- ko_combos(k, scaled)
+  result <- process_samples(
+    accessions, "run_accession", combos,
+    outputs = ko_outputs(outdir, combos),
+    get_reads = sra_reads(working_file, threads, sra_env, quiet),
+    work = ko_work(combos, database, threshold_bp, funprofiler_env, quiet),
+    output_col = "profile", done = "profiled", overwrite = overwrite
   )
-
-  result <- if (n == 0) {
-    tibble::tibble(run_accession = character(), k = numeric(),
-                   scaled = numeric(), profile = character(),
-                   status = character(), message = character())
-  } else {
-    do.call(rbind, results)
-  }
-  message(sprintf("Done: %d profiled, %d skipped, %d failed.",
-                  sum(result$status == "profiled"),
-                  sum(result$status == "skipped"),
-                  sum(result$status == "failed")))
   invisible(result)
 }
 
 # Internal helpers ---------------------------------------------------------
+
+check_ko_args <- function(k, scaled, threshold_bp) {
+  check_whole_numbers(k, "k")
+  if (!all(k %in% c(7, 11, 15))) {
+    stop("`k` must be 7, 11 or 15 (protein k-mer sizes).", call. = FALSE)
+  }
+  check_whole_numbers(scaled, "scaled")
+  check_whole_numbers(threshold_bp, "threshold_bp", single = TRUE)
+}
+
+ko_combos <- function(k, scaled) {
+  expand.grid(scaled = unique(scaled), k = unique(k),
+              KEEP.OUT.ATTRS = FALSE)[, c("k", "scaled")]
+}
+
+ko_outputs <- function(outdir, combos) {
+  suffixes <- ko_profile_suffix(combos$k, combos$scaled)
+  function(id) file.path(outdir, paste0(id, suffixes))
+}
+
+# funcprofiler takes one reads file, run once per k/scaled combination.
+ko_work <- function(combos, database, threshold_bp, env_name, quiet) {
+  function(id, reads, todo, outs, label) {
+    for (i in which(todo)) {
+      message(label, ": profiling (k=", combos$k[i], ", scaled=",
+              combos$scaled[i], ") ...")
+      profile_kos(reads, outs[i], database, combos$k[i], combos$scaled[i],
+                  threshold_bp, env_name, quiet)
+    }
+  }
+}
 
 # Stop unless `database` has protein sketches for every `k`, at a scaled
 # value no larger than every `scaled` (a query can be downsampled to match a

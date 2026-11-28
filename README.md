@@ -7,6 +7,8 @@ BioProject, and sketches SRA runs with sourmash (`smash_runs()`), profiles
 their taxa with sylph (`sylph_runs()`), or profiles their KEGG Orthology (KO)
 content with fmh-funprofiler (`funprofiler_runs()`) one run at a time, so a
 whole BioProject can be processed without storing all of its reads locally.
+`smash_local()`, `sylph_local()` and `funprofiler_local()` do the same for
+paired-end reads you already have on disk, found by specimen ID.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
@@ -53,6 +55,9 @@ Each function runs its tools in a conda environment, which the matching
 | `smash_runs()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
 | `sylph_runs()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
 | `funprofiler_runs()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
+| `smash_local()` | `smash_env` | `setup_conda_sourmash()` |
+| `sylph_local()` | `sylph_env` | `setup_conda_sylph()` |
+| `funprofiler_local()` | `funprofiler_env` | `setup_conda_funprofiler()` |
 
 Creating the environments downloads the tools from the conda-forge and
 bioconda channels; `setup_conda_funprofiler()` also installs fmh-funprofiler
@@ -61,7 +66,8 @@ from GitHub with `pip`. The functions stop with an error naming the
 
 ### Reference databases (sylph and funprofiler)
 
-`sylph_runs()` and `funprofiler_runs()` each need a reference database, which
+`sylph_runs()` and `funprofiler_runs()` (and `sylph_local()` and
+`funprofiler_local()`) each need a reference database, which
 must be downloaded separately. Neither is installed by the package. Both
 functions stop with an error before downloading any reads if the database
 file isn't found.
@@ -89,7 +95,8 @@ To use a database somewhere else, or a different one, pass its path as
 
 - `get_bioproject_runs()` queries NCBI with EDirect, and `smash_runs()`,
   `sylph_runs()` and `funprofiler_runs()` download each run's reads from the
-  SRA with `fasterq-dump`, so all of them need internet access. See
+  SRA with `fasterq-dump`, so all of them need internet access. The
+  `*_local()` functions work offline. See
   [Notes](#notes) for NCBI API keys.
 - Only one run's reads are stored at a time, as `working_data.fastq.gz` in
   the working directory, but there must be room for the largest run's
@@ -312,6 +319,49 @@ Before downloading anything, `funprofiler_runs()` checks that the database
 has protein sketches for each `k` and that no `scaled` is smaller than the
 database's, and stops with an error if not (`funcprofiler` itself would just
 write empty or mis-scaled profiles).
+
+## Local reads
+
+`smash_local()`, `sylph_local()` and `funprofiler_local()` work like their
+`*_runs()` counterparts, but on paired-end reads already on disk. They take a
+table with a `specimen_id` column and the directory holding the FASTQ files,
+find each specimen's R1 and R2 files, and write the same outputs with the
+specimen ID in place of the SRR ID:
+
+```r
+specimens <- tibble::tibble(specimen_id = c("S-240926-01587", "S-240926-01588"))
+
+# data/smash/S-240926-01587_k31_scale1000_seed42_abund.sig, ...
+sigs <- smash_local(specimens, local_files = "fastq")
+#> Specimen matches with fastq:
+#>   specimens with files found: 2 of 2 (100.0%)
+#>   file stems matching a specimen: 2 of 2 (100.0%)
+#> [1/2] S-240926-01587: reading S-240926-01587_S294_R1_001.fastq.gz + S-240926-01587_S294_R2_001.fastq.gz
+#> [1/2] S-240926-01587: sketching ...
+#> ...
+
+# data/sylph/S-240926-01587_profiling.tsv, ...
+prof <- sylph_local(specimens, local_files = "fastq")
+
+# data/funprofiler/S-240926-01587_k11_scale1000_ko_profiles.csv, ...
+ko <- funprofiler_local(specimens, local_files = "fastq")
+```
+
+Read files are matched to specimens as in
+[lv2sra](https://github.com/bjklab/lv2sra). They are recognized by their
+`_R1`/`_R2` designator (optionally followed by `_001`, then `.fastq` or
+`.fq`, optionally gzipped), and a file belongs to a specimen when the text
+before `_R1`/`_R2` is the specimen ID, alone or followed by `_` and anything
+else. So `S-240926-01587_S294_R1_001.fastq.gz` belongs to `S-240926-01587`,
+but `S-10_R1.fastq.gz` does not belong to `S-1`. Matching is case-sensitive,
+and `-` and `_` are not interchangeable.
+
+Downstream, `smash_local()` sketches R1 and R2 together into one signature
+named after the specimen; `sylph_local()` sketches them as a read pair
+(`sylph sketch -1 R1 -2 R2`); and `funprofiler_local()` joins them into
+`working_data.fastq.gz` (deleted afterwards) because `funcprofiler` takes one
+reads file. Specimens without both read files are reported and recorded as
+`"failed"`; the rest still go ahead. The local read files are never changed.
 
 ## Notes
 

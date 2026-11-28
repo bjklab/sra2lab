@@ -119,5 +119,6 @@ smash_runs(runs, k = c(21, 31), scaled = c(1000, 100),
 }
 }
 \seealso{
-[get_bioproject_runs()] to list the runs in a BioProject.
+[get_bioproject_runs()] to list the runs in a BioProject, and
+  [smash_local()] for local paired-end reads.
 }
