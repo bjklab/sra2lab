@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -424,7 +424,7 @@
 <div class="section level2">
 <h2 id="several-pathways-at-once">Several pathways at once<a class="anchor" aria-label="anchor" href="#several-pathways-at-once"></a>
 </h2>
-<p><code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run any combination of the sourmash, sylph and funprofiler pathways on each sample, so each SRA run is downloaded (or each local read pair found) only once:</p>
+<p><code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run any combination of the sourmash, sylph, funprofiler and RGI pathways on each sample, so each SRA run is downloaded (or each local read pair found) only once:</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># sourmash signatures and sylph profiles from one download per run</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span><span class="op">)</span><span class="op">)</span></span>
@@ -435,10 +435,15 @@
 <span><span class="co">#&gt; ...</span></span>
 <span><span class="co">#&gt; Done: 2 sketched, 2 profiled, 0 skipped, 0 failed.</span></span>
 <span></span>
-<span><span class="co"># all three (the default), for local read pairs</span></span>
+<span><span class="co"># the default three, for local read pairs</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_local</a></span><span class="op">(</span><span class="va">specimens</span>, local_files <span class="op">=</span> <span class="st">"fastq"</span>,</span>
-<span>                          process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span>, <span class="st">"funprofiler"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The pathways run in the order given in <code>process_path</code>, and write exactly the same files as <code><a href="reference/smash_runs.html">smash_runs()</a></code>, <code><a href="reference/sylph_runs.html">sylph_runs()</a></code> and <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> (or the <code>*_local()</code> functions), so outputs made one way are skipped the other. Arguments that differ between tools carry the pathway’s name: <code>smash_k</code>, <code>smash_scaled</code>, <code>smash_method</code> and <code>seed</code> for sourmash; <code>sylph_database</code> for sylph; <code>funprofiler_database</code>, <code>funprofiler_k</code>, <code>funprofiler_scaled</code> and <code>threshold_bp</code> for funprofiler; and <code>smash_outdir</code>, <code>sylph_outdir</code> and <code>funprofiler_outdir</code>. The result has one row per sample and output file, with a <code>process</code> column naming the pathway. If one pathway fails for a sample, the others still run; if the download fails, all of that sample’s outputs fail.</p>
+<span>                          process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span>, <span class="st">"funprofiler"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># all four, including antibiotic resistance genes with RGI</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_runs</a></span><span class="op">(</span></span>
+<span>  <span class="va">to_sketch</span>, process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span>, <span class="st">"funprofiler"</span>, <span class="st">"rgi"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The pathways run in the order given in <code>process_path</code>, and write exactly the same files as <code><a href="reference/smash_runs.html">smash_runs()</a></code>, <code><a href="reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> and <code><a href="reference/rgi_reads.html">rgi_runs()</a></code> (or the <code>*_local()</code> functions), so outputs made one way are skipped the other. The default <code>process_path</code> is the first three; add <code>"rgi"</code> to map reads to CARD as well (which needs CARD’s data loaded, see <a href="#antibiotic-resistance-genes-with-rgi">Antibiotic resistance genes with RGI</a>). Arguments that differ between tools carry the pathway’s name: <code>smash_k</code>, <code>smash_scaled</code>, <code>smash_method</code> and <code>seed</code> for sourmash; <code>sylph_database</code> for sylph; <code>funprofiler_database</code>, <code>funprofiler_k</code>, <code>funprofiler_scaled</code> and <code>threshold_bp</code> for funprofiler; <code>rgi_card_db</code>, <code>rgi_aligner</code>, <code>rgi_include_wildcard</code>, <code>rgi_include_other_models</code> and <code>rgi_keep_bam</code> for RGI; and <code>smash_outdir</code>, <code>sylph_outdir</code>, <code>funprofiler_outdir</code> and <code>rgi_outdir</code>. The result has one row per sample and output file, with a <code>process</code> column naming the pathway. If one pathway fails for a sample, the others still run; if the download fails, all of that sample’s outputs fail.</p>
 </div>
 <div class="section level2">
 <h2 id="antibiotic-resistance-genes-with-rgi">Antibiotic resistance genes with RGI<a class="anchor" aria-label="anchor" href="#antibiotic-resistance-genes-with-rgi"></a>

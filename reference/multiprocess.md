@@ -1,11 +1,11 @@
 # Run several processing pathways on each SRA run or local read pair
 
 \`multiprocess_runs()\` and \`multiprocess_local()\` combine
-\[smash_runs()\], \[sylph_runs()\] and \[funprofiler_runs()\] (or
-\[smash_local()\], \[sylph_local()\] and \[funprofiler_local()\]) so
-that each sample's reads are downloaded or found once, and then
-processed by every pathway named in \`process_path\` before moving on to
-the next sample:
+\[smash_runs()\], \[sylph_runs()\], \[funprofiler_runs()\] and
+\[rgi_runs()\] (or \[smash_local()\], \[sylph_local()\],
+\[funprofiler_local()\] and \[rgi_local()\]) so that each sample's reads
+are downloaded or found once, and then processed by every pathway named
+in \`process_path\` before moving on to the next sample:
 
 - \`"smash"\`:
 
@@ -21,6 +21,12 @@ the next sample:
 
   KEGG Orthology profiles, as from \[funprofiler_runs()\]:
   \`\<funprofiler_outdir\>/\<id\>\_k\<k\>\_scale\<scaled\>\_ko_profiles.csv\`.
+
+- \`"rgi"\`:
+
+  antibiotic resistance gene read mapping, as from \[rgi_runs()\]:
+  \`\<rgi_outdir\>/\<id\>\_\<aligner\>\[\_wildcard\]\[\_other_models\].gene_mapping_data.txt\`,
+  with RGI's other outputs alongside.
 
 where \`\<id\>\` is the run accession (\`multiprocess_runs()\`) or the
 specimen ID (\`multiprocess_local()\`). The pathways run in the order
@@ -43,9 +49,15 @@ multiprocess_runs(
   funprofiler_k = 11,
   funprofiler_scaled = 1000,
   threshold_bp = 1000,
+  rgi_card_db = "../localDB",
+  rgi_aligner = "kma",
+  rgi_include_wildcard = FALSE,
+  rgi_include_other_models = FALSE,
+  rgi_keep_bam = FALSE,
   smash_outdir = file.path("data", "smash"),
   sylph_outdir = file.path("data", "sylph"),
   funprofiler_outdir = file.path("data", "funprofiler"),
+  rgi_outdir = file.path("data", "rgi"),
   working_file = "working_data.fastq.gz",
   threads = 6,
   quiet = FALSE,
@@ -53,7 +65,8 @@ multiprocess_runs(
   sra_env = "sra_env",
   smash_env = "smash_env",
   sylph_env = "sylph_env",
-  funprofiler_env = "funprofiler_env"
+  funprofiler_env = "funprofiler_env",
+  rgi_env = "rgi_env"
 )
 
 multiprocess_local(
@@ -69,16 +82,23 @@ multiprocess_local(
   funprofiler_k = 11,
   funprofiler_scaled = 1000,
   threshold_bp = 1000,
+  rgi_card_db = "../localDB",
+  rgi_aligner = "kma",
+  rgi_include_wildcard = FALSE,
+  rgi_include_other_models = FALSE,
+  rgi_keep_bam = FALSE,
   smash_outdir = file.path("data", "smash"),
   sylph_outdir = file.path("data", "sylph"),
   funprofiler_outdir = file.path("data", "funprofiler"),
+  rgi_outdir = file.path("data", "rgi"),
   working_file = "working_data.fastq.gz",
   threads = 6,
   quiet = FALSE,
   overwrite = FALSE,
   smash_env = "smash_env",
   sylph_env = "sylph_env",
-  funprofiler_env = "funprofiler_env"
+  funprofiler_env = "funprofiler_env",
+  rgi_env = "rgi_env"
 )
 ```
 
@@ -91,8 +111,9 @@ multiprocess_local(
 
 - process_path:
 
-  The pathways to run: one or more of \`"smash"\`, \`"sylph"\` and
-  \`"funprofiler"\`. Defaults to all three.
+  The pathways to run: one or more of \`"smash"\`, \`"sylph"\`,
+  \`"funprofiler"\` and \`"rgi"\`. Defaults to \`"smash"\`, \`"sylph"\`
+  and \`"funprofiler"\`; add \`"rgi"\` to map reads to CARD as well.
 
 - smash_k, smash_scaled, smash_method, seed:
 
@@ -107,7 +128,13 @@ multiprocess_local(
   The \`database\`, \`k\`, \`scaled\` and \`threshold_bp\` of
   \[funprofiler_runs()\].
 
-- smash_outdir, sylph_outdir, funprofiler_outdir:
+- rgi_card_db, rgi_aligner, rgi_include_wildcard,
+  rgi_include_other_models, rgi_keep_bam:
+
+  The \`card_db\`, \`aligner\`, \`include_wildcard\`,
+  \`include_other_models\` and \`keep_bam\` of \[rgi_runs()\].
+
+- smash_outdir, sylph_outdir, funprofiler_outdir, rgi_outdir:
 
   Output directories for each pathway, with the same defaults as the
   single-pathway functions.
@@ -120,8 +147,8 @@ multiprocess_local(
 
 - threads:
 
-  Number of threads for \`fasterq-dump\`, \`sylph sketch\` and \`sylph
-  profile\`.
+  Number of threads for \`fasterq-dump\`, \`sylph sketch\`, \`sylph
+  profile\` and \`rgi bwt\`.
 
 - quiet:
 
@@ -149,6 +176,10 @@ multiprocess_local(
   Conda environment with fmh-funprofiler (see
   \[setup_conda_funprofiler()\]).
 
+- rgi_env:
+
+  Conda environment with RGI (see \[setup_conda_rgi()\]).
+
 - specimens:
 
   A data frame with a \`specimen_id\` column. The IDs are used in the
@@ -163,19 +194,20 @@ multiprocess_local(
 
 A tibble with one row per sample and output file, invisibly, with
 columns \`run_accession\` (\`multiprocess_runs()\`) or \`specimen_id\`
-(\`multiprocess_local()\`), \`process\` (\`"smash"\`, \`"sylph"\` or
-\`"funprofiler"\`), \`k\`, \`scaled\` and \`method\` (the parameters of
-that output, \`NA\` where they do not apply), \`output\` (path to the
-output file, \`NA\` if it failed), \`status\` (\`"sketched"\`,
-\`"profiled"\`, \`"skipped"\` or \`"failed"\`) and \`message\` (why it
-failed, otherwise \`NA\`).
+(\`multiprocess_local()\`), \`process\` (\`"smash"\`, \`"sylph"\`,
+\`"funprofiler"\` or \`"rgi"\`), \`k\`, \`scaled\`, \`method\` and
+\`aligner\` (the parameters of that output, \`NA\` where they do not
+apply), \`output\` (path to the output file, \`NA\` if it failed; for
+rgi, the \`gene_mapping_data.txt\` file), \`status\` (\`"sketched"\`,
+\`"profiled"\`, \`"mapped"\`, \`"skipped"\` or \`"failed"\`) and
+\`message\` (why it failed, otherwise \`NA\`).
 
 ## Details
 
 For SRA runs, the reads are downloaded once per run into
 \`working_file\` (as in \[smash_runs()\]), which every pathway then
 reads; it is deleted at the end. For local reads, R1 and R2 are found as
-in \[smash_local()\]; the smash and sylph pathways read the pair
+in \[smash_local()\]; the smash, sylph and rgi pathways read the pair
 directly, and the funprofiler pathway joins them into \`working_file\`
 first.
 
@@ -183,7 +215,8 @@ Arguments that mean different things for different tools are prefixed
 with the pathway's name: \`smash_k\` and \`smash_scaled\` are DNA k-mer
 sizes and scaled values for sourmash, while \`funprofiler_k\` and
 \`funprofiler_scaled\` are protein k-mer sizes and scaled values for
-\`funcprofiler\`. Arguments for pathways not in \`process_path\` are
+\`funcprofiler\`, and the \`rgi\_\*\` arguments are those of
+\[rgi_runs()\]. Arguments for pathways not in \`process_path\` are
 ignored, and only the conda environments and databases of the chosen
 pathways need to exist. Every chosen pathway's arguments, environments
 and databases are checked before any reads are downloaded.
@@ -198,8 +231,8 @@ outputs fail.
 
 ## See also
 
-\[smash_runs()\], \[sylph_runs()\], \[funprofiler_runs()\] and
-\[smash_local()\] for the single pathways.
+\[smash_runs()\], \[sylph_runs()\], \[funprofiler_runs()\],
+\[rgi_runs()\] and \[smash_local()\] for the single pathways.
 
 ## Examples
 
@@ -211,8 +244,13 @@ wgs <- runs[runs$library_strategy == "WGS", ]
 # sourmash signatures and sylph profiles from one download per run
 res <- multiprocess_runs(wgs, process_path = c("smash", "sylph"))
 
-# all three, with two k-mer sizes for sourmash
+# the default three, with two k-mer sizes for sourmash
 res <- multiprocess_runs(wgs, smash_k = c(21, 31))
+
+# all four, including RGI (CARD data loaded in ../localDB)
+res <- multiprocess_runs(
+  wgs, process_path = c("smash", "sylph", "funprofiler", "rgi")
+)
 
 # the same for local read pairs
 specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))

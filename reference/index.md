@@ -67,8 +67,8 @@ Database (CARD) with RGI.
 
 ## Run several pathways at once
 
-Run any combination of the sourmash, sylph and funprofiler pathways on
-each run or read pair, from a single download.
+Run any combination of the sourmash, sylph, funprofiler and RGI pathways
+on each run or read pair, from a single download.
 
 - [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
   [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
