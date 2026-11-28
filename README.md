@@ -3,9 +3,10 @@
 The *sra2lab* package sets up and documents the conda environments used to
 find and download sequence data from the NCBI Sequence Read Archive (SRA) and
 to profile it. It also retrieves run-level SRA and BioSample metadata for a
-BioProject, and sketches SRA runs with sourmash (`smash_runs()`) or profiles
-them with sylph (`sylph_runs()`) one run at a time, so a whole BioProject can
-be processed without storing all of its reads locally.
+BioProject, and sketches SRA runs with sourmash (`smash_runs()`), profiles
+their taxa with sylph (`sylph_runs()`), or profiles their KEGG Orthology (KO)
+content with fmh-funprofiler (`funprofiler_runs()`) one run at a time, so a
+whole BioProject can be processed without storing all of its reads locally.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
@@ -35,7 +36,8 @@ This example sketches the smallest runs of a public human gut metagenome
 BioProject, [PRJNA1566796](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1566796)
 (53 paired-end Illumina runs of about 20–820 MB each). Run it from your project
 directory: the environment files go to `methods/`, the sourmash signatures to
-`data/smash/` and the sylph profiles to `data/sylph/`.
+`data/smash/`, the sylph profiles to `data/sylph/` and the KO profiles to
+`data/funprofiler/`.
 
 ### 1. Set up the conda environments
 
@@ -50,6 +52,9 @@ setup_conda_sourmash(yes = TRUE)
 
 # sylph, in sylph_env (only needed for step 6)
 setup_conda_sylph(yes = TRUE)
+
+# fmh-funprofiler, in funprofiler_env (only needed for step 7)
+setup_conda_funprofiler(yes = TRUE)
 ```
 
 `yes = TRUE` lets conda install without asking for confirmation. If an
@@ -64,6 +69,7 @@ untouched; use `overwrite = TRUE` to remove and recreate it.
 document_conda_sra(write_yml = TRUE)
 document_conda_sourmash(write_yml = TRUE)
 document_conda_sylph(write_yml = TRUE)
+document_conda_funprofiler(write_yml = TRUE)
 ```
 
 Either environment can be recreated elsewhere with
@@ -197,6 +203,42 @@ The reads and the sample sketch are deleted afterwards. Runs whose profile
 already exists are skipped (unless `overwrite = TRUE`), failed runs are
 reported and the rest still go ahead, and `quiet = TRUE` hides the tools'
 output, just as for `smash_runs()`.
+
+### 7. Profile KEGG Orthologs with fmh-funprofiler
+
+`funprofiler_runs()` works the same way again, but gives each run a
+functional profile: the KEGG Orthology groups (KOs) found in its reads, with
+their relative abundances. It needs a KO reference sketch, such as
+`KOs_sketched_scaled_1000.sig.zip` from
+[Zenodo](https://zenodo.org/records/10045253); by default it looks for
+`../KOs_sketched_scaled_1000.sig.zip`.
+
+```r
+ko <- funprofiler_runs(to_sketch, database = "../KOs_sketched_scaled_1000.sig.zip",
+                       k = 11, scaled = 1000)
+#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: profiling (k=11, scaled=1000) ...
+#> [1/2] SRR41944128: wrote data/funprofiler/SRR41944128_k11_scale1000_ko_profiles.csv
+#> ...
+#> Done: 2 profiled, 0 skipped, 0 failed.
+
+# one table with every run's KO profile
+kos <- do.call(rbind, lapply(seq_len(nrow(ko)), function(i) {
+  p <- read.csv(ko$profile[i])
+  if (nrow(p)) cbind(run_accession = ko$run_accession[i], p)
+}))
+```
+
+For each run, `funprofiler_runs()` downloads the reads into
+`working_data.fastq.gz` as above and runs
+`funcprofiler working_data.fastq.gz <database> <k> <scaled> <output>`, which
+translates and sketches the reads with sourmash and compares them with the KO
+sketches. Each profile, a CSV file with columns `ko_id` and `abundance`, is
+written to `data/funprofiler/<SRR>_k<k>_scale<scaled>_ko_profiles.csv`. `k` is
+the protein k-mer size (7, 11 or 15 for the pre-built sketches), and several
+values of `k` or `scaled` give one profile per combination. `threshold_bp`
+(default 1000) sets the minimum overlap for a KO to be reported. The
+intermediate sketch and `sourmash prefetch` files are deleted after each run.
 
 ## Notes
 

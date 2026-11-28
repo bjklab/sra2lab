@@ -47,7 +47,7 @@ tool, installed from the conda-forge and bioconda channels:
   \item{`setup_conda_sourmash()`}{[sourmash](https://github.com/sourmash-bio/sourmash),
     in `smash_env`, for [smash_runs()].}
   \item{`setup_conda_funprofiler()`}{[fmh-funprofiler](https://github.com/KoslickiLab/fmh-funprofiler),
-    in `funprofiler_env`. Its dependencies (pandas, numpy, sourmash and
+    in `funprofiler_env`, for [funprofiler_runs()]. Its dependencies (pandas, numpy, sourmash and
     biom-format, per the project's `environment.yml`) come from conda;
     funprofiler itself is then installed into the environment with `pip`
     from GitHub.}
