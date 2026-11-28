@@ -31,7 +31,7 @@ devtools::install_github("bjklab/sra2lab", build_vignettes = TRUE)
 
 ### Vignettes
 
-Two vignettes walk through complete workflows on a public BioProject
+Three vignettes walk through complete workflows on a public BioProject
 ([PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220), skin and gut
 swab metagenomes), from setting up an analysis directory and conda
 environments to combining and plotting the results:
@@ -39,6 +39,7 @@ environments to combining and plotting the results:
 ```r
 vignette("sylph-workflow", package = "sra2lab")        # taxonomic profiling
 vignette("funprofiler-workflow", package = "sra2lab")  # functional profiling
+vignette("rgi-workflow", package = "sra2lab")          # antibiotic resistance genes
 ```
 
 They are built only if you install with `build_vignettes = TRUE`.

@@ -1,3 +1,18 @@
+# sra2lab 0.2.1
+
+## Documentation
+
+* A third vignette, `vignette("rgi-workflow")`, walks through finding
+  antibiotic resistance genes in BioProject PRJNA1556220 with `rgi_runs()`:
+  downloading and loading the CARD database (an essential step), mapping
+  reads, and normalising, filtering and plotting the results, which ship with
+  the package. It explains that `rgi_runs()` gives read-level (k-mer-based
+  alignment) results only, not the contig-based results of `rgi main`, and
+  points to the RGI documentation, CARD's RGI web portal and CZ ID's AMR
+  pipeline.
+
+* The README and pkgdown site list the new vignette.
+
 # sra2lab 0.2.0
 
 ## New features
