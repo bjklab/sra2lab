@@ -12,7 +12,8 @@ Description: Creates and documents conda environments for the tools used to
     BioProject, and sketches (sourmash), taxonomically profiles (sylph) or
     functionally profiles (fmh-funprofiler) SRA runs or local paired-end
     reads one sample at a time, to keep local storage small.
-URL: http://github.com/bjklab/sra2lab
+URL: https://bjklab.github.io/sra2lab/, https://github.com/bjklab/sra2lab
+BugReports: https://github.com/bjklab/sra2lab/issues
 SystemRequirements: conda (e.g. Miniconda)
 Depends:
     R (>= 4.0)

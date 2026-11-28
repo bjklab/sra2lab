@@ -1,0 +1,54 @@
+url: https://bjklab.github.io/sra2lab/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles]
+    right: [search, github]
+
+reference:
+  - title: Set up conda
+    desc: >
+      Create the conda environments that run each tool, and find the conda
+      executable.
+    contents:
+      - setup_conda
+      - conda_bin
+  - title: Document conda environments
+    desc: >
+      Save each environment's exact package versions, for methods sections
+      and reproducible workflows.
+    contents:
+      - document_conda
+  - title: Find SRA runs
+    desc: List the SRA runs in a BioProject, with their BioSample metadata.
+    contents:
+      - get_bioproject_runs
+  - title: Process SRA runs
+    desc: >
+      Download each SRA run in turn and sketch it with sourmash, profile its
+      taxa with sylph, or profile its KEGG Orthology groups with
+      fmh-funprofiler.
+    contents:
+      - smash_runs
+      - sylph_runs
+      - funprofiler_runs
+  - title: Process local reads
+    desc: Do the same for paired-end reads already on disk, found by specimen ID.
+    contents:
+      - local_reads
+  - title: Run several pathways at once
+    desc: >
+      Run any combination of the sourmash, sylph and funprofiler pathways on
+      each run or read pair, from a single download.
+    contents:
+      - multiprocess
+
+articles:
+  - title: Workflows
+    navbar: Workflows
+    contents:
+      - sylph-workflow
+      - funprofiler-workflow
