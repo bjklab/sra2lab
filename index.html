@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Conda Environments for SRA Download and Metagenomic Profiling">
-<meta name="description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash and fmh-funprofiler). Retrieves run-level SRA and BioSample metadata for a BioProject, and sketches (sourmash), taxonomically profiles (sylph) or functionally profiles (fmh-funprofiler) SRA runs or local paired-end reads one sample at a time, to keep local storage small.">
-<meta property="og:description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash and fmh-funprofiler). Retrieves run-level SRA and BioSample metadata for a BioProject, and sketches (sourmash), taxonomically profiles (sylph) or functionally profiles (fmh-funprofiler) SRA runs or local paired-end reads one sample at a time, to keep local storage small.">
+<meta name="description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash, fmh-funprofiler and the CARD Resistance Gene Identifier, RGI). Retrieves run-level SRA and BioSample metadata for a BioProject. SRA runs or local paired-end reads can be sketched (sourmash), profiled taxonomically (sylph) or functionally (fmh-funprofiler), or searched for antibiotic resistance genes (RGI), one sample at a time to keep local storage small.">
+<meta property="og:description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash, fmh-funprofiler and the CARD Resistance Gene Identifier, RGI). Retrieves run-level SRA and BioSample metadata for a BioProject. SRA runs or local paired-end reads can be sketched (sourmash), profiled taxonomically (sylph) or functionally (fmh-funprofiler), or searched for antibiotic resistance genes (RGI), one sample at a time to keep local storage small.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,7 +56,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="sra2lab">sra2lab<a class="anchor" aria-label="anchor" href="#sra2lab"></a>
 </h1></div>
-<p>The <em>sra2lab</em> package sets up and documents the conda environments used to find and download sequence data from the NCBI Sequence Read Archive (SRA) and to profile it. It also retrieves run-level SRA and BioSample metadata for a BioProject, and sketches SRA runs with sourmash (<code><a href="reference/smash_runs.html">smash_runs()</a></code>), profiles their taxa with sylph (<code><a href="reference/sylph_runs.html">sylph_runs()</a></code>), or profiles their KEGG Orthology (KO) content with fmh-funprofiler (<code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code>) one run at a time, so a whole BioProject can be processed without storing all of its reads locally. <code><a href="reference/local_reads.html">smash_local()</a></code>, <code><a href="reference/local_reads.html">sylph_local()</a></code> and <code><a href="reference/local_reads.html">funprofiler_local()</a></code> do the same for paired-end reads you already have on disk, found by specimen ID, and <code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run several of these pathways on each run or read pair in one pass.</p>
+<p>The <em>sra2lab</em> package sets up and documents the conda environments used to find and download sequence data from the NCBI Sequence Read Archive (SRA) and to profile it. It also retrieves run-level SRA and BioSample metadata for a BioProject, and sketches SRA runs with sourmash (<code><a href="reference/smash_runs.html">smash_runs()</a></code>), profiles their taxa with sylph (<code><a href="reference/sylph_runs.html">sylph_runs()</a></code>), or profiles their KEGG Orthology (KO) content with fmh-funprofiler (<code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code>), or finds their antibiotic resistance genes with the CARD Resistance Gene Identifier (<code><a href="reference/rgi_reads.html">rgi_runs()</a></code>), one run at a time, so a whole BioProject can be processed without storing all of its reads locally. <code><a href="reference/local_reads.html">smash_local()</a></code>, <code><a href="reference/local_reads.html">sylph_local()</a></code>, <code><a href="reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="reference/rgi_reads.html">rgi_local()</a></code> do the same for paired-end reads you already have on disk, found by specimen ID, and <code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run several of these pathways on each run or read pair in one pass.</p>
 <table class="table">
 <colgroup>
 <col width="16%">
@@ -96,6 +96,13 @@
 <td><code><a href="reference/setup_conda.html">setup_conda_funprofiler()</a></code></td>
 <td><code><a href="reference/document_conda.html">document_conda_funprofiler()</a></code></td>
 <td><code>funprofiler_env</code></td>
+</tr>
+<tr>
+<td>
+<a href="https://github.com/arpcard/rgi" class="external-link">RGI</a> (CARD Resistance Gene Identifier)</td>
+<td><code><a href="reference/setup_conda.html">setup_conda_rgi()</a></code></td>
+<td><code><a href="reference/document_conda.html">document_conda_rgi()</a></code></td>
+<td><code>rgi_env</code></td>
 </tr>
 </tbody>
 </table>
@@ -203,22 +210,37 @@
 </td>
 <td>as above</td>
 </tr>
+<tr>
+<td><code><a href="reference/rgi_reads.html">rgi_runs()</a></code></td>
+<td>
+<code>sra_env</code>, <code>rgi_env</code>
+</td>
+<td>
+<code><a href="reference/setup_conda.html">setup_conda_sra()</a></code>, <code><a href="reference/setup_conda.html">setup_conda_rgi()</a></code>
+</td>
+</tr>
+<tr>
+<td><code><a href="reference/rgi_reads.html">rgi_local()</a></code></td>
+<td><code>rgi_env</code></td>
+<td><code><a href="reference/setup_conda.html">setup_conda_rgi()</a></code></td>
+</tr>
 </tbody>
 </table>
 <p>Creating the environments downloads the tools from the conda-forge and bioconda channels; <code><a href="reference/setup_conda.html">setup_conda_funprofiler()</a></code> also installs fmh-funprofiler from GitHub with <code>pip</code>. The functions stop with an error naming the <code>setup_conda_*()</code> call to run if an environment is missing.</p>
 </div>
 <div class="section level3">
-<h3 id="reference-databases-sylph-and-funprofiler">Reference databases (sylph and funprofiler)<a class="anchor" aria-label="anchor" href="#reference-databases-sylph-and-funprofiler"></a>
+<h3 id="reference-databases-sylph-funprofiler-and-rgi">Reference databases (sylph, funprofiler and RGI)<a class="anchor" aria-label="anchor" href="#reference-databases-sylph-funprofiler-and-rgi"></a>
 </h3>
-<p><code><a href="reference/sylph_runs.html">sylph_runs()</a></code> and <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> (and <code><a href="reference/local_reads.html">sylph_local()</a></code> and <code><a href="reference/local_reads.html">funprofiler_local()</a></code>) each need a reference database, which must be downloaded separately. Neither is installed by the package. Both functions stop with an error before downloading any reads if the database file isn’t found.</p>
+<p><code><a href="reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> and <code><a href="reference/rgi_reads.html">rgi_runs()</a></code> (and their <code>*_local()</code> versions) each need a reference database, which must be downloaded separately. None is installed by the package. Each function stops with an error before downloading any reads if its database isn’t found.</p>
 <ul>
 <li>
 <p><strong><code><a href="reference/sylph_runs.html">sylph_runs()</a></code>: a sylph database.</strong> Pre-built databases (GTDB for bacteria and archaea, and others) are listed at <a href="https://sylph-docs.github.io/pre%E2%80%90built-databases/" class="external-link uri">https://sylph-docs.github.io/pre%E2%80%90built-databases/</a>. The default, <code>database = "../gtdb-r232-c200-dbv2.syl2db"</code>, expects the GTDB r232 two-stage database in the directory above your working directory. This file is several gigabytes; check that the download finished before using it, as sylph rejects an incomplete <code>.syl2db</code> file.</p>
 <p>Other useful GTDB files are on the GTDB downloads page, <a href="https://gtdb.ecogenomic.org/downloads" class="external-link uri">https://gtdb.ecogenomic.org/downloads</a>. These include the bacterial and archaeal metadata tables, which give each genome’s GTDB taxonomy, quality and other details, and the bacterial and archaeal tree files. The metadata can be joined to sylph profiles by genome accession to add taxonomy: the accession is part of the <code>Genome_file</code> column (e.g. <code>GCA_000437855.1</code>), and appears in the metadata’s <code>accession</code> column with an <code>RS_</code> or <code>GB_</code> prefix (e.g. <code>GB_GCA_000437855.1</code>). The trees can be used for phylogenetic analyses of the profiles. Use the files from the same GTDB release as your sylph database (r232 for the default).</p>
 </li>
 <li><p><strong><code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code>: a KEGG Orthology (KO) sketch.</strong> Pre-built KO sketches are at <a href="https://zenodo.org/records/10045253" class="external-link uri">https://zenodo.org/records/10045253</a>. The default, <code>database = "../KOs_sketched_scaled_1000.sig.zip"</code> (about 100 MB), expects <code>KOs_sketched_scaled_1000.sig.zip</code> in the directory above your working directory; it has protein k = 7, 11 and 15 at scaled = 1000. Sketches at other scaled values are at <a href="https://zenodo.org/records/10981414" class="external-link uri">https://zenodo.org/records/10981414</a>. <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> checks that the database has each requested <code>k</code> and that <code>scaled</code> is not smaller than the database’s.</p></li>
+<li><p><strong><code><a href="reference/rgi_reads.html">rgi_runs()</a></code>: CARD reference data, loaded with RGI.</strong> RGI needs CARD’s data annotated and loaded into a <code>localDB</code> directory. The default, <code>card_db = "../localDB"</code>, expects it in the directory above your working directory; see <a href="#antibiotic-resistance-genes-with-rgi">Antibiotic resistance genes with RGI</a> for how to make it. <code><a href="reference/rgi_reads.html">rgi_runs()</a></code> checks that it holds the data the chosen options need.</p></li>
 </ul>
-<p>To use a database somewhere else, or a different one, pass its path as <code>database</code>.</p>
+<p>To use a database somewhere else, or a different one, pass its path as <code>database</code> (or <code>card_db</code> for RGI).</p>
 </div>
 <div class="section level3">
 <h3 id="network-access-and-disk-space">Network access and disk space<a class="anchor" aria-label="anchor" href="#network-access-and-disk-space"></a>
@@ -419,6 +441,33 @@
 <p>The pathways run in the order given in <code>process_path</code>, and write exactly the same files as <code><a href="reference/smash_runs.html">smash_runs()</a></code>, <code><a href="reference/sylph_runs.html">sylph_runs()</a></code> and <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> (or the <code>*_local()</code> functions), so outputs made one way are skipped the other. Arguments that differ between tools carry the pathway’s name: <code>smash_k</code>, <code>smash_scaled</code>, <code>smash_method</code> and <code>seed</code> for sourmash; <code>sylph_database</code> for sylph; <code>funprofiler_database</code>, <code>funprofiler_k</code>, <code>funprofiler_scaled</code> and <code>threshold_bp</code> for funprofiler; and <code>smash_outdir</code>, <code>sylph_outdir</code> and <code>funprofiler_outdir</code>. The result has one row per sample and output file, with a <code>process</code> column naming the pathway. If one pathway fails for a sample, the others still run; if the download fails, all of that sample’s outputs fail.</p>
 </div>
 <div class="section level2">
+<h2 id="antibiotic-resistance-genes-with-rgi">Antibiotic resistance genes with RGI<a class="anchor" aria-label="anchor" href="#antibiotic-resistance-genes-with-rgi"></a>
+</h2>
+<p><code><a href="reference/rgi_reads.html">rgi_runs()</a></code> and <code><a href="reference/rgi_reads.html">rgi_local()</a></code> find antibiotic resistance genes in reads by mapping them to the <a href="https://card.mcmaster.ca/" class="external-link">Comprehensive Antibiotic Resistance Database (CARD)</a> with <a href="https://github.com/arpcard/rgi" class="external-link">RGI</a>’s read-mapping command, <code>rgi bwt</code>.</p>
+<p>First set up the environment and load CARD’s data. RGI looks for its data in a <code>localDB</code> directory, so load it once, in the directory above your analysis directories (next to the sylph and KO databases):</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="bu">cd</span> ..                                  <span class="co"># the directory above the analysis</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">wget</span> https://card.mcmaster.ca/latest/data</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="fu">tar</span> <span class="at">-xvf</span> data ./card.json</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi card_annotation <span class="at">-i</span> card.json</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi load <span class="at">-i</span> card.json <span class="at">--local</span> <span class="dt">\</span></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="at">--card_annotation</span> card_database_v4.0.2.fasta <span class="dt">\</span></span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  <span class="at">--card_annotation_all_models</span> card_database_v4.0.2_all.fasta</span></code></pre></div>
+<p>(<code>rgi card_annotation</code> names its files after the CARD version, here 4.0.2.) Then, from the analysis directory:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/setup_conda.html">setup_conda_rgi</a></span><span class="op">(</span>yes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>             <span class="co"># once</span></span>
+<span><span class="fu"><a href="reference/document_conda.html">document_conda_rgi</a></span><span class="op">(</span>write_yml <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># methods/rgi_env.yml</span></span>
+<span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/rgi_reads.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_sketch</span><span class="op">)</span>              <span class="co"># card_db = "../localDB"</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: mapping reads to CARD (kma) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt</span></span>
+<span><span class="co">#&gt; ...</span></span>
+<span></span>
+<span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">gene_mapping</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, check.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p>For each run, <code><a href="reference/rgi_reads.html">rgi_runs()</a></code> writes <code>rgi bwt</code>’s results to <code>data/rgi/</code>, named <code>&lt;SRR&gt;_&lt;aligner&gt;[_wildcard][_other_models].&lt;output&gt;</code>. The main result is <code>gene_mapping_data.txt</code> (reads mapped to each resistance gene), alongside allele-level results and mapping statistics. The options are those of <code>rgi bwt</code>: <code>aligner</code> (<code>"kma"</code>, RGI’s recommendation, or <code>"bowtie2"</code> or <code>"bwa"</code>), <code>include_wildcard</code> (also map to CARD’s Resistomes &amp; Variants data, which must be loaded too) and <code>include_other_models</code> (also map to CARD’s variant, rRNA, knockout and overexpression models). The read alignments (BAM) are deleted unless <code>keep_bam = TRUE</code>; RGI suggests them for normalized abundance, since <code>rgi bwt</code> reports raw read counts.</p>
+<p>RGI’s Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, and the sequence quality setting (the options of <a href="https://card.mcmaster.ca/analyze/rgi" class="external-link">RGI’s web portal</a>) belong to <code>rgi main</code>, which analyses assembled contigs or proteins rather than reads, so they don’t apply here.</p>
+</div>
+<div class="section level2">
 <h2 id="notes">Notes<a class="anchor" aria-label="anchor" href="#notes"></a>
 </h2>
 <ul>
@@ -453,6 +502,13 @@
 <strong>fmh-funprofiler</strong> (<code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code>, <code><a href="reference/local_reads.html">funprofiler_local()</a></code>):
 <ul>
 <li>Hera MR, Liu S, Wei W, Rodriguez JS, Ma C, Koslicki D. Metagenomic functional profiling: to sketch or not to sketch? <em>Bioinformatics</em>. 2024;40(Suppl 2):ii165–ii173. <a href="https://doi.org/10.1093/bioinformatics/btae397" class="external-link uri">https://doi.org/10.1093/bioinformatics/btae397</a>
+</li>
+</ul>
+</li>
+<li>
+<strong>RGI and CARD</strong> (<code><a href="reference/rgi_reads.html">rgi_runs()</a></code>, <code><a href="reference/rgi_reads.html">rgi_local()</a></code>):
+<ul>
+<li>Alcock BP, Huynh W, Chalil R, et al. CARD 2023: expanded curation, support for machine learning, and resistome prediction at the Comprehensive Antibiotic Resistance Database. <em>Nucleic Acids Research</em>. 2023;51(D1):D690–D699. <a href="https://doi.org/10.1093/nar/gkac920" class="external-link uri">https://doi.org/10.1093/nar/gkac920</a>
 </li>
 </ul>
 </li>

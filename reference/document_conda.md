@@ -35,6 +35,13 @@ document_conda_funprofiler(
   dir = "methods",
   file = paste0(env_name, ".yml")
 )
+
+document_conda_rgi(
+  env_name = "rgi_env",
+  write_yml = FALSE,
+  dir = "methods",
+  file = paste0(env_name, ".yml")
+)
 ```
 
 ## Arguments

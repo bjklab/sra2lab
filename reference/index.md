@@ -9,6 +9,7 @@ executable.
   [`setup_conda_sylph()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
   [`setup_conda_sourmash()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
   [`setup_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
+  [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
   : Set up conda environments for SRA download and profiling tools
 - [`conda_bin()`](https://bjklab.github.io/sra2lab/reference/conda_bin.md)
   : Locate the conda executable
@@ -22,6 +23,7 @@ reproducible workflows.
   [`document_conda_sylph()`](https://bjklab.github.io/sra2lab/reference/document_conda.md)
   [`document_conda_sourmash()`](https://bjklab.github.io/sra2lab/reference/document_conda.md)
   [`document_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/document_conda.md)
+  [`document_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/document_conda.md)
   : Document conda environments
 
 ## Find SRA runs
@@ -53,6 +55,15 @@ Do the same for paired-end reads already on disk, found by specimen ID.
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   : Sketch, profile or functionally profile local paired-end reads
+
+## Find antibiotic resistance genes
+
+Map SRA runs or local reads to the Comprehensive Antibiotic Resistance
+Database (CARD) with RGI.
+
+- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  : Find antibiotic resistance genes in SRA runs or local reads with RGI
 
 ## Run several pathways at once
 

@@ -22,6 +22,17 @@ tool, installed from the conda-forge and bioconda channels:
     funprofiler itself is then installed into the environment with `pip`
     from GitHub.
 
+  `setup_conda_rgi()`
+[RGI](https://github.com/arpcard/rgi), the
+    Resistance Gene Identifier for the Comprehensive Antibiotic Resistance
+    Database (CARD), in `rgi_env`. `rgi` brings its own tools (BLAST,
+    DIAMOND, Prodigal, Bowtie2, BWA, KMA, SAMtools and others). The
+    Jellyfish k-mer counter, which `rgi kmer_build` uses, is added as the
+    bioconda package `kmer-jellyfish`, because conda would otherwise
+    install an unrelated Python package that shares the name `jellyfish`.
+    RGI needs CARD's reference data loaded before it can analyse anything;
+    see &quot;Loading CARD reference data&quot; below.
+
 
 
 "><meta property="og:description" content="Each `setup_conda_*()` function creates a conda environment holding one
@@ -46,6 +57,17 @@ tool, installed from the conda-forge and bioconda channels:
     biom-format, per the project's `environment.yml`) come from conda;
     funprofiler itself is then installed into the environment with `pip`
     from GitHub.
+
+  `setup_conda_rgi()`
+[RGI](https://github.com/arpcard/rgi), the
+    Resistance Gene Identifier for the Comprehensive Antibiotic Resistance
+    Database (CARD), in `rgi_env`. `rgi` brings its own tools (BLAST,
+    DIAMOND, Prodigal, Bowtie2, BWA, KMA, SAMtools and others). The
+    Jellyfish k-mer counter, which `rgi kmer_build` uses, is added as the
+    bioconda package `kmer-jellyfish`, because conda would otherwise
+    install an unrelated Python package that shares the name `jellyfish`.
+    RGI needs CARD's reference data loaded before it can analyse anything;
+    see &quot;Loading CARD reference data&quot; below.
 
 
 
@@ -112,6 +134,17 @@ tool, installed from the conda-forge and bioconda channels:</p><dl><dt>`setup_co
     funprofiler itself is then installed into the environment with `pip`
     from GitHub.</p></dd>
 
+  <dt>`setup_conda_rgi()`</dt>
+<dd><p>[RGI](https://github.com/arpcard/rgi), the
+    Resistance Gene Identifier for the Comprehensive Antibiotic Resistance
+    Database (CARD), in `rgi_env`. `rgi` brings its own tools (BLAST,
+    DIAMOND, Prodigal, Bowtie2, BWA, KMA, SAMtools and others). The
+    Jellyfish k-mer counter, which `rgi kmer_build` uses, is added as the
+    bioconda package `kmer-jellyfish`, because conda would otherwise
+    install an unrelated Python package that shares the name `jellyfish`.
+    RGI needs CARD's reference data loaded before it can analyse anything;
+    see "Loading CARD reference data" below.</p></dd>
+
 
 </dl></div>
 
@@ -127,7 +160,9 @@ tool, installed from the conda-forge and bioconda channels:</p><dl><dt>`setup_co
 <span>  env_name <span class="op">=</span> <span class="st">"funprofiler_env"</span>,</span>
 <span>  yes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">setup_conda_rgi</span><span class="op">(</span>env_name <span class="op">=</span> <span class="st">"rgi_env"</span>, yes <span class="op">=</span> <span class="cn">FALSE</span>, overwrite <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -164,6 +199,19 @@ function stops with an error and leaves that environment untouched, unless
 (`conda env remove`) and created again.</p>
     </div>
     <div class="section level2">
+    <h2 id="loading-card-reference-data">Loading CARD reference data<a class="anchor" aria-label="anchor" href="#loading-card-reference-data"></a></h2>
+
+
+<p>`setup_conda_rgi()` installs RGI but not CARD's reference data, which RGI
+must load before analysis. Download the latest data from CARD and load it
+into the working directory (`–local`), as described in RGI's
+[loading documentation](https://github.com/arpcard/rgi/blob/master/docs/rgi_load.rst):</p><div class="sourceCode"><pre><code>wget https://card.mcmaster.ca/latest/data
+tar -xvf data ./card.json
+conda run -n rgi_env rgi load --card_json card.json --local</code></pre></div><p>Different analyses (e.g. `rgi bwt` for metagenomic reads, or k-mer
+prediction of pathogen of origin) need further CARD and WildCARD data;
+see RGI's documentation.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>[document_conda_sra()] to export an environment created here.</p></div>
     </div>
@@ -173,6 +221,7 @@ function stops with an error and leaves that environment untouched, unless
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="fu">setup_conda_sra</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">setup_conda_sylph</span><span class="op">(</span>yes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">setup_conda_rgi</span><span class="op">(</span>yes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># rebuild an environment that already exists</span></span></span>
 <span class="r-in"><span><span class="fu">setup_conda_sra</span><span class="op">(</span>overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
