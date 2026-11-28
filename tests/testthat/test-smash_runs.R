@@ -28,6 +28,17 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
         writeLines(strrep(paste0("@", run, "\nACGT\n+\nIIII\n"), 10), args[n - 1])
         return(0L)
       }
+      if ("python" %in% args) {
+        rest <- args[(match("-c", args) + 2):length(args)]
+        if (!file.exists(rest[1])) return(1L)
+        quads <- matrix(rest[-1], nrow = 4)
+        for (j in seq_len(ncol(quads))) {
+          writeLines(sprintf("[{\"k\": %s, \"scaled\": %s, \"%s\": 1}]",
+                             quads[1, j], quads[2, j], quads[3, j]),
+                     quads[4, j])
+        }
+        return(0L)
+      }
       if ("sourmash" %in% args) {
         reads <- args[length(args)]
         calls$working_seen <- c(calls$working_seen, readLines(reads, n = 1))
@@ -67,7 +78,7 @@ test_that("smash_runs() downloads, sketches and cleans up each run", {
   expect_s3_class(res, "tbl_df")
   expect_equal(res$status, c("sketched", "sketched"))
   expect_equal(basename(res$signature),
-               c("smash_SRR0000001.sig", "smash_SRR0000002.sig"))
+               c("SRR0000001_k31_scale1000_seed42_abund.sig", "SRR0000002_k31_scale1000_seed42_abund.sig"))
   expect_true(all(file.exists(res$signature)))
   expect_false(file.exists(working))
 
@@ -93,11 +104,107 @@ test_that("smash_runs() downloads, sketches and cleans up each run", {
 test_that("smash_runs() passes the sketch parameters", {
   calls <- mock_smash()
   dir <- local_smash_dir()
-  suppressMessages(smash_runs(
+  res <- suppressMessages(smash_runs(
     runs[1, ], k = c(21, 31), scaled = 100000, method = "noabund", seed = 7,
     outdir = dir, working_file = file.path(dir, "w.fastq.gz")
   ))
-  expect_equal(calls$args[[2]][9], "k=21,k=31,scaled=100000,noabund,seed=7")
+  sketch <- calls$args[[2]]
+  expect_equal(sketch[8:11], c("-p", "k=21,scaled=100000,noabund,seed=7",
+                               "-p", "k=31,scaled=100000,noabund,seed=7"))
+  expect_equal(basename(res$signature),
+               c("SRR0000001_k21_scale100000_seed7_noabund.sig",
+                 "SRR0000001_k31_scale100000_seed7_noabund.sig"))
+})
+
+test_that("each combination of k, scaled and method gets its own file", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  res <- suppressMessages(smash_runs(
+    runs, k = c(21, 31), scaled = c(1000, 100), outdir = dir,
+    working_file = file.path(dir, "w.fastq.gz")
+  ))
+  expect_equal(nrow(res), 8)
+  expect_equal(res$run_accession, rep(runs$run_accession, each = 4))
+  expect_equal(res$k, rep(c(21, 21, 31, 31), 2))
+  expect_equal(res$scaled, rep(c(1000, 100), 4))
+  expect_equal(res$method, rep("abund", 8))
+  expect_equal(res$status, rep("sketched", 8))
+  expect_equal(basename(res$signature[1:4]),
+               c("SRR0000001_k21_scale1000_seed42_abund.sig",
+                 "SRR0000001_k21_scale100_seed42_abund.sig",
+                 "SRR0000001_k31_scale1000_seed42_abund.sig",
+                 "SRR0000001_k31_scale100_seed42_abund.sig"))
+  expect_setequal(list.files(dir), basename(res$signature))
+  expect_equal(readLines(res$signature[2]),
+               "[{\"k\": 21, \"scaled\": 100, \"abund\": 1}]")
+
+  # per run: one download, one sketch pass (one -p per file), one split
+  tools <- vapply(calls$args, function(a) a[5], character(1))
+  expect_equal(tools, rep(c("bash", "sourmash", "python"), 2))
+  sketch <- calls$args[[2]]
+  expect_equal(sum(sketch == "-p"), 4)
+  expect_equal(sketch[9], "k=21,scaled=1000,abund,seed=42")
+  expect_equal(sketch[11], "k=21,scaled=100,abund,seed=42")
+  split <- calls$args[[3]]
+  combined <- sketch[match("-o", sketch) + 1]
+  expect_equal(split[8], combined)
+  expect_equal(split[9:12], c("21", "1000", "abund", res$signature[1]))
+  expect_false(file.exists(combined))
+})
+
+test_that("both methods with two k values and two scales give 8 files", {
+  mock_smash()
+  dir <- local_smash_dir()
+  res <- suppressMessages(smash_runs(
+    runs[1, ], k = c(21, 31), scaled = c(1000, 100),
+    method = c("abund", "noabund"), outdir = dir,
+    working_file = file.path(dir, "w.fastq.gz")
+  ))
+  expect_equal(nrow(res), 8)
+  expect_equal(anyDuplicated(res$signature), 0)
+  expect_equal(res$method, rep(c("abund", "noabund"), 4))
+  expect_true(all(file.exists(res$signature)))
+  expect_true(file.exists(file.path(
+    dir, "SRR0000001_k31_scale100_seed42_noabund.sig")))
+})
+
+test_that("only the missing combinations of a run are sketched", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  writeLines("old", file.path(dir, "SRR0000001_k31_scale1000_seed42_abund.sig"))
+  res <- suppressMessages(smash_runs(
+    runs[1, ], k = c(21, 31), outdir = dir,
+    working_file = file.path(dir, "w.fastq.gz")
+  ))
+  expect_equal(res$status, c("sketched", "skipped"))
+  expect_equal(calls$args[[2]][8:9], c("-p", "k=21,scaled=1000,abund,seed=42"))
+  expect_equal(sum(calls$args[[2]] == "-p"), 1)
+  expect_length(calls$args, 2)
+  expect_equal(readLines(res$signature[2]), "old")
+
+  # all present: no download at all
+  calls$args <- list()
+  res <- suppressMessages(smash_runs(
+    runs[1, ], k = c(21, 31), outdir = dir,
+    working_file = file.path(dir, "w.fastq.gz")
+  ))
+  expect_equal(res$status, c("skipped", "skipped"))
+  expect_length(calls$args, 0)
+})
+
+test_that("a failed run with several combinations fails each of them", {
+  mock_smash(fail_sketch = "SRR0000001")
+  dir <- local_smash_dir()
+  expect_warning(
+    res <- suppressMessages(smash_runs(
+      runs, k = c(21, 31), outdir = dir,
+      working_file = file.path(dir, "w.fastq.gz")
+    )),
+    "SRR0000001: sourmash sketch failed"
+  )
+  expect_equal(res$status, c("failed", "failed", "sketched", "sketched"))
+  expect_equal(is.na(res$signature), c(TRUE, TRUE, FALSE, FALSE))
+  expect_false(any(grepl("SRR0000001", list.files(dir))))
 })
 
 test_that("a failed run is recorded and the rest continue", {
@@ -118,24 +225,24 @@ test_that("a failed run is recorded and the rest continue", {
   expect_equal(is.na(res$signature), c(TRUE, FALSE, TRUE))
   expect_match(res$message[1], "fasterq-dump")
   expect_false(file.exists(file.path(dir, "w.fastq.gz")))
-  expect_false(file.exists(file.path(dir, "smash_SRR0000003.sig")))
+  expect_false(file.exists(file.path(dir, "SRR0000003_k31_scale1000_seed42_abund.sig")))
 })
 
 test_that("existing signatures are skipped unless overwrite = TRUE", {
   calls <- mock_smash()
   dir <- local_smash_dir()
-  writeLines("old", file.path(dir, "smash_SRR0000001.sig"))
+  writeLines("old", file.path(dir, "SRR0000001_k31_scale1000_seed42_abund.sig"))
 
   res <- suppressMessages(smash_runs(runs, outdir = dir,
                                      working_file = file.path(dir, "w.gz")))
   expect_equal(res$status, c("skipped", "sketched"))
   expect_length(calls$args, 2)
-  expect_equal(readLines(file.path(dir, "smash_SRR0000001.sig")), "old")
+  expect_equal(readLines(file.path(dir, "SRR0000001_k31_scale1000_seed42_abund.sig")), "old")
 
   res <- suppressMessages(smash_runs(runs, outdir = dir, overwrite = TRUE,
                                      working_file = file.path(dir, "w.gz")))
   expect_equal(res$status, c("sketched", "sketched"))
-  expect_equal(readLines(file.path(dir, "smash_SRR0000001.sig")), "[{}]")
+  expect_equal(readLines(file.path(dir, "SRR0000001_k31_scale1000_seed42_abund.sig")), "[{}]")
 })
 
 test_that("the working file is deleted when smash_runs() stops early", {
@@ -166,10 +273,12 @@ test_that("smash_runs() validates its inputs and environments", {
   expect_error(smash_runs("SRR1"), "data frame")
   expect_error(smash_runs(tibble::tibble(run_accession = "PRJNA1")),
                "Not SRA run accessions: PRJNA1")
-  expect_error(smash_runs(runs, method = "both"), "should be one of")
+  expect_error(smash_runs(runs, method = "both"), "`method`")
+  expect_error(smash_runs(runs, method = character()), "`method`")
   expect_error(smash_runs(runs, k = 31.5), "`k`")
-  expect_error(smash_runs(runs, scaled = c(1, 2)), "`scaled`")
+  expect_error(smash_runs(runs, scaled = c(1000, 0)), "`scaled`")
   expect_error(smash_runs(runs, seed = -1), "`seed`")
+  expect_error(smash_runs(runs, seed = c(42, 7)), "only one seed")
 })
 
 test_that("quiet = FALSE (the default) leaves tool output on the console", {
@@ -211,4 +320,31 @@ test_that("`quiet` must be TRUE or FALSE", {
   mock_smash()
   expect_error(smash_runs(runs, quiet = NA), "`quiet`")
   expect_error(smash_runs(runs, quiet = "yes"), "`quiet`")
+})
+
+test_that("signature file names record the sketch parameters", {
+  expect_equal(signature_suffix(31, 1000, 42, "abund"),
+               "_k31_scale1000_seed42_abund.sig")
+  expect_equal(signature_suffix(c(21, 51), c(1e5, 100), 0,
+                                c("noabund", "abund")),
+               c("_k21_scale100000_seed0_noabund.sig",
+                 "_k51_scale100_seed0_abund.sig"))
+})
+
+test_that("runs with different parameters get separate signature files", {
+  dir <- local_smash_dir()
+  mock_smash()
+  outdir <- file.path(dir, "sigs")
+  working <- file.path(dir, "working_data.fastq.gz")
+  one <- tibble::tibble(run_accession = "SRR0000001")
+  suppressMessages({
+    smash_runs(one, outdir = outdir, working_file = working)
+    res <- smash_runs(one, k = c(21, 31), method = "noabund",
+                      outdir = outdir, working_file = working)
+  })
+  expect_setequal(list.files(outdir),
+                  c("SRR0000001_k31_scale1000_seed42_abund.sig",
+                    "SRR0000001_k21_scale1000_seed42_noabund.sig",
+                    "SRR0000001_k31_scale1000_seed42_noabund.sig"))
+  expect_equal(res$status, c("sketched", "sketched"))
 })

@@ -100,28 +100,44 @@ to_sketch <- head(wgs, 2)
 res <- smash_runs(to_sketch, k = 31, scaled = 1000, method = "abund", seed = 42)
 #> [1/2] SRR41944128: downloading ...
 #> [1/2] SRR41944128: sketching ...
-#> [1/2] SRR41944128: wrote data/smash/smash_SRR41944128.sig
+#> [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig
 #> [2/2] SRR41944112: downloading ...
 #> [2/2] SRR41944112: sketching ...
-#> [2/2] SRR41944112: wrote data/smash/smash_SRR41944112.sig
+#> [2/2] SRR41944112: wrote data/smash/SRR41944112_k31_scale1000_seed42_abund.sig
 #> Done: 2 sketched, 0 skipped, 0 failed.
 
 res
-#> # A tibble: 2 × 4
-#>   run_accession signature                        status   message
-#>   <chr>         <chr>                            <chr>    <chr>
-#> 1 SRR41944128   data/smash/smash_SRR41944128.sig sketched <NA>
-#> 2 SRR41944112   data/smash/smash_SRR41944112.sig sketched <NA>
+#> # A tibble: 2 × 7
+#>   run_accession     k scaled method signature                                             status   message
+#>   <chr>         <dbl>  <dbl> <chr>  <chr>                                                 <chr>    <chr>
+#> 1 SRR41944128      31   1000 abund  data/smash/SRR41944128_k31_scale1000_seed42_abund.sig sketched <NA>
+#> 2 SRR41944112      31   1000 abund  data/smash/SRR41944112_k31_scale1000_seed42_abund.sig sketched <NA>
 ```
 
 For each run in turn, `smash_runs()` downloads the reads with
 `fasterq-dump --split-spot` (both mates of a pair in one file) into
 `working_data.fastq.gz`, sketches them with
 `sourmash sketch dna -p k=31,scaled=1000,abund,seed=42`, and writes
-`data/smash/smash_<SRR>.sig`, with the signature named after the run. Only one
-run's reads are on disk at a time, and `working_data.fastq.gz` is deleted at
-the end. `fasterq-dump` also needs temporary space in the working directory
-while it downloads.
+`data/smash/<SRR>_k31_scale1000_seed42_abund.sig`, with the signature named
+after the run. The file name records the sketch parameters, so sketches of
+the same runs with other settings (e.g. `method = "noabund"`) can be kept
+alongside. Only one run's reads are on disk at a time, and
+`working_data.fastq.gz` is deleted at the end. `fasterq-dump` also needs
+temporary space in the working directory while it downloads.
+
+`k`, `scaled` and `method` each accept several values, and every combination
+gets its own signature file (and its own row in the result). For example,
+
+```r
+smash_runs(to_sketch, k = c(21, 31), scaled = c(1000, 100),
+           method = c("abund", "noabund"))
+```
+
+writes 2 × 2 × 2 = 8 files per run, from
+`<SRR>_k21_scale1000_seed42_abund.sig` to
+`<SRR>_k31_scale100_seed42_noabund.sig`. The reads are still downloaded and
+sketched once per run, and the sketches are then split into their files.
+`seed` takes a single value.
 
 ### 5. Check the results
 
@@ -135,7 +151,7 @@ sketched <- merge(runs, res[!is.na(res$signature), ], by = "run_accession")
 ```
 
 To sketch the rest of the BioProject, run `smash_runs(wgs)`. Runs whose
-signature already exists are skipped, so an interrupted job can be restarted
+signature files already exist are skipped, so an interrupted job can be restarted
 with the same call (`overwrite = TRUE` sketches them again). A run that fails
 to download or sketch is reported with a warning, and the remaining runs still
 go ahead.
