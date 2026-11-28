@@ -9,8 +9,9 @@ Description: Creates and documents conda environments for the tools used to
     find and download sequence data from the NCBI Sequence Read Archive (SRA
     Toolkit and EDirect) and to profile it (sylph, sourmash and
     fmh-funprofiler). Retrieves run-level SRA and BioSample metadata for a
-    BioProject, and sketches SRA runs with sourmash one at a time to keep
-    local storage small.
+    BioProject, and sketches (sourmash), taxonomically profiles (sylph) or
+    functionally profiles (fmh-funprofiler) SRA runs or local paired-end
+    reads one sample at a time, to keep local storage small.
 URL: http://github.com/bjklab/sra2lab
 SystemRequirements: conda (e.g. Miniconda)
 Depends:
@@ -20,7 +21,10 @@ Imports:
     tibble,
     xml2
 Suggests:
+    knitr,
+    rmarkdown,
     testthat (>= 3.0.0)
+VignetteBuilder: knitr
 License: MIT + file LICENSE
 Encoding: UTF-8
 Config/testthat/edition: 3

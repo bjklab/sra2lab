@@ -1,0 +1,362 @@
+---
+title: "Taxonomic profiling of an SRA BioProject with sylph"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Taxonomic profiling of an SRA BioProject with sylph}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# The download and profiling steps need conda, the sylph database and
+# internet access, so they are shown but not run when this vignette is
+# built; their output below is from a real run. The aggregation steps do
+# run, on the real profiles from that run, which are shipped with the
+# vignette in the same layout as the analysis directory.
+knitr::opts_knit$set(root.dir = "PRJNA1556220")
+```
+
+This vignette walks through a complete sylph workflow with *sra2lab*: setting
+up an analysis directory and the conda environments, listing the SRA runs of
+a BioProject, profiling them with `sylph_runs()`, and combining and inspecting
+the profiles in R.
+
+The example BioProject is
+[PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220), "Microbiome
+changes in the peri-heart transplant setting": 67 paired-end Illumina
+shotgun metagenomes from skin (axilla and groin) and gut (perirectal and
+stool) swabs.
+
+[sylph](https://github.com/bluenote-1577/sylph) estimates which genomes in a
+reference database are present in a metagenome, with their relative
+abundance, average nucleotide identity (ANI) and coverage. `sylph_runs()`
+downloads each SRA run in turn, profiles it, and deletes the reads before
+moving on, so only one run's reads are on disk at a time.
+
+# Before you start
+
+You need:
+
+- **conda**, for example [Miniconda](https://docs.anaconda.com/miniconda/).
+  *sra2lab* looks for `~/miniconda3/bin/conda` by default; see
+  `?conda_bin` if yours is elsewhere.
+- **A sylph database.** Pre-built databases are listed at
+  <https://sylph-docs.github.io/pre%E2%80%90built-databases/>. This
+  vignette uses the GTDB r232 two-stage database,
+  `gtdb-r232-c200-dbv2.syl2db` (about 20 GB).
+- **Internet access** to NCBI, and enough disk space in the analysis
+  directory for one run's reads plus the temporary files `fasterq-dump`
+  writes while downloading.
+
+# 1. Set up an analysis directory
+
+Keep each analysis in its own directory. *sra2lab*'s functions write to
+paths relative to the working directory: run metadata and profiles go under
+`data/`, and environment specifications under `methods/`. By default,
+`sylph_runs()` looks for the database one level *above* the working
+directory, so a layout like this keeps one copy of the database for many
+analyses:
+
+```
+~/projects/
+├── gtdb-r232-c200-dbv2.syl2db      <- sylph database (shared)
+└── PRJNA1556220/                   <- analysis directory (working directory)
+    ├── data/
+    │   ├── PRJNA1556220_runs.csv   <- run metadata (step 3)
+    │   └── sylph/                  <- one profile per run (step 4)
+    └── methods/
+        └── sylph_env.yml           <- environment specification (step 2)
+```
+
+Create the analysis directory and make it the working directory (or create
+an RStudio project there, which does the same):
+
+```{r analysis-dir, eval = FALSE}
+library(sra2lab)
+
+analysis_dir <- "~/projects/PRJNA1556220"
+dir.create(analysis_dir, recursive = TRUE, showWarnings = FALSE)
+setwd(analysis_dir)
+```
+
+# 2. Set up and document the conda environments
+
+`sylph_runs()` uses two environments: `sra_env` (the SRA Toolkit, to
+download reads, and EDirect, to query NCBI) and `sylph_env` (sylph). Each
+only needs to be created once per computer:
+
+```{r setup-conda, eval = FALSE}
+setup_conda_sra(yes = TRUE)
+setup_conda_sylph(yes = TRUE)
+```
+
+If an environment already exists, these calls stop with an error and leave
+it untouched (use `overwrite = TRUE` to rebuild it).
+
+Then record the exact environment used for this analysis, with every
+package's version and build:
+
+```{r document-conda, eval = FALSE}
+document_conda_sra(write_yml = TRUE)
+document_conda_sylph(write_yml = TRUE)
+#> Wrote methods/sylph_env.yml
+#> name: sylph_env
+#> channels:
+#>   - defaults
+#>   - bioconda
+#> dependencies:
+#>   - libcxx=23.1.4=he82aabc_1
+#>   - sylph=1.0.0=hf6232ea_0
+#> ...
+```
+
+Keeping these files with the analysis lets you report the tool versions and
+recreate the environment later with `conda env create -f
+methods/sylph_env.yml`.
+
+# 3. List the SRA runs in the BioProject
+
+`get_bioproject_runs()` queries NCBI for every run in the BioProject and
+returns one row per run (SRR ID), with its sequencing details and the
+BioSample metadata the submitters provided:
+
+```{r get-runs, eval = FALSE}
+runs <- get_bioproject_runs("PRJNA1556220")
+#> Querying NCBI SRA for PRJNA1556220 ...
+
+dir.create("data", showWarnings = FALSE)
+write.csv(runs, "data/PRJNA1556220_runs.csv", row.names = FALSE)
+```
+
+The run table from that query is saved as `data/PRJNA1556220_runs.csv`, so
+it can be read back in later steps (or sessions) without querying NCBI
+again:
+
+```{r read-runs}
+runs <- read.csv("data/PRJNA1556220_runs.csv")
+dim(runs)
+names(runs)
+table(runs$isolation_source, runs$organism)
+summary(runs$size / 1e9)  # run sizes, GB
+```
+
+All 67 runs are paired-end shotgun metagenomes (`library_strategy` `WGS`),
+from 18 subjects (`host_subject_id`). The whole BioProject is about 62 GB of
+reads. For this example, pick the two smallest runs of each swab type:
+
+```{r pick-runs}
+runs <- runs[order(runs$size), ]
+to_profile <- do.call(rbind, lapply(split(runs, runs$isolation_source),
+                                    head, 2))
+rownames(to_profile) <- NULL
+to_profile[, c("run_accession", "isolation_source", "host_subject_id",
+               "size")]
+```
+
+To profile the whole BioProject instead, pass `runs` itself (or any filtered
+version of it) to `sylph_runs()`.
+
+# 4. Profile the runs with sylph
+
+`sylph_runs()` takes the run table (it needs only the `run_accession`
+column) and, for each run, downloads the reads with `fasterq-dump`, sketches
+them with `sylph sketch`, profiles the sketch against the database with
+`sylph profile`, and writes `data/sylph/<SRR>_profiling.tsv`:
+
+```{r sylph-runs, eval = FALSE}
+res <- sylph_runs(to_profile,
+                  database = "../gtdb-r232-c200-dbv2.syl2db",
+                  threads = 6, quiet = TRUE)
+#> [1/8] SRR41520897: downloading ...
+#> [1/8] SRR41520897: profiling ...
+#> [1/8] SRR41520897: wrote data/sylph/SRR41520897_profiling.tsv
+#> [2/8] SRR41520919: downloading ...
+#> ...
+#> [8/8] SRR41520884: wrote data/sylph/SRR41520884_profiling.tsv
+#> Done: 8 profiled, 0 skipped, 0 failed.
+
+res
+#> # A tibble: 8 × 4
+#>   run_accession profile                              status   message
+#>   <chr>         <chr>                                <chr>    <chr>
+#> 1 SRR41520897   data/sylph/SRR41520897_profiling.tsv profiled <NA>
+#> 2 SRR41520919   data/sylph/SRR41520919_profiling.tsv profiled <NA>
+#> ...
+#> 8 SRR41520884   data/sylph/SRR41520884_profiling.tsv profiled <NA>
+```
+
+These 8 runs (about 4.7 GB) took just under two hours, almost all of it
+downloading (with a second download job running at the same time); sylph
+itself takes well under a minute per run with the two-stage GTDB database.
+Download speed depends on your connection and on NCBI. `quiet = TRUE` hides
+the tools' progress output.
+
+A few things make long jobs easier:
+
+- **Restarting.** Runs whose profile already exists are skipped, so an
+  interrupted job can be restarted with the same call (`overwrite = TRUE`
+  profiles them again).
+- **Failures.** A run that fails to download or profile is reported with a
+  warning and marked `"failed"` in the result, with the reason in `message`;
+  the other runs still go ahead.
+- **Storage.** Only one run's reads are on disk at a time, as
+  `working_data.fastq.gz`, which is deleted at the end.
+
+# 5. Combine the profiles
+
+Each profile is a tab-separated file with one row per genome detected above
+sylph's 95% ANI threshold. Read them all into one table:
+
+```{r combine}
+profile_files <- list.files(file.path("data", "sylph"),
+                            pattern = "_profiling[.]tsv$", full.names = TRUE)
+length(profile_files)
+
+profiles <- do.call(rbind, lapply(profile_files, read.delim))
+dim(profiles)
+names(profiles)
+```
+
+The main columns are:
+
+| Column | Meaning |
+|--------|---------|
+| `Sample_file` | the run accession (`sylph_runs()` names each sample after its run) |
+| `Genome_file` | the reference genome, including its NCBI assembly accession |
+| `Taxonomic_abundance` | relative abundance of the genome among detected genomes (%), adjusted for genome size |
+| `Sequence_abundance` | share of the sample's sequence assigned to the genome (%) |
+| `Adjusted_ANI` | ANI between the sample and the genome, adjusted for coverage (%) |
+| `Eff_cov` | effective coverage of the genome |
+| `Contig_name` | the name of the genome's first contig, which includes the organism name |
+
+Add the run metadata, so each detection carries its sample's swab type and
+subject:
+
+```{r merge-metadata}
+profiles$run_accession <- profiles$Sample_file
+profiles <- merge(profiles,
+                  runs[, c("run_accession", "isolation_source",
+                           "host_subject_id", "collection_date")],
+                  by = "run_accession")
+```
+
+Then label each genome. `Contig_name` starts with a contig accession,
+followed by the organism name from NCBI (e.g. `NZ_AP019721.1 Staphylococcus
+epidermidis strain NBRC 100911 chromosome, complete genome`). After dropping
+the accession and prefixes such as `MAG:` (metagenome-assembled genome),
+`uncultured` and `Candidatus`, the first two words give a rough species
+label and the first word a rough genus:
+
+```{r label-taxa}
+organism <- sub("^\\S+\\s+", "", profiles$Contig_name)       # drop accession
+organism <- sub("^(MAG( TPA_asm)?: )?(TPA_asm: )?", "", organism)
+organism <- sub("^(uncultured )?(Candidatus )?", "", organism)
+organism <- gsub("\\[|\\]", "", organism)        # e.g. [Clostridium] innocuum
+words <- strsplit(organism, " ")
+profiles$species <- vapply(words, function(w) paste(w[1:2], collapse = " "),
+                           character(1))
+profiles$genus <- vapply(words, `[`, character(1), 1)
+profiles$accession <- sub(".*/(GC[AF]_[0-9]+[.][0-9]+)_genomic.*", "\\1",
+                          profiles$Genome_file)
+
+head(profiles[, c("run_accession", "isolation_source", "species",
+                  "accession", "Taxonomic_abundance", "Adjusted_ANI")])
+```
+
+These labels are only approximate. Genomes without a genus name are
+labelled at a higher rank (e.g. "Lachnospiraceae bacterium", genus
+"Lachnospiraceae"), and NCBI names can differ from GTDB's. For GTDB
+taxonomy, join the GTDB metadata for the same release (from
+<https://gtdb.ecogenomic.org/downloads>) by `accession`; the metadata lists
+each accession with an `RS_` or `GB_` prefix, e.g. `RS_GCF_006742205.1`.
+
+# 6. Inspect the profiles
+
+How many genomes were detected in each sample? The skin swabs have 7 to 16;
+the gut swabs have 20 to 69:
+
+```{r richness}
+richness <- aggregate(species ~ run_accession + isolation_source,
+                      data = profiles, FUN = length)
+names(richness)[3] <- "genomes_detected"
+richness[order(richness$isolation_source), ]
+```
+
+The most abundant genome in each sample:
+
+```{r top-taxa}
+top <- do.call(rbind, lapply(split(profiles, profiles$run_accession),
+                             function(d) d[which.max(d$Taxonomic_abundance), ]))
+top[order(top$isolation_source),
+    c("run_accession", "isolation_source", "species",
+      "Taxonomic_abundance", "Adjusted_ANI", "Eff_cov")]
+```
+
+Summarise each sample at the genus level, keeping the ten most abundant
+genera overall and grouping the rest as "Other":
+
+```{r genus-table}
+genus <- aggregate(Taxonomic_abundance ~ run_accession + genus,
+                   data = profiles, FUN = sum)
+top_genera <- names(sort(tapply(genus$Taxonomic_abundance, genus$genus, sum),
+                         decreasing = TRUE))[1:10]
+genus$genus[!genus$genus %in% top_genera] <- "Other"
+genus <- aggregate(Taxonomic_abundance ~ run_accession + genus,
+                   data = genus, FUN = sum)
+
+# runs x genera matrix of relative abundance (%), runs ordered by swab type
+sample_order <- to_profile$run_accession[order(to_profile$isolation_source)]
+abund <- xtabs(Taxonomic_abundance ~ genus + run_accession, data = genus)
+abund <- abund[c(top_genera, "Other"), sample_order]
+round(abund, 1)
+```
+
+And plot it:
+
+```{r genus-plot, fig.width = 7.5, fig.height = 5, fig.alt = "Stacked bar chart of genus-level relative abundance for the eight runs, grouped by swab type."}
+site <- to_profile$isolation_source[match(sample_order,
+                                          to_profile$run_accession)]
+cols <- c(hcl.colors(10, "Dark 3"), "grey80")
+op <- par(mar = c(7, 4, 1, 11), xpd = TRUE)
+bp <- barplot(abund, col = cols, border = NA, las = 2, cex.names = 0.75,
+              ylab = "Taxonomic abundance (%)")
+text(tapply(bp, site, mean), -38, sort(unique(site)), cex = 0.8, font = 2)
+legend(max(bp) + 1, 100, legend = rev(rownames(abund)), fill = rev(cols),
+       border = NA, bty = "n", cex = 0.75, text.font = 3)
+par(op)
+```
+
+All four skin swabs (axilla and groin) are dominated by *Staphylococcus*
+(75–97%, mostly *S. epidermidis*), with *Corynebacterium* making up most of
+the rest of one axilla swab. The perirectal swabs hold more even gut
+communities, with *Escherichia coli* the most abundant genome in both. The
+two stool swabs differ from each other: one is mostly *Bacteroides* and
+*Streptococcus*, while the other is dominated by an unclassified
+Clostridiales genome, one of the cases where GTDB taxonomy would give a
+better label.
+
+From here, the `profiles` table can be reshaped for other analyses, for
+example a runs × species abundance matrix for diversity or ordination:
+
+```{r species-matrix}
+species_matrix <- xtabs(Taxonomic_abundance ~ run_accession + species,
+                        data = profiles)
+dim(species_matrix)
+```
+
+# Next steps
+
+- Profile the rest of the BioProject with `sylph_runs(runs)`; already
+  profiled runs are skipped.
+- Profile reads you already have on disk with `sylph_local()`, which finds
+  each specimen's R1 and R2 files by specimen ID.
+- Get sourmash signatures or functional profiles from the same downloads with
+  `multiprocess_runs()`; see `vignette("funprofiler-workflow", package =
+  "sra2lab")` for functional profiling.
+
+# References
+
+Shaw J, Yu YW. Rapid species-level metagenome profiling and containment
+estimation with sylph. *Nature Biotechnology*. 2025;43(8):1348–1359.
+<https://doi.org/10.1038/s41587-024-02412-y>

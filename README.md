@@ -23,8 +23,22 @@ pathways on each run or read pair in one pass.
 
 ```r
 # install.packages("devtools")
-devtools::install_github("bjklab/sra2lab")
+devtools::install_github("bjklab/sra2lab", build_vignettes = TRUE)
 ```
+
+### Vignettes
+
+Two vignettes walk through complete workflows on a public BioProject
+([PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220), skin and gut
+swab metagenomes), from setting up an analysis directory and conda
+environments to combining and plotting the results:
+
+```r
+vignette("sylph-workflow", package = "sra2lab")        # taxonomic profiling
+vignette("funprofiler-workflow", package = "sra2lab")  # functional profiling
+```
+
+They are built only if you install with `build_vignettes = TRUE`.
 
 ## Requirements
 
