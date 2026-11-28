@@ -6,6 +6,7 @@
 \alias{document_conda_sylph}
 \alias{document_conda_sourmash}
 \alias{document_conda_funprofiler}
+\alias{document_conda_rgi}
 \title{Document conda environments}
 \usage{
 document_conda_sra(
@@ -31,6 +32,13 @@ document_conda_sourmash(
 
 document_conda_funprofiler(
   env_name = "funprofiler_env",
+  write_yml = FALSE,
+  dir = "methods",
+  file = paste0(env_name, ".yml")
+)
+
+document_conda_rgi(
+  env_name = "rgi_env",
   write_yml = FALSE,
   dir = "methods",
   file = paste0(env_name, ".yml")

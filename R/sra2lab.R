@@ -16,6 +16,15 @@
 #'     biom-format, per the project's `environment.yml`) come from conda;
 #'     funprofiler itself is then installed into the environment with `pip`
 #'     from GitHub.}
+#'   \item{`setup_conda_rgi()`}{[RGI](https://github.com/arpcard/rgi), the
+#'     Resistance Gene Identifier for the Comprehensive Antibiotic Resistance
+#'     Database (CARD), in `rgi_env`. `rgi` brings its own tools (BLAST,
+#'     DIAMOND, Prodigal, Bowtie2, BWA, KMA, SAMtools and others). The
+#'     Jellyfish k-mer counter, which `rgi kmer_build` uses, is added as the
+#'     bioconda package `kmer-jellyfish`, because conda would otherwise
+#'     install an unrelated Python package that shares the name `jellyfish`.
+#'     RGI needs CARD's reference data loaded before it can analyse anything;
+#'     see "Loading CARD reference data" below.}
 #' }
 #'
 #' The conda executable is found by [conda_bin()].
@@ -25,6 +34,18 @@
 #' function stops with an error and leaves that environment untouched, unless
 #' `overwrite = TRUE`, in which case the existing environment is removed
 #' (`conda env remove`) and created again.
+#'
+#' @section Loading CARD reference data:
+#' `setup_conda_rgi()` installs RGI but not CARD's reference data, which RGI
+#' must load before analysis. Download the latest data from CARD and load it
+#' into the working directory (`--local`), as described in RGI's
+#' [loading documentation](https://github.com/arpcard/rgi/blob/master/docs/rgi_load.rst):
+#' \preformatted{wget https://card.mcmaster.ca/latest/data
+#' tar -xvf data ./card.json
+#' conda run -n rgi_env rgi load --card_json card.json --local}
+#' Different analyses (e.g. `rgi bwt` for metagenomic reads, or k-mer
+#' prediction of pathogen of origin) need further CARD and WildCARD data;
+#' see RGI's documentation.
 #'
 #' @param env_name Name of the conda environment to create.
 #' @param yes If `TRUE`, pass `--yes` to conda so it runs without asking for
@@ -41,6 +62,7 @@
 #' \dontrun{
 #' setup_conda_sra()
 #' setup_conda_sylph(yes = TRUE)
+#' setup_conda_rgi(yes = TRUE)
 #'
 #' # rebuild an environment that already exists
 #' setup_conda_sra(overwrite = TRUE)
@@ -88,6 +110,17 @@ setup_conda_funprofiler <- function(env_name = "funprofiler_env", yes = FALSE,
     "run", "-n", env_name,
     "pip", "install", "git+https://github.com/KoslickiLab/fmh-funprofiler.git"
   )))
+}
+
+#' @rdname setup_conda
+#' @export
+setup_conda_rgi <- function(env_name = "rgi_env", yes = FALSE,
+                            overwrite = FALSE) {
+  # per https://github.com/arpcard/rgi (conda_env.yml); kmer-jellyfish is the
+  # Jellyfish k-mer counter (bioconda's "jellyfish" is old, and has no builds
+  # for some platforms)
+  conda_create(env_name, c("rgi", "kmer-jellyfish"), yes = yes,
+               overwrite = overwrite)
 }
 
 #' Document conda environments
@@ -147,6 +180,14 @@ document_conda_funprofiler <- function(env_name = "funprofiler_env",
                                        write_yml = FALSE,
                                        dir = "methods",
                                        file = paste0(env_name, ".yml")) {
+  conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
+}
+
+#' @rdname document_conda
+#' @export
+document_conda_rgi <- function(env_name = "rgi_env", write_yml = FALSE,
+                               dir = "methods",
+                               file = paste0(env_name, ".yml")) {
   conda_export(env_name, write_yml = write_yml, dir = dir, file = file)
 }
 

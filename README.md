@@ -5,9 +5,11 @@ find and download sequence data from the NCBI Sequence Read Archive (SRA) and
 to profile it. It also retrieves run-level SRA and BioSample metadata for a
 BioProject, and sketches SRA runs with sourmash (`smash_runs()`), profiles
 their taxa with sylph (`sylph_runs()`), or profiles their KEGG Orthology (KO)
-content with fmh-funprofiler (`funprofiler_runs()`) one run at a time, so a
-whole BioProject can be processed without storing all of its reads locally.
-`smash_local()`, `sylph_local()` and `funprofiler_local()` do the same for
+content with fmh-funprofiler (`funprofiler_runs()`), or finds their
+antibiotic resistance genes with the CARD Resistance Gene Identifier
+(`rgi_runs()`), one run at a time, so a whole BioProject can be processed
+without storing all of its reads locally.
+`smash_local()`, `sylph_local()`, `funprofiler_local()` and `rgi_local()` do the same for
 paired-end reads you already have on disk, found by specimen ID, and
 `multiprocess_runs()` and `multiprocess_local()` run several of these
 pathways on each run or read pair in one pass.
@@ -18,6 +20,7 @@ pathways on each run or read pair in one pass.
 | [sylph](https://github.com/bluenote-1577/sylph) | `setup_conda_sylph()` | `document_conda_sylph()` | `sylph_env` |
 | [sourmash](https://github.com/sourmash-bio/sourmash) | `setup_conda_sourmash()` | `document_conda_sourmash()` | `smash_env` |
 | [fmh-funprofiler](https://github.com/KoslickiLab/fmh-funprofiler) | `setup_conda_funprofiler()` | `document_conda_funprofiler()` | `funprofiler_env` |
+| [RGI](https://github.com/arpcard/rgi) (CARD Resistance Gene Identifier) | `setup_conda_rgi()` | `document_conda_rgi()` | `rgi_env` |
 
 ## Installation
 
@@ -76,19 +79,20 @@ Each function runs its tools in a conda environment, which the matching
 | `funprofiler_local()` | `funprofiler_env` | `setup_conda_funprofiler()` |
 | `multiprocess_runs()` | `sra_env`, plus the environment of each pathway in `process_path` | as above |
 | `multiprocess_local()` | the environment of each pathway in `process_path` | as above |
+| `rgi_runs()` | `sra_env`, `rgi_env` | `setup_conda_sra()`, `setup_conda_rgi()` |
+| `rgi_local()` | `rgi_env` | `setup_conda_rgi()` |
 
 Creating the environments downloads the tools from the conda-forge and
 bioconda channels; `setup_conda_funprofiler()` also installs fmh-funprofiler
 from GitHub with `pip`. The functions stop with an error naming the
 `setup_conda_*()` call to run if an environment is missing.
 
-### Reference databases (sylph and funprofiler)
+### Reference databases (sylph, funprofiler and RGI)
 
-`sylph_runs()` and `funprofiler_runs()` (and `sylph_local()` and
-`funprofiler_local()`) each need a reference database, which
-must be downloaded separately. Neither is installed by the package. Both
-functions stop with an error before downloading any reads if the database
-file isn't found.
+`sylph_runs()`, `funprofiler_runs()` and `rgi_runs()` (and their `*_local()`
+versions) each need a reference database, which must be downloaded
+separately. None is installed by the package. Each function stops with an
+error before downloading any reads if its database isn't found.
 
 - **`sylph_runs()`: a sylph database.** Pre-built databases (GTDB for
   bacteria and archaea, and others) are listed at
@@ -117,8 +121,15 @@ file isn't found.
   `funprofiler_runs()` checks that the database has each requested `k` and
   that `scaled` is not smaller than the database's.
 
+- **`rgi_runs()`: CARD reference data, loaded with RGI.** RGI needs CARD's
+  data annotated and loaded into a `localDB` directory. The default,
+  `card_db = "../localDB"`, expects it in the directory above your working
+  directory; see [Antibiotic resistance genes with RGI](#antibiotic-resistance-genes-with-rgi)
+  for how to make it. `rgi_runs()` checks that it holds the data the chosen
+  options need.
+
 To use a database somewhere else, or a different one, pass its path as
-`database`.
+`database` (or `card_db` for RGI).
 
 ### Network access and disk space
 
@@ -444,6 +455,60 @@ with a `process` column naming the pathway. If one pathway fails for a
 sample, the others still run; if the download fails, all of that sample's
 outputs fail.
 
+## Antibiotic resistance genes with RGI
+
+`rgi_runs()` and `rgi_local()` find antibiotic resistance genes in reads by
+mapping them to the [Comprehensive Antibiotic Resistance Database
+(CARD)](https://card.mcmaster.ca/) with [RGI](https://github.com/arpcard/rgi)'s
+read-mapping command, `rgi bwt`.
+
+First set up the environment and load CARD's data. RGI looks for its data in
+a `localDB` directory, so load it once, in the directory above your analysis
+directories (next to the sylph and KO databases):
+
+```sh
+cd ..                                  # the directory above the analysis
+wget https://card.mcmaster.ca/latest/data
+tar -xvf data ./card.json
+conda run -n rgi_env rgi card_annotation -i card.json
+conda run -n rgi_env rgi load -i card.json --local \
+  --card_annotation card_database_v4.0.2.fasta \
+  --card_annotation_all_models card_database_v4.0.2_all.fasta
+```
+
+(`rgi card_annotation` names its files after the CARD version, here 4.0.2.)
+Then, from the analysis directory:
+
+```r
+setup_conda_rgi(yes = TRUE)             # once
+document_conda_rgi(write_yml = TRUE)    # methods/rgi_env.yml
+
+res <- rgi_runs(to_sketch)              # card_db = "../localDB"
+#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: mapping reads to CARD (kma) ...
+#> [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt
+#> ...
+
+genes <- read.delim(res$gene_mapping[1], check.names = FALSE)
+```
+
+For each run, `rgi_runs()` writes `rgi bwt`'s results to `data/rgi/`, named
+`<SRR>_<aligner>[_wildcard][_other_models].<output>`. The main result is
+`gene_mapping_data.txt` (reads mapped to each resistance gene), alongside
+allele-level results and mapping statistics. The options are those of
+`rgi bwt`: `aligner` (`"kma"`, RGI's recommendation, or `"bowtie2"` or
+`"bwa"`), `include_wildcard` (also map to CARD's Resistomes & Variants
+data, which must be loaded too) and `include_other_models` (also map to
+CARD's variant, rRNA, knockout and overexpression models). The read
+alignments (BAM) are deleted unless `keep_bam = TRUE`; RGI suggests them for
+normalized abundance, since `rgi bwt` reports raw read counts.
+
+RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, and
+the sequence quality setting (the options of [RGI's web
+portal](https://card.mcmaster.ca/analyze/rgi)) belong to `rgi main`, which
+analyses assembled contigs or proteins rather than reads, so they don't apply
+here.
+
 ## Notes
 
 - `sra_env` environments created before EDirect was added can be rebuilt with
@@ -478,6 +543,11 @@ runs:
     functional profiling: to sketch or not to sketch? *Bioinformatics*.
     2024;40(Suppl 2):ii165–ii173.
     <https://doi.org/10.1093/bioinformatics/btae397>
+- **RGI and CARD** (`rgi_runs()`, `rgi_local()`):
+  - Alcock BP, Huynh W, Chalil R, et al. CARD 2023: expanded curation,
+    support for machine learning, and resistome prediction at the
+    Comprehensive Antibiotic Resistance Database. *Nucleic Acids Research*.
+    2023;51(D1):D690–D699. <https://doi.org/10.1093/nar/gkac920>
 
 `multiprocess_runs()` and `multiprocess_local()` use the tools above that are
 named in `process_path`.

@@ -7,11 +7,13 @@ Authors@R:
            role = c("aut", "cre"))
 Description: Creates and documents conda environments for the tools used to
     find and download sequence data from the NCBI Sequence Read Archive (SRA
-    Toolkit and EDirect) and to profile it (sylph, sourmash and
-    fmh-funprofiler). Retrieves run-level SRA and BioSample metadata for a
-    BioProject, and sketches (sourmash), taxonomically profiles (sylph) or
-    functionally profiles (fmh-funprofiler) SRA runs or local paired-end
-    reads one sample at a time, to keep local storage small.
+    Toolkit and EDirect) and to profile it (sylph, sourmash,
+    fmh-funprofiler and the CARD Resistance Gene Identifier, RGI).
+    Retrieves run-level SRA and BioSample metadata for a BioProject. SRA
+    runs or local paired-end reads can be sketched (sourmash), profiled
+    taxonomically (sylph) or functionally (fmh-funprofiler), or searched for
+    antibiotic resistance genes (RGI), one sample at a time to keep local
+    storage small.
 URL: https://bjklab.github.io/sra2lab/, https://github.com/bjklab/sra2lab
 BugReports: https://github.com/bjklab/sra2lab/issues
 SystemRequirements: conda (e.g. Miniconda)

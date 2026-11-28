@@ -62,6 +62,27 @@ test_that("setup_conda_funprofiler() creates the env then pip installs", {
   expect_match(calls$args[[2]][6], "KoslickiLab/fmh-funprofiler", fixed = TRUE)
 })
 
+test_that("setup_conda_rgi() installs rgi with the Jellyfish k-mer counter", {
+  calls <- capture_conda_calls()
+
+  expect_equal(setup_conda_rgi(), 0L)
+  setup_conda_rgi(env_name = "card", yes = TRUE)
+
+  expect_equal(
+    calls$args[[1]],
+    c("create", "-n", "rgi_env", "-c", "conda-forge", "-c", "bioconda",
+      "rgi", "kmer-jellyfish")
+  )
+  expect_equal(calls$args[[2]][c(3, length(calls$args[[2]]))],
+               c("card", "--yes"))
+})
+
+test_that("setup_conda_rgi() stops if rgi_env already exists", {
+  capture_conda_calls(env_list = c(fake_env_list,
+                                   "rgi_env  /home/user/miniconda3/envs/rgi_env"))
+  expect_error(setup_conda_rgi(), "'rgi_env' already exists")
+})
+
 test_that("setup_conda_funprofiler() stops if conda create fails", {
   local_mocked_bindings(run_conda = function(args, intern = FALSE) 1L)
   expect_error(setup_conda_funprofiler(), "conda create")
@@ -86,8 +107,10 @@ test_that("document functions export, print and optionally write YAML", {
 
   expect_output(document_conda_sourmash())
   expect_output(document_conda_funprofiler())
+  expect_output(document_conda_rgi())
   expect_equal(calls$args[[3]][4], "smash_env")
   expect_equal(calls$args[[4]][4], "funprofiler_env")
+  expect_equal(calls$args[[5]], c("env", "export", "-n", "rgi_env"))
 })
 
 test_that("write_yml = TRUE saves <env_name>.yml in methods/ by default", {
@@ -103,14 +126,16 @@ test_that("write_yml = TRUE saves <env_name>.yml in methods/ by default", {
   expect_false(dir.exists("methods"))
 
   fns <- list(document_conda_sra, document_conda_sylph,
-              document_conda_sourmash, document_conda_funprofiler)
+              document_conda_sourmash, document_conda_funprofiler,
+              document_conda_rgi)
   for (fn in fns) {
     expect_equal(formals(fn)$dir, "methods")
     suppressMessages(expect_output(fn(write_yml = TRUE)))
   }
   expect_setequal(
     list.files("methods"),
-    c("sra_env.yml", "sylph_env.yml", "smash_env.yml", "funprofiler_env.yml")
+    c("sra_env.yml", "sylph_env.yml", "smash_env.yml", "funprofiler_env.yml",
+      "rgi_env.yml")
   )
   expect_equal(readLines(file.path("methods", "sra_env.yml")), yml)
 

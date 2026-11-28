@@ -39,6 +39,12 @@ reference:
     desc: Do the same for paired-end reads already on disk, found by specimen ID.
     contents:
       - local_reads
+  - title: Find antibiotic resistance genes
+    desc: >
+      Map SRA runs or local reads to the Comprehensive Antibiotic Resistance
+      Database (CARD) with RGI.
+    contents:
+      - rgi_reads
   - title: Run several pathways at once
     desc: >
       Run any combination of the sourmash, sylph and funprofiler pathways on
