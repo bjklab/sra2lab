@@ -43,7 +43,7 @@
 #' @param database Path to a sylph database (`.syldb`, or a two-stage
 #'   `.syl2db`), passed to `sylph profile` with `-d`. Defaults to
 #'   `"../gtdb-r232-c200-dbv2.syl2db"`. Pre-built databases are listed at
-#'   the sylph wiki, <https://github.com/bluenote-1577/sylph/wiki>.
+#'   <https://sylph-docs.github.io/pre\%E2\%80\%90built-databases/>.
 #' @param outdir Directory for the profile files. Created if needed.
 #' @param threads Number of threads for `fasterq-dump`, `sylph sketch` and
 #'   `sylph profile`.

@@ -26,10 +26,11 @@ accessions), such as the output of [get_bioproject_runs()].}
 \item{database}{Path to a KO reference sketch (`.sig.zip` or `.sbt.zip`)
 for `funcprofiler`. Defaults to `"../KOs_sketched_scaled_1000.sig.zip"`.}
 
-\item{k}{Protein k-mer size(s): 7, 11 and/or 15. Defaults to 11.}
+\item{k}{Protein k-mer size(s): 7, 11 and/or 15, each of which must be in
+`database`. Defaults to 11.}
 
-\item{scaled}{Scaled value(s) for the FracMinHash sketch. Defaults to
-1000.}
+\item{scaled}{Scaled value(s) for the FracMinHash sketch, each at least
+the scaled value of `database`. Defaults to 1000.}
 
 \item{threshold_bp}{Minimum estimated overlap, in base pairs, for a KO to
 be reported (`funcprofiler -t`). Larger values are faster but less
@@ -91,12 +92,18 @@ sketch and the `sourmash prefetch` output) are deleted after each run.
 When all runs are done, `working_file` is deleted. It is also deleted if
 the function stops early, for example on an error or interrupt.
 
-`k` is the *protein* k-mer size, and must be one the database was built
-with: the pre-built KEGG sketches (<https://zenodo.org/records/10045253>)
-have k = 7, 11 and 15 (DNA k-mer sizes 21, 33 and 45). `scaled` must be
-at least the database's scaled value (1000 for
+`k` is the *protein* k-mer size: `funcprofiler` accepts 7, 11 and 15
+(DNA k-mer sizes 21, 33 and 45), which the pre-built KEGG sketches
+(<https://zenodo.org/records/10045253>) all include. `scaled` must be at
+least the database's scaled value (1000 for
 `KOs_sketched_scaled_1000.sig.zip`); sketches at other scaled values are
-available from <https://zenodo.org/records/10981414>. Several values of `k`
+available from <https://zenodo.org/records/10981414>. Before downloading
+anything, `funprofiler_runs()` reads the database's manifest (with
+`sourmash sig fileinfo`) and stops with an error if it has no protein
+sketches for a requested `k`, or if a requested `scaled` is smaller than
+the database's. `funcprofiler` does not check this itself: it would write
+an empty profile for a missing `k`, and silently compare a smaller
+`scaled` at the database's value. Several values of `k`
 or `scaled` give one profile per combination; each combination is a
 separate `funcprofiler` run over the reads.
 

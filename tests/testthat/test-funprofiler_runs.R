@@ -3,11 +3,15 @@
 # Mock run_conda(). `conda env list` reports `envs`; fasterq-dump writes a
 # fake reads file; funcprofiler writes a fake KO profile, and (like the real
 # one) leaves a metagenome sketch next to the reads and writes the prefetch
-# file. Runs listed in `fail_*` exit with status 1.
+# file. `sourmash sig fileinfo` describes a database with protein sketches
+# at each of `db_k`, with scaled `db_scaled` (or exits with `db_status`).
+# Runs listed in `fail_*` exit with status 1.
 mock_funprofiler <- function(env = parent.frame(),
                              envs = c("sra_env", "funprofiler_env"),
                              fail_download = character(),
-                             fail_profile = character()) {
+                             fail_profile = character(),
+                             db_k = c(5, 7, 11, 15), db_scaled = 1000,
+                             db_status = 0L) {
   calls <- new.env()
   calls$args <- list()
   calls$working_seen <- character()
@@ -16,6 +20,16 @@ mock_funprofiler <- function(env = parent.frame(),
     run_conda = function(args, intern = FALSE, stdout = "", stderr = "") {
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
+      }
+      if ("fileinfo" %in% args) {
+        calls$fileinfo <- c(calls$fileinfo, args[length(args)])
+        if (db_status != 0) return(structure(character(), status = db_status))
+        info <- paste0('{"ksize": ', db_k, ', "moltype": "protein", ',
+                       '"scaled": ', db_scaled, ', "num": 0, "abund": true}',
+                       collapse = ", ")
+        return(c(paste0('{"path_filetype": "ZipFileLinearIndex", ',
+                        '"num_sketches": 4,'),
+                 paste0('"sketch_info": [', info, ']}')))
       }
       calls$args[[length(calls$args) + 1]] <- args
       calls$stdout[[length(calls$stdout) + 1]] <- c(stdout, stderr)
@@ -259,4 +273,42 @@ test_that("quiet = TRUE sends tool output to logs and reports the tail", {
   expect_true(all(nzchar(logs)))
   expect_false(any(file.exists(logs)))
   expect_match(res$message[2], "funcprofiler log", fixed = TRUE)
+})
+
+test_that("the KO database is checked for k and scaled before downloading", {
+  dir <- local_fp_dir()
+  db <- local_ko_db(dir)
+  calls <- mock_funprofiler(db_k = 11)
+  expect_error(funprofiler_runs(runs, database = db, k = c(7, 11, 15)),
+               "`k` = 7, 15 is not in the KO database .*k = 11\\.")
+  expect_length(calls$args, 0)
+  expect_equal(calls$fileinfo, db)
+
+  calls <- mock_funprofiler(db_scaled = 1000)
+  expect_error(funprofiler_runs(runs, database = db, scaled = c(2000, 500)),
+               "`scaled` = 500 is smaller than the KO database's scaled value \\(1000")
+  expect_length(calls$args, 0)
+
+  # coarser than the database is fine
+  calls <- mock_funprofiler(db_scaled = 1000)
+  res <- suppressMessages(funprofiler_runs(
+    runs[1, ], database = db, k = c(7, 15), scaled = c(1000, 2000),
+    outdir = dir, working_file = file.path(dir, "w.gz")
+  ))
+  expect_equal(res$status, rep("profiled", 4))
+})
+
+test_that("an unreadable KO database is an error", {
+  dir <- local_fp_dir()
+  mock_funprofiler(db_status = 255L)
+  expect_error(funprofiler_runs(runs, database = local_ko_db(dir)),
+               "Could not read the KO database")
+})
+
+test_that("ko_database_sketches() parses fileinfo output", {
+  mock_funprofiler(db_k = c(7, 11), db_scaled = 500)
+  sk <- ko_database_sketches("db.sig.zip", "funprofiler_env")
+  expect_equal(sk, data.frame(ksize = c(7, 11),
+                              moltype = c("protein", "protein"),
+                              scaled = c(500, 500)))
 })

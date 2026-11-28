@@ -23,7 +23,7 @@ accessions), such as the output of [get_bioproject_runs()].}
 \item{database}{Path to a sylph database (`.syldb`, or a two-stage
 `.syl2db`), passed to `sylph profile` with `-d`. Defaults to
 `"../gtdb-r232-c200-dbv2.syl2db"`. Pre-built databases are listed at
-the sylph wiki, <https://github.com/bluenote-1577/sylph/wiki>.}
+<https://sylph-docs.github.io/pre\%E2\%80\%90built-databases/>.}
 
 \item{outdir}{Directory for the profile files. Created if needed.}
 

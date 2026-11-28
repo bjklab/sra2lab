@@ -22,13 +22,80 @@ whole BioProject can be processed without storing all of its reads locally.
 devtools::install_github("bjklab/sra2lab")
 ```
 
-conda (for example [Miniconda](https://docs.anaconda.com/miniconda/)) must
-be installed. By default the package uses `~/miniconda3/bin/conda`; if conda
-is installed elsewhere, point the package at it:
+## Requirements
+
+*sra2lab* runs its tools through conda and downloads data from NCBI, so a few
+things must be in place outside R.
+
+### conda (all functions)
+
+Every function needs [conda](https://docs.conda.io/), for example
+[Miniconda](https://docs.anaconda.com/miniconda/). By default the package
+uses `~/miniconda3/bin/conda`; if conda is installed elsewhere, point the
+package at it:
 
 ```r
 options(sra2lab.conda = "/path/to/conda")
 ```
+
+If conda can't be found (via this option, `~/miniconda3/bin/conda`, the
+`CONDA_EXE` environment variable or the `PATH`), the functions stop with an
+error saying so. `conda_bin()` shows which conda will be used.
+
+### conda environments (per function)
+
+Each function runs its tools in a conda environment, which the matching
+`setup_conda_*()` function creates (see [step 1](#1-set-up-the-conda-environments)):
+
+| Function | Needs | Create with |
+|----------|-------|-------------|
+| `get_bioproject_runs()` | `sra_env` | `setup_conda_sra()` |
+| `smash_runs()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
+| `sylph_runs()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
+| `funprofiler_runs()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
+
+Creating the environments downloads the tools from the conda-forge and
+bioconda channels; `setup_conda_funprofiler()` also installs fmh-funprofiler
+from GitHub with `pip`. The functions stop with an error naming the
+`setup_conda_*()` call to run if an environment is missing.
+
+### Reference databases (sylph and funprofiler)
+
+`sylph_runs()` and `funprofiler_runs()` each need a reference database, which
+must be downloaded separately. Neither is installed by the package. Both
+functions stop with an error before downloading any reads if the database
+file isn't found.
+
+- **`sylph_runs()`: a sylph database.** Pre-built databases (GTDB for
+  bacteria and archaea, and others) are listed at
+  <https://sylph-docs.github.io/pre%E2%80%90built-databases/>. The default,
+  `database = "../gtdb-r232-c200-dbv2.syl2db"`, expects the GTDB r232
+  two-stage database in the directory above your working directory. This file
+  is several gigabytes; check that the download finished before using it, as
+  sylph rejects an incomplete `.syl2db` file.
+- **`funprofiler_runs()`: a KEGG Orthology (KO) sketch.** Pre-built KO
+  sketches are at <https://zenodo.org/records/10045253>. The default,
+  `database = "../KOs_sketched_scaled_1000.sig.zip"` (about 100 MB), expects
+  `KOs_sketched_scaled_1000.sig.zip` in the directory above your working
+  directory; it has protein k = 7, 11 and 15 at scaled = 1000. Sketches at
+  other scaled values are at <https://zenodo.org/records/10981414>.
+  `funprofiler_runs()` checks that the database has each requested `k` and
+  that `scaled` is not smaller than the database's.
+
+To use a database somewhere else, or a different one, pass its path as
+`database`.
+
+### Network access and disk space
+
+- `get_bioproject_runs()` queries NCBI with EDirect, and `smash_runs()`,
+  `sylph_runs()` and `funprofiler_runs()` download each run's reads from the
+  SRA with `fasterq-dump`, so all of them need internet access. See
+  [Notes](#notes) for NCBI API keys.
+- Only one run's reads are stored at a time, as `working_data.fastq.gz` in
+  the working directory, but there must be room for the largest run's
+  compressed reads plus the temporary files `fasterq-dump` writes there while
+  it downloads (these can be larger than the reads themselves). The
+  signatures and profiles that are kept are small.
 
 ## Example Workflow
 
@@ -175,7 +242,8 @@ a step fails, the end of its output is kept in the result's `message` column.
 
 `sylph_runs()` works the same way as `smash_runs()`, but profiles each run
 against a sylph database, such as one of the
-[pre-built GTDB databases](https://github.com/bluenote-1577/sylph/wiki/Pre%E2%80%90built-databases).
+[pre-built databases](https://sylph-docs.github.io/pre%E2%80%90built-databases/)
+(see [Reference databases](#reference-databases-sylph-and-funprofiler)).
 By default it looks for `../gtdb-r232-c200-dbv2.syl2db`, one directory above
 the working directory.
 
@@ -210,8 +278,9 @@ output, just as for `smash_runs()`.
 functional profile: the KEGG Orthology groups (KOs) found in its reads, with
 their relative abundances. It needs a KO reference sketch, such as
 `KOs_sketched_scaled_1000.sig.zip` from
-[Zenodo](https://zenodo.org/records/10045253); by default it looks for
-`../KOs_sketched_scaled_1000.sig.zip`.
+[Zenodo](https://zenodo.org/records/10045253) (see
+[Reference databases](#reference-databases-sylph-and-funprofiler)); by
+default it looks for `../KOs_sketched_scaled_1000.sig.zip`.
 
 ```r
 ko <- funprofiler_runs(to_sketch, database = "../KOs_sketched_scaled_1000.sig.zip",
@@ -239,6 +308,10 @@ the protein k-mer size (7, 11 or 15 for the pre-built sketches), and several
 values of `k` or `scaled` give one profile per combination. `threshold_bp`
 (default 1000) sets the minimum overlap for a KO to be reported. The
 intermediate sketch and `sourmash prefetch` files are deleted after each run.
+Before downloading anything, `funprofiler_runs()` checks that the database
+has protein sketches for each `k` and that no `scaled` is smaller than the
+database's, and stops with an error if not (`funcprofiler` itself would just
+write empty or mis-scaled profiles).
 
 ## Notes
 

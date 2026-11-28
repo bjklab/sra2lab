@@ -30,12 +30,18 @@
 #' When all runs are done, `working_file` is deleted. It is also deleted if
 #' the function stops early, for example on an error or interrupt.
 #'
-#' `k` is the *protein* k-mer size, and must be one the database was built
-#' with: the pre-built KEGG sketches (<https://zenodo.org/records/10045253>)
-#' have k = 7, 11 and 15 (DNA k-mer sizes 21, 33 and 45). `scaled` must be
-#' at least the database's scaled value (1000 for
+#' `k` is the *protein* k-mer size: `funcprofiler` accepts 7, 11 and 15
+#' (DNA k-mer sizes 21, 33 and 45), which the pre-built KEGG sketches
+#' (<https://zenodo.org/records/10045253>) all include. `scaled` must be at
+#' least the database's scaled value (1000 for
 #' `KOs_sketched_scaled_1000.sig.zip`); sketches at other scaled values are
-#' available from <https://zenodo.org/records/10981414>. Several values of `k`
+#' available from <https://zenodo.org/records/10981414>. Before downloading
+#' anything, `funprofiler_runs()` reads the database's manifest (with
+#' `sourmash sig fileinfo`) and stops with an error if it has no protein
+#' sketches for a requested `k`, or if a requested `scaled` is smaller than
+#' the database's. `funcprofiler` does not check this itself: it would write
+#' an empty profile for a missing `k`, and silently compare a smaller
+#' `scaled` at the database's value. Several values of `k`
 #' or `scaled` give one profile per combination; each combination is a
 #' separate `funcprofiler` run over the reads.
 #'
@@ -55,9 +61,10 @@
 #' @inheritParams smash_runs
 #' @param database Path to a KO reference sketch (`.sig.zip` or `.sbt.zip`)
 #'   for `funcprofiler`. Defaults to `"../KOs_sketched_scaled_1000.sig.zip"`.
-#' @param k Protein k-mer size(s): 7, 11 and/or 15. Defaults to 11.
-#' @param scaled Scaled value(s) for the FracMinHash sketch. Defaults to
-#'   1000.
+#' @param k Protein k-mer size(s): 7, 11 and/or 15, each of which must be in
+#'   `database`. Defaults to 11.
+#' @param scaled Scaled value(s) for the FracMinHash sketch, each at least
+#'   the scaled value of `database`. Defaults to 1000.
 #' @param threshold_bp Minimum estimated overlap, in base pairs, for a KO to
 #'   be reported (`funcprofiler -t`). Larger values are faster but less
 #'   sensitive. Defaults to 1000, as in `funcprofiler`.
@@ -113,6 +120,7 @@ funprofiler_runs <- function(runs,
   }
   check_env(sra_env, "setup_conda_sra()")
   check_env(funprofiler_env, "setup_conda_funprofiler()")
+  check_ko_database(database, k, scaled, funprofiler_env)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(c(working_file, funcprofiler_leftovers(working_file))),
@@ -180,6 +188,71 @@ funprofiler_runs <- function(runs,
 }
 
 # Internal helpers ---------------------------------------------------------
+
+# Stop unless `database` has protein sketches for every `k`, at a scaled
+# value no larger than every `scaled` (a query can be downsampled to match a
+# coarser database, but not the other way round). funcprofiler itself does
+# not check this: a missing k gives an empty profile, and a smaller scaled is
+# silently compared at the database's scaled.
+check_ko_database <- function(database, k, scaled, env_name) {
+  sketches <- ko_database_sketches(database, env_name)
+  protein <- sketches[sketches$moltype == "protein", ]
+  if (nrow(protein) == 0) {
+    stop("The KO database ", database, " has no protein sketches.",
+         call. = FALSE)
+  }
+  available <- sort(unique(protein$ksize))
+  missing_k <- setdiff(k, available)
+  if (length(missing_k)) {
+    stop("`k` = ", paste(missing_k, collapse = ", "), " is not in the KO ",
+         "database ", database, ", which has protein sketches for k = ",
+         paste(available, collapse = ", "), ".", call. = FALSE)
+  }
+  for (k_i in unique(k)) {
+    db_scaled <- min(protein$scaled[protein$ksize == k_i])
+    too_small <- scaled[scaled < db_scaled]
+    if (length(too_small)) {
+      stop("`scaled` = ", paste(too_small, collapse = ", "), " is smaller ",
+           "than the KO database's scaled value (", db_scaled, " for k = ",
+           k_i, "), so it would be compared at scaled = ", db_scaled,
+           ". Use `scaled` >= ", db_scaled, ", or a database sketched at a ",
+           "smaller scaled value.", call. = FALSE)
+    }
+  }
+  invisible(protein)
+}
+
+# The kinds of sketch in a sourmash database, from its manifest
+# (`sourmash sig fileinfo --json-out`): a data frame with columns ksize,
+# moltype and scaled.
+ko_database_sketches <- function(database, env_name) {
+  # a failure is reported below, so drop system2()'s own warning
+  out <- suppressWarnings(run_conda(
+    c("run", "-n", env_name, "sourmash", "-q", "sig", "fileinfo",
+      "--json-out", database),
+    stdout = TRUE, stderr = FALSE
+  ))
+  status <- attr(out, "status")
+  json <- paste(out, collapse = "")
+  if ((!is.null(status) && status != 0) ||
+      !grepl('"sketch_info"', json, fixed = TRUE)) {
+    stop("Could not read the KO database ", database,
+         " with `sourmash sig fileinfo`.", call. = FALSE)
+  }
+  info <- sub('.*"sketch_info"\\s*:\\s*\\[(.*)\\].*', "\\1", json)
+  entries <- regmatches(info, gregexpr("\\{[^{}]*\\}", info))[[1]]
+  field <- function(key, pattern) {
+    vapply(entries, function(e) {
+      rx <- paste0('"', key, '"\\s*:\\s*', pattern)
+      m <- regmatches(e, regexec(rx, e))[[1]]
+      if (length(m) == 2) m[[2]] else NA_character_
+    }, character(1), USE.NAMES = FALSE)
+  }
+  data.frame(ksize = as.numeric(field("ksize", "([0-9]+)")),
+             moltype = field("moltype", '"([^"]*)"'),
+             scaled = as.numeric(field("scaled", "([0-9]+)")),
+             stringsAsFactors = FALSE)
+}
 
 # File name ending recording the profile parameters, e.g.
 # "_k11_scale1000_ko_profiles.csv"; vectorised over k and scaled.
