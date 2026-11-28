@@ -94,12 +94,16 @@ download_run <- function(run_accession, path, threads, env_name,
 # outputs:   function(id) returning the output paths, one per combos row.
 # get_reads: function(id, label) returning the reads to use (paths); may
 #            download them. An error marks the sample failed.
-# work:      function(id, reads, todo, outs, label) writing outs[todo].
-# output_col, done: name of the output path column, and the status of a
-#            sample whose outputs were written ("sketched", "profiled").
+# work:      function(id, reads, todo, outs, label) writing outs[todo]. An
+#            error marks all of outs[todo] failed; to fail only some, return
+#            output_problems(), one message (or NA) per output.
+# output_col, done: name of the output path column, and the status of an
+#            output that was written ("sketched", "profiled"): one value, or
+#            one per combos row.
 process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
                             output_col, done, overwrite = FALSE) {
   n <- length(ids)
+  done_status <- rep_len(done, nrow(combos))
   results <- purrr::pmap(
     list(index = seq_len(n), id = ids),
     function(index, id) {
@@ -109,7 +113,7 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
       out <- data.frame(id = rep(id, nrow(combos)), stringsAsFactors = FALSE)
       out <- cbind(out, combos)
       out$output <- outs
-      out$status <- ifelse(todo, done, "skipped")
+      out$status <- ifelse(todo, done_status, "skipped")
       out$message <- NA_character_
       if (!any(todo)) {
         message(label, ": ", paste(outs, collapse = ", "),
@@ -118,18 +122,24 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
       }
       problem <- tryCatch({
         reads <- get_reads(id, label)
-        work(id, reads, todo, outs, label)
-        NA_character_
-      }, error = function(e) conditionMessage(e))
+        res <- work(id, reads, todo, outs, label)
+        if (inherits(res, "output_problems")) unclass(res) else
+          rep(NA_character_, length(outs))
+      }, error = function(e) rep(conditionMessage(e), length(outs)))
+      failed <- todo & !is.na(problem)
 
-      if (is.na(problem)) {
-        message(label, ": wrote ", paste(outs[todo], collapse = ", "))
-      } else {
-        unlink(outs[todo])
-        warning(label, ": ", problem, call. = FALSE)
-        out$output[todo] <- NA_character_
-        out$status[todo] <- "failed"
-        out$message[todo] <- problem
+      if (any(todo & !failed)) {
+        message(label, ": wrote ",
+                paste(outs[todo & !failed], collapse = ", "))
+      }
+      if (any(failed)) {
+        unlink(outs[failed])
+        for (p in unique(problem[failed])) {
+          warning(label, ": ", p, call. = FALSE)
+        }
+        out$output[failed] <- NA_character_
+        out$status[failed] <- "failed"
+        out$message[failed] <- problem[failed]
       }
       out
     }
@@ -147,12 +157,19 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
   rownames(result) <- NULL
   names(result)[names(result) == "id"] <- id_col
   names(result)[names(result) == "output"] <- output_col
-  message(sprintf("Done: %d %s, %d skipped, %d failed.",
-                  sum(result$status == done), done,
+  done_counts <- vapply(unique(done_status), function(d) {
+    sprintf("%d %s", sum(result$status == d), d)
+  }, character(1))
+  message(sprintf("Done: %s, %d skipped, %d failed.",
+                  paste(done_counts, collapse = ", "),
                   sum(result$status == "skipped"),
                   sum(result$status == "failed")))
   tibble::as_tibble(result)
 }
+
+# Per-output failure messages (NA for success), returned by a work()
+# function that can fail for some outputs and not others.
+output_problems <- function(x) structure(x, class = "output_problems")
 
 # get_reads() for SRA runs: download into `working_file`.
 sra_reads <- function(working_file, threads, sra_env, quiet) {

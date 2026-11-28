@@ -8,7 +8,9 @@ their taxa with sylph (`sylph_runs()`), or profiles their KEGG Orthology (KO)
 content with fmh-funprofiler (`funprofiler_runs()`) one run at a time, so a
 whole BioProject can be processed without storing all of its reads locally.
 `smash_local()`, `sylph_local()` and `funprofiler_local()` do the same for
-paired-end reads you already have on disk, found by specimen ID.
+paired-end reads you already have on disk, found by specimen ID, and
+`multiprocess_runs()` and `multiprocess_local()` run several of these
+pathways on each run or read pair in one pass.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
@@ -58,6 +60,8 @@ Each function runs its tools in a conda environment, which the matching
 | `smash_local()` | `smash_env` | `setup_conda_sourmash()` |
 | `sylph_local()` | `sylph_env` | `setup_conda_sylph()` |
 | `funprofiler_local()` | `funprofiler_env` | `setup_conda_funprofiler()` |
+| `multiprocess_runs()` | `sra_env`, plus the environment of each pathway in `process_path` | as above |
+| `multiprocess_local()` | the environment of each pathway in `process_path` | as above |
 
 Creating the environments downloads the tools from the conda-forge and
 bioconda channels; `setup_conda_funprofiler()` also installs fmh-funprofiler
@@ -362,6 +366,39 @@ named after the specimen; `sylph_local()` sketches them as a read pair
 `working_data.fastq.gz` (deleted afterwards) because `funcprofiler` takes one
 reads file. Specimens without both read files are reported and recorded as
 `"failed"`; the rest still go ahead. The local read files are never changed.
+
+## Several pathways at once
+
+`multiprocess_runs()` and `multiprocess_local()` run any combination of the
+sourmash, sylph and funprofiler pathways on each sample, so each SRA run is
+downloaded (or each local read pair found) only once:
+
+```r
+# sourmash signatures and sylph profiles from one download per run
+res <- multiprocess_runs(to_sketch, process_path = c("smash", "sylph"))
+#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: sketching ...
+#> [1/2] SRR41944128: profiling ...
+#> [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig, data/sylph/SRR41944128_profiling.tsv
+#> ...
+#> Done: 2 sketched, 2 profiled, 0 skipped, 0 failed.
+
+# all three (the default), for local read pairs
+res <- multiprocess_local(specimens, local_files = "fastq",
+                          process_path = c("smash", "sylph", "funprofiler"))
+```
+
+The pathways run in the order given in `process_path`, and write exactly the
+same files as `smash_runs()`, `sylph_runs()` and `funprofiler_runs()` (or the
+`*_local()` functions), so outputs made one way are skipped the other.
+Arguments that differ between tools carry the pathway's name: `smash_k`,
+`smash_scaled`, `smash_method` and `seed` for sourmash; `sylph_database` for
+sylph; `funprofiler_database`, `funprofiler_k`, `funprofiler_scaled` and
+`threshold_bp` for funprofiler; and `smash_outdir`, `sylph_outdir` and
+`funprofiler_outdir`. The result has one row per sample and output file,
+with a `process` column naming the pathway. If one pathway fails for a
+sample, the others still run; if the download fails, all of that sample's
+outputs fail.
 
 ## Notes
 
