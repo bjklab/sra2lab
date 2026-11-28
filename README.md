@@ -3,8 +3,9 @@
 The *sra2lab* package sets up and documents the conda environments used to
 find and download sequence data from the NCBI Sequence Read Archive (SRA) and
 to profile it. It also retrieves run-level SRA and BioSample metadata for a
-BioProject, and sketches SRA runs with sourmash one run at a time, so a whole
-BioProject can be sketched without storing all of its reads locally.
+BioProject, and sketches SRA runs with sourmash (`smash_runs()`) or profiles
+them with sylph (`sylph_runs()`) one run at a time, so a whole BioProject can
+be processed without storing all of its reads locally.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
@@ -33,8 +34,8 @@ options(sra2lab.conda = "/path/to/conda")
 This example sketches the smallest runs of a public human gut metagenome
 BioProject, [PRJNA1566796](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1566796)
 (53 paired-end Illumina runs of about 20–820 MB each). Run it from your project
-directory: the environment files go to `methods/` and the signatures to
-`data/smash/`.
+directory: the environment files go to `methods/`, the sourmash signatures to
+`data/smash/` and the sylph profiles to `data/sylph/`.
 
 ### 1. Set up the conda environments
 
@@ -46,6 +47,9 @@ setup_conda_sra(yes = TRUE)
 
 # sourmash, in smash_env
 setup_conda_sourmash(yes = TRUE)
+
+# sylph, in sylph_env (only needed for step 6)
+setup_conda_sylph(yes = TRUE)
 ```
 
 `yes = TRUE` lets conda install without asking for confirmation. If an
@@ -56,9 +60,10 @@ untouched; use `overwrite = TRUE` to remove and recreate it.
 
 ```r
 # print each environment's specification and save it for your methods:
-# writes methods/sra_env.yml and methods/smash_env.yml
+# writes methods/sra_env.yml, methods/smash_env.yml and methods/sylph_env.yml
 document_conda_sra(write_yml = TRUE)
 document_conda_sourmash(write_yml = TRUE)
+document_conda_sylph(write_yml = TRUE)
 ```
 
 Either environment can be recreated elsewhere with
@@ -159,6 +164,39 @@ go ahead.
 `fasterq-dump` and `sourmash` print a lot of progress output;
 `smash_runs(..., quiet = TRUE)` hides it (the default is `quiet = FALSE`). If
 a step fails, the end of its output is kept in the result's `message` column.
+
+### 6. Profile the runs with sylph
+
+`sylph_runs()` works the same way as `smash_runs()`, but profiles each run
+against a sylph database, such as one of the
+[pre-built GTDB databases](https://github.com/bluenote-1577/sylph/wiki/Pre%E2%80%90built-databases).
+By default it looks for `../gtdb-r232-c200-dbv2.syl2db`, one directory above
+the working directory.
+
+```r
+prof <- sylph_runs(to_sketch, database = "../gtdb-r232-c200-dbv2.syl2db",
+                   threads = 6)
+#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: profiling ...
+#> [1/2] SRR41944128: wrote data/sylph/SRR41944128_profiling.tsv
+#> [2/2] SRR41944112: downloading ...
+#> [2/2] SRR41944112: profiling ...
+#> [2/2] SRR41944112: wrote data/sylph/SRR41944112_profiling.tsv
+#> Done: 2 profiled, 0 skipped, 0 failed.
+
+# one table with every run's profile; Sample_file holds the run accession
+profiles <- do.call(rbind, lapply(prof$profile[!is.na(prof$profile)],
+                                  read.delim))
+```
+
+For each run in turn, `sylph_runs()` downloads the reads into
+`working_data.fastq.gz` as above, sketches them with
+`sylph sketch -r working_data.fastq.gz -S <SRR>`, profiles the sketch with
+`sylph profile -d <database>`, and writes `data/sylph/<SRR>_profiling.tsv`.
+The reads and the sample sketch are deleted afterwards. Runs whose profile
+already exists are skipped (unless `overwrite = TRUE`), failed runs are
+reported and the rest still go ahead, and `quiet = TRUE` hides the tools'
+output, just as for `smash_runs()`.
 
 ## Notes
 

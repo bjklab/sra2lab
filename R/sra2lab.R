@@ -8,9 +8,9 @@
 #'     (`entrez-direct`, which provides `esearch` and `efetch` for
 #'     [get_bioproject_runs()]), in `sra_env`.}
 #'   \item{`setup_conda_sylph()`}{[sylph](https://github.com/bluenote-1577/sylph),
-#'     in `sylph_env`.}
+#'     in `sylph_env`, for [sylph_runs()].}
 #'   \item{`setup_conda_sourmash()`}{[sourmash](https://github.com/sourmash-bio/sourmash),
-#'     in `smash_env`.}
+#'     in `smash_env`, for [smash_runs()].}
 #'   \item{`setup_conda_funprofiler()`}{[fmh-funprofiler](https://github.com/KoslickiLab/fmh-funprofiler),
 #'     in `funprofiler_env`. Its dependencies (pandas, numpy, sourmash and
 #'     biom-format, per the project's `environment.yml`) come from conda;
