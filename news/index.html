@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -22,6 +22,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
     <li><a class="dropdown-item" href="../articles/sylph-workflow.html">Taxonomic profiling of an SRA BioProject with sylph</a></li>
     <li><a class="dropdown-item" href="../articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
+    <li><a class="dropdown-item" href="../articles/rgi-workflow.html">Finding antibiotic resistance genes in an SRA BioProject with RGI</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -38,6 +39,14 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="sra2lab-021">sra2lab 0.2.1<a class="anchor" aria-label="anchor" href="#sra2lab-021"></a></h2>
+<div class="section level3">
+<h3 id="documentation-0-2-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-1"></a></h3>
+<ul><li><p>A third vignette, <code><a href="../articles/rgi-workflow.html">vignette("rgi-workflow")</a></code>, walks through finding antibiotic resistance genes in BioProject PRJNA1556220 with <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>: downloading and loading the CARD database (an essential step), mapping reads, and normalising, filtering and plotting the results, which ship with the package. It explains that <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> gives read-level (k-mer-based alignment) results only, not the contig-based results of <code>rgi main</code>, and points to the RGI documentation, CARD’s RGI web portal and CZ ID’s AMR pipeline.</p></li>
+<li><p>The README and pkgdown site list the new vignette.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="sra2lab-020">sra2lab 0.2.0<a class="anchor" aria-label="anchor" href="#sra2lab-020"></a></h2>
 <div class="section level3">
