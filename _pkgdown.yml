@@ -59,3 +59,4 @@ articles:
       - sylph-workflow
       - funprofiler-workflow
       - rgi-workflow
+      - multiprocess-workflow
