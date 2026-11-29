@@ -17,7 +17,7 @@ each specimen's R1 and R2 files in `local_files` (as in [smash_local()])."></hea
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -207,8 +207,10 @@ accession or specimen ID, e.g. `data/rgi/SRR123456_kma.gene_mapping_data.txt`:</
     abundance (e.g. with samsum), which RGI does not compute.</p></dd>
 
 
-</dl><p>`rgi bwt` reports raw read counts per gene; it does not apply RGI's
-Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
+</dl><p>`rgi bwt` reports raw read counts per gene. The count of reads mapped with
+flanking sequence (and so the total) can differ by a few reads between
+runs on the same reads; the genes found and their completely mapped reads
+do not. `rgi bwt` does not apply RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
 sequence quality setting, which belong to `rgi main` and RGI's web portal
 (for assembled contigs or proteins, not reads).</p>
 <p>For SRA runs, both reads of a paired-end spot are downloaded into one

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,6 +124,43 @@
 
         </dt>
         <dd>Functionally profile SRA runs with fmh-funprofiler, one run at a time</dd>
+      </dl></div><div class="section level2">
+      <h2 id="stream-sra-runs">Stream SRA runs<a class="anchor" aria-label="anchor" href="#stream-sra-runs"></a></h2>
+
+      <div class="section-desc"><p>Sketch, profile or find resistance genes in SRA runs without saving any reads, by streaming each run straight into the tool. These need a steady internet connection.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="smash_stream.html">smash_stream()</a></code>
+
+        </dt>
+        <dd>Sketch SRA runs with sourmash, streaming the reads</dd>
+
+        <dt>
+
+          <code><a href="sylph_stream.html">sylph_stream()</a></code>
+
+        </dt>
+        <dd>Profile SRA runs with sylph, streaming the reads</dd>
+
+        <dt>
+
+          <code><a href="funprofiler_stream.html">funprofiler_stream()</a></code>
+
+        </dt>
+        <dd>Profile the KEGG Orthology groups of SRA runs, streaming the reads</dd>
+
+        <dt>
+
+          <code><a href="rgi_stream.html">rgi_stream()</a></code>
+
+        </dt>
+        <dd>Find antibiotic resistance genes in SRA runs with RGI, streaming the reads</dd>
       </dl></div><div class="section level2">
       <h2 id="process-local-reads">Process local reads<a class="anchor" aria-label="anchor" href="#process-local-reads"></a></h2>
 

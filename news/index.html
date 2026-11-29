@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,14 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.4" id="sra2lab-024">sra2lab 0.2.4<a class="anchor" aria-label="anchor" href="#sra2lab-024"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-2-4">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-4"></a></h3>
+<ul><li>
+<code><a href="../reference/smash_stream.html">smash_stream()</a></code>, <code><a href="../reference/sylph_stream.html">sylph_stream()</a></code>, <code><a href="../reference/funprofiler_stream.html">funprofiler_stream()</a></code> and <code><a href="../reference/rgi_stream.html">rgi_stream()</a></code> work like <code><a href="../reference/smash_runs.html">smash_runs()</a></code>, <code><a href="../reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>, but stream each run’s reads with <code>fastq-dump -Z --split-spot --skip-technical</code> straight into the tool, so no reads are written to disk. <code><a href="../reference/smash_stream.html">smash_stream()</a></code> pipes them into <code>sourmash sketch dna</code>; the others pass them through a named pipe (FIFO). They take the same arguments (apart from <code>working_file</code>), write the same output files, and skip outputs made by their <code>*_runs()</code> twins, and the other way round. A stream that fails or is cut off fails the run, rather than leaving an output made from part of its reads. Their documentation notes that they need a steady internet connection, and are more likely to fail than the <code>*_runs()</code> functions on an unreliable one.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.3" id="sra2lab-023">sra2lab 0.2.3<a class="anchor" aria-label="anchor" href="#sra2lab-023"></a></h2>
 <div class="section level3">

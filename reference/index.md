@@ -47,6 +47,22 @@ fmh-funprofiler.
   : Functionally profile SRA runs with fmh-funprofiler, one run at a
   time
 
+## Stream SRA runs
+
+Sketch, profile or find resistance genes in SRA runs without saving any
+reads, by streaming each run straight into the tool. These need a steady
+internet connection.
+
+- [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md)
+  : Sketch SRA runs with sourmash, streaming the reads
+- [`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md)
+  : Profile SRA runs with sylph, streaming the reads
+- [`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+  : Profile the KEGG Orthology groups of SRA runs, streaming the reads
+- [`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+  : Find antibiotic resistance genes in SRA runs with RGI, streaming the
+  reads
+
 ## Process local reads
 
 Do the same for paired-end reads already on disk, found by specimen ID.

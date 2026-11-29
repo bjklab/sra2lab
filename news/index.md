@@ -1,5 +1,33 @@
 # Changelog
 
+## sra2lab 0.2.4
+
+### New features
+
+- [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md),
+  [`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md),
+  [`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+  and
+  [`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+  work like
+  [`smash_runs()`](https://bjklab.github.io/sra2lab/reference/smash_runs.md),
+  [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md),
+  [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
+  and
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+  but stream each run’s reads with
+  `fastq-dump -Z --split-spot --skip-technical` straight into the tool,
+  so no reads are written to disk.
+  [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md)
+  pipes them into `sourmash sketch dna`; the others pass them through a
+  named pipe (FIFO). They take the same arguments (apart from
+  `working_file`), write the same output files, and skip outputs made by
+  their `*_runs()` twins, and the other way round. A stream that fails
+  or is cut off fails the run, rather than leaving an output made from
+  part of its reads. Their documentation notes that they need a steady
+  internet connection, and are more likely to fail than the `*_runs()`
+  functions on an unreliable one.
+
 ## sra2lab 0.2.3
 
 ### Bug fixes

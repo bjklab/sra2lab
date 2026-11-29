@@ -14,6 +14,13 @@ Identifier
 ([`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)),
 one run at a time, so a whole BioProject can be processed without
 storing all of its reads locally.
+[`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md),
+[`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md),
+[`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+and
+[`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+do the same without storing any reads at all, by streaming each run
+straight into the tool.
 [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
 [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
 [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
@@ -92,6 +99,10 @@ Each function runs its tools in a conda environment, which the matching
 |----|----|----|
 | [`get_bioproject_runs()`](https://bjklab.github.io/sra2lab/reference/get_bioproject_runs.md) | `sra_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 | [`smash_runs()`](https://bjklab.github.io/sra2lab/reference/smash_runs.md) | `sra_env`, `smash_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_sourmash()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md) | `sra_env`, `smash_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_sourmash()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md) | `sra_env`, `sylph_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_sylph()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md) | `sra_env`, `funprofiler_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md) | `sra_env`, `rgi_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 | [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md) | `sra_env`, `sylph_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_sylph()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 | [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md) | `sra_env`, `funprofiler_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 | [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md) | `smash_env` | [`setup_conda_sourmash()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
@@ -182,6 +193,9 @@ To use a database somewhere else, or a different one, pass its path as
   compressed reads plus the temporary files `fasterq-dump` writes there
   while it downloads (these can be larger than the reads themselves).
   The signatures and profiles that are kept are small.
+- The `*_stream()` functions store no reads at all, but need a steady
+  connection for as long as each run is processed; see [Streaming
+  instead of downloading](#streaming-instead-of-downloading).
 
 ## Example Workflow
 
@@ -358,6 +372,81 @@ reported with a warning, and the remaining runs still go ahead.
 `smash_runs(..., quiet = TRUE)` hides it (the default is
 `quiet = FALSE`). If a step fails, the end of its output is kept in the
 result’s `message` column.
+
+### Streaming instead of downloading
+
+Each `*_runs()` function that downloads reads has a `*_stream()` twin
+that never saves them:
+[`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md),
+[`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md),
+[`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+and
+[`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+stream each run from the SRA with
+`fastq-dump -Z --split-spot --skip-technical` straight into the tool.
+They take the same arguments as their `*_runs()` twins (apart from
+`working_file`), write the same output files, and skip each other’s
+outputs.
+[`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md)
+pipes the reads into `sourmash sketch dna`; the others pass them to the
+tool through a named pipe (FIFO), which it reads as if it were a reads
+file.
+
+``` r
+
+res <- smash_stream(data.frame(run_accession = "SRR41520878"),
+                    k = c(21, 31), quiet = TRUE)
+#> [1/1] SRR41520878: streaming and sketching ...
+#> [1/1] SRR41520878: wrote data/smash/SRR41520878_k21_scale1000_seed42_abund.sig, data/smash/SRR41520878_k31_scale1000_seed42_abund.sig
+#> Done: 2 sketched, 0 skipped, 0 failed.
+```
+
+They need no space for reads, which helps when disk space is short, and
+their results match the `*_runs()` functions’. For this run (a 378 MB
+perirectal swab metagenome from PRJNA1556220),
+[`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md)
+and
+[`smash_runs()`](https://bjklab.github.io/sra2lab/reference/smash_runs.md)
+gave the same hashes and abundances at k = 21 and k = 31. Streaming the
+same run took about 6 minutes with
+[`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md),
+8.5 with
+[`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md),
+7 with
+[`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+and 6.5 with
+[`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md).
+[`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md)
+and
+[`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+gave profiles identical to
+[`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md)’s
+and
+[`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)’s.
+[`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+found the same 133 genes as
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+with the same total read count and the same completely mapped reads for
+every gene, but 39 genes had 1–3 more reads with flanking sequence. That
+is ordinary run-to-run variation in `rgi bwt`, not streaming: mapping
+the same file several times gives the same small differences in that
+column.
+
+**Streaming needs a steady internet connection.** The reads are
+downloaded while the tool runs, so the `*_stream()` functions are more
+likely to fail than the `*_runs()` functions if the connection is slow,
+drops out or is unreliable, or if NCBI is busy. A run whose stream is
+cut off fails, rather than being processed from part of its reads, and
+is recorded as `"failed"`; run the same call again to retry it. On an
+unreliable connection, use the `*_runs()` functions, which finish each
+download before processing it. Also, `fastq-dump` is single-threaded, so
+for large runs on a fast connection the `*_runs()` functions can be
+quicker, and a stream can only be read once, so with several `k` and
+`scaled` combinations
+([`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md))
+or aligners
+([`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)),
+each run is streamed once per combination.
 
 ### 6. Profile the runs with sylph
 
@@ -712,6 +801,22 @@ fmh-funprofiler.
 - [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
   : Functionally profile SRA runs with fmh-funprofiler, one run at a
   time
+
+## Stream SRA runs
+
+Sketch, profile or find resistance genes in SRA runs without saving any
+reads, by streaming each run straight into the tool. These need a steady
+internet connection.
+
+- [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md)
+  : Sketch SRA runs with sourmash, streaming the reads
+- [`sylph_stream()`](https://bjklab.github.io/sra2lab/reference/sylph_stream.md)
+  : Profile SRA runs with sylph, streaming the reads
+- [`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md)
+  : Profile the KEGG Orthology groups of SRA runs, streaming the reads
+- [`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
+  : Find antibiotic resistance genes in SRA runs with RGI, streaming the
+  reads
 
 ## Process local reads
 
