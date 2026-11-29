@@ -216,6 +216,76 @@ sra_reads <- function(working_file, threads, sra_env, quiet) {
   }
 }
 
+# get_reads() for the *_stream() functions: nothing is downloaded. The run's
+# reads are streamed into the tool when it runs (see run_tool()), through a
+# named pipe (FIFO) at `fifo`, which the tool reads as if it were a file.
+stream_reads <- function(sra_env) {
+  function(id, label) {
+    structure(list(run = id, sra_env = sra_env,
+                   fifo = file.path(tempfile("stream"), paste0(id, ".fastq"))),
+              class = "sra_stream")
+  }
+}
+
+# The path(s) a tool should read: the reads files, or a stream's FIFO.
+reads_paths <- function(reads) {
+  if (inherits(reads, "sra_stream")) reads$fifo else reads
+}
+
+# The name of a step in error messages, e.g. "fastq-dump | sylph sketch".
+stream_step <- function(step, reads) {
+  if (inherits(reads, "sra_stream")) paste("fastq-dump |", step) else step
+}
+
+# Run the tool command `cmd` in conda environment `env_name`. For a stream,
+# fastq-dump (in the stream's sra_env) writes the run's reads into the FIFO
+# while the tool reads them from it, and the step fails if either fails.
+run_tool <- function(cmd, env_name, reads, quiet = FALSE) {
+  if (!inherits(reads, "sra_stream")) {
+    return(run_conda_logged(c("run", "--no-capture-output", "-n", env_name,
+                              cmd), quiet = quiet))
+  }
+  dir <- dirname(reads$fifo)
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  run_conda_logged(c(
+    "run", "--no-capture-output", "-n", reads$sra_env,
+    "bash", "-c", stream_script, "bash",
+    reads$run, conda_bin(), env_name, reads$fifo, cmd
+  ), quiet = quiet)
+}
+
+# bash script for run_tool(): $1 run, $2 conda, $3 tool env, $4 FIFO, then
+# the tool command. The step fails if either fails: a fastq-dump failure
+# (e.g. a dropped connection) fails it even if the tool succeeded on the
+# reads it got, and so does a tool that stops reading early (fastq-dump then
+# dies of a broken pipe), so an output is never made from part of a run. If
+# the tool fails, fastq-dump is stopped rather than left waiting for a
+# reader; if it succeeds, fastq-dump is given 60 seconds to finish.
+stream_script <- paste(
+  "run=\"$1\"; conda=\"$2\"; env=\"$3\"; fifo=\"$4\"; shift 4",
+  "mkfifo \"$fifo\" || exit 1",
+  "fastq-dump -Z --split-spot --skip-technical \"$run\" </dev/null > \"$fifo\" &",
+  "dump=$!",
+  "\"$conda\" run --no-capture-output -n \"$env\" \"$@\"",
+  "tool=$?",
+  "if [ \"$tool\" -eq 0 ]; then",
+  "  i=0",
+  "  while kill -0 \"$dump\" 2>/dev/null && [ \"$i\" -lt 60 ]; do",
+  "    sleep 1; i=$((i + 1))",
+  "  done",
+  "fi",
+  "if kill -0 \"$dump\" 2>/dev/null; then kill \"$dump\" 2>/dev/null; fi",
+  "wait \"$dump\"; dump_status=$?",
+  "rm -f \"$fifo\"",
+  "if [ \"$tool\" -ne 0 ]; then exit \"$tool\"; fi",
+  "if [ \"$dump_status\" -ne 0 ]; then",
+  "  echo \"fastq-dump failed (exit status $dump_status)\" >&2",
+  "  exit \"$dump_status\"",
+  "fi",
+  sep = "\n"
+)
+
 # get_reads() for local specimens: the matched R1 and R2 files.
 local_reads <- function(pairs, local_files) {
   function(id, label) {

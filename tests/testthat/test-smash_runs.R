@@ -9,7 +9,9 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
   calls$args <- list()
   calls$working_seen <- character()
   calls$stdout <- list()
+  calls$streamed <- character()
   local_mocked_bindings(
+    conda_bin = function(...) "/fake/conda",
     run_conda = function(args, intern = FALSE, stdout = "", stderr = "") {
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
@@ -20,6 +22,15 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
       if (nzchar(stderr)) {
         writeLines(c("\033[K== This is sourmash ==", "\033[Kprogress 1\rdone",
                      paste("log for", args[length(args)])), stderr)
+      }
+      # smash_stream(): bash -c "fastq-dump -Z ... | conda run ... sourmash"
+      # bash run conda smash_env combined -p ...
+      if (any(grepl("fastq-dump -Z", args, fixed = TRUE))) {
+        run <- args[9]
+        calls$streamed <- c(calls$streamed, run)
+        if (run %in% c(fail_download, fail_sketch)) return(1L)
+        writeLines("[{}]", args[12])
+        return(0L)
       }
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
@@ -347,4 +358,126 @@ test_that("runs with different parameters get separate signature files", {
                     "SRR0000001_k21_scale1000_seed42_noabund.sig",
                     "SRR0000001_k31_scale1000_seed42_noabund.sig"))
   expect_equal(res$status, c("sketched", "sketched"))
+})
+
+# smash_stream() --------------------------------------------------------------
+
+test_that("smash_stream() streams each run into sourmash, writing no reads", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  outdir <- file.path(dir, "data", "smash")
+  withr_dir <- setwd(dir)
+  on.exit(setwd(withr_dir), add = TRUE)
+
+  msgs <- capture_messages(res <- smash_stream(runs, outdir = outdir))
+  expect_match(msgs, "[1/2] SRR0000001: streaming and sketching",
+               fixed = TRUE, all = FALSE)
+  expect_match(msgs, "Done: 2 sketched, 0 skipped, 0 failed.", fixed = TRUE,
+               all = FALSE)
+  expect_equal(calls$streamed, c("SRR0000001", "SRR0000002"))
+  expect_equal(res$status, c("sketched", "sketched"))
+  expect_equal(
+    res$signature,
+    file.path(outdir, paste0(runs$run_accession,
+                             "_k31_scale1000_seed42_abund.sig"))
+  )
+  expect_true(all(file.exists(res$signature)))
+  # same columns as smash_runs()
+  expect_named(res, c("run_accession", "k", "scaled", "method", "signature",
+                      "status", "message"))
+  # no reads file was written: only the signatures are in the directory
+  expect_setequal(list.files(dir, recursive = TRUE, all.files = TRUE),
+                  file.path("data", "smash", basename(res$signature)))
+})
+
+test_that("smash_stream() runs one pipeline per run, in the right envs", {
+  calls <- mock_smash(envs = c("my_sra", "my_smash"))
+  dir <- local_smash_dir()
+  suppressMessages(smash_stream(runs[1, ], outdir = dir, sra_env = "my_sra",
+                                smash_env = "my_smash", k = 21,
+                                scaled = 500, method = "noabund", seed = 7))
+  args <- calls$args[[1]]
+  expect_equal(args[1:6], c("run", "--no-capture-output", "-n", "my_sra",
+                            "bash", "-c"))
+  script <- args[7]
+  expect_match(script, "set -o pipefail;", fixed = TRUE)
+  expect_match(script,
+               "fastq-dump -Z --split-spot --skip-technical \"$1\" </dev/null |",
+               fixed = TRUE)
+  expect_match(script, "sourmash sketch dna \"${@:5}\" --name \"$1\" -o \"$4\" -",
+               fixed = TRUE)
+  expect_equal(args[8:11], c("bash", "SRR0000001", "/fake/conda", "my_smash"))
+  expect_equal(args[12],
+               file.path(dir, "SRR0000001_k21_scale500_seed7_noabund.sig"))
+  expect_equal(args[13:14], c("-p", "k=21,scaled=500,noabund,seed=7"))
+})
+
+test_that("smash_stream() makes one file per combination from one stream", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  res <- suppressMessages(smash_stream(runs[1, ], outdir = dir,
+                                       k = c(21, 31), scaled = c(1000, 100)))
+  expect_equal(nrow(res), 4)
+  expect_true(all(file.exists(res$signature)))
+  expect_length(calls$streamed, 1)
+  params <- calls$args[[1]][-(1:12)]
+  expect_equal(params[params != "-p"],
+               c("k=21,scaled=1000,abund,seed=42",
+                 "k=21,scaled=100,abund,seed=42",
+                 "k=31,scaled=1000,abund,seed=42",
+                 "k=31,scaled=100,abund,seed=42"))
+  # the combined sketch was split and removed
+  expect_setequal(list.files(dir), basename(res$signature))
+})
+
+test_that("smash_stream() and smash_runs() skip each other's signatures", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  first <- suppressMessages(smash_runs(runs[1, ], outdir = dir,
+                                       working_file = file.path(dir, "w.gz")))
+  res <- suppressMessages(smash_stream(runs, outdir = dir))
+  expect_equal(res$status, c("skipped", "sketched"))
+  expect_equal(res$signature[1], first$signature)
+  expect_equal(calls$streamed, "SRR0000002")
+
+  res <- suppressMessages(smash_runs(runs, outdir = dir,
+                                     working_file = file.path(dir, "w.gz")))
+  expect_equal(res$status, c("skipped", "skipped"))
+
+  res <- suppressMessages(smash_stream(runs, outdir = dir, overwrite = TRUE))
+  expect_equal(res$status, c("sketched", "sketched"))
+})
+
+test_that("a failed stream is recorded, leaves no signature, and the rest continue", {
+  calls <- mock_smash(fail_download = "SRR0000001")
+  dir <- local_smash_dir()
+  expect_warning(
+    res <- suppressMessages(smash_stream(runs, outdir = dir)),
+    "\\[1/2\\] SRR0000001: fastq-dump \\| sourmash sketch failed"
+  )
+  expect_equal(res$status, c("failed", "sketched"))
+  expect_true(is.na(res$signature[1]))
+  expect_match(res$message[1], "exit status 1", fixed = TRUE)
+  expect_equal(list.files(dir, all.files = TRUE, no.. = TRUE),
+               basename(res$signature[2]))
+})
+
+test_that("smash_stream() validates its inputs and environments", {
+  mock_smash(envs = "sra_env")
+  dir <- local_smash_dir()
+  expect_error(smash_stream(runs, outdir = dir), "'smash_env' does not exist")
+  mock_smash()
+  expect_error(smash_stream(runs, outdir = dir, seed = c(1, 2)),
+               "only one seed")
+  expect_error(smash_stream(runs, outdir = dir, method = "x"), "`method`")
+  expect_error(smash_stream(tibble::tibble(x = 1), outdir = dir),
+               "`run_accession` column")
+  expect_error(smash_stream(runs, outdir = dir, quiet = NA), "`quiet`")
+})
+
+test_that("with quiet = TRUE, smash_stream() logs the pipeline's output", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  suppressMessages(smash_stream(runs[1, ], outdir = dir, quiet = TRUE))
+  expect_true(all(nzchar(calls$stdout[[1]])))
 })

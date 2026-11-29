@@ -23,8 +23,10 @@
 #'     abundance (e.g. with samsum), which RGI does not compute.}
 #' }
 #'
-#' `rgi bwt` reports raw read counts per gene; it does not apply RGI's
-#' Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
+#' `rgi bwt` reports raw read counts per gene. The count of reads mapped with
+#' flanking sequence (and so the total) can differ by a few reads between
+#' runs on the same reads; the genes found and their completely mapped reads
+#' do not. `rgi bwt` does not apply RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
 #' sequence quality setting, which belong to `rgi main` and RGI's web portal
 #' (for assembled contigs or proteins, not reads).
 #'
@@ -256,10 +258,11 @@ rgi_outputs <- function(outdir, combos) {
   function(id) paste0(rgi_prefix(outdir, id, combos), ".gene_mapping_data.txt")
 }
 
-rgi_work <- function(combos, card_db, keep_bam, threads, env_name, quiet) {
+rgi_work <- function(combos, card_db, keep_bam, threads, env_name, quiet,
+                     what = "mapping reads to CARD") {
   function(id, reads, todo, outs, label) {
     for (i in which(todo)) {
-      message(label, ": mapping reads to CARD (", combos$aligner[i], ") ...")
+      message(label, ": ", what, " (", combos$aligner[i], ") ...")
       prefix <- sub("[.]gene_mapping_data[.]txt$", "", outs[i])
       run_rgi_bwt(reads, prefix, card_db, combos[i, , drop = FALSE],
                   keep_bam, threads, env_name, quiet)
@@ -272,7 +275,9 @@ rgi_work <- function(combos, card_db, keep_bam, threads, env_name, quiet) {
 # so all paths are made absolute first.
 run_rgi_bwt <- function(reads, prefix, card_db, combo, keep_bam, threads,
                         env_name, quiet = FALSE) {
-  reads <- normalizePath(reads, mustWork = TRUE)
+  # a stream's FIFO does not exist until the stream starts
+  paths <- if (inherits(reads, "sra_stream")) reads$fifo else
+    normalizePath(reads, mustWork = TRUE)
   dir.create(dirname(prefix), recursive = TRUE, showWarnings = FALSE)
   prefix <- file.path(normalizePath(dirname(prefix)), basename(prefix))
   outputs <- paste0(prefix, ".", c(rgi_bwt_outputs, rgi_bam_outputs))
@@ -284,25 +289,22 @@ run_rgi_bwt <- function(reads, prefix, card_db, combo, keep_bam, threads,
     else if (!keep_bam) unlink(paste0(prefix, ".", rgi_bam_outputs))
   }, add = TRUE)
 
-  bwt <- c("rgi", "bwt", "-1", reads[[1]],
-           if (length(reads) == 2) c("-2", reads[[2]]),
+  bwt <- c("rgi", "bwt", "-1", paths[[1]],
+           if (length(paths) == 2) c("-2", paths[[2]]),
            "-a", combo$aligner, "-n", as.character(threads), "-o", prefix,
            "--clean",
            if (combo$include_wildcard) "--include_wildcard",
            if (combo$include_other_models) "--include_other_models",
            if (!is.null(card_db)) "--local")
-  args <- if (is.null(card_db)) {
-    c("run", "--no-capture-output", "-n", env_name, bwt)
-  } else {
+  cmd <- if (is.null(card_db)) bwt else {
     # cd to the directory holding localDB, then run rgi bwt there
-    c("run", "--no-capture-output", "-n", env_name, "bash", "-c",
-      "cd \"$1\" && shift && exec \"$@\"", "bash",
+    c("bash", "-c", "cd \"$1\" && shift && exec \"$@\"", "bash",
       normalizePath(dirname(card_db)), bwt)
   }
-  status <- run_conda_logged(args, quiet = quiet)
+  status <- run_tool(cmd, env_name, reads, quiet = quiet)
   gene_mapping <- paste0(prefix, ".gene_mapping_data.txt")
   if (status != 0 || !file.exists(gene_mapping)) {
-    step_error("rgi bwt", status)
+    step_error(stream_step("rgi bwt", reads), status)
   }
   ok <- TRUE
   invisible(gene_mapping)

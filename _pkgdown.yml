@@ -35,6 +35,16 @@ reference:
       - smash_runs
       - sylph_runs
       - funprofiler_runs
+  - title: Stream SRA runs
+    desc: >
+      Sketch, profile or find resistance genes in SRA runs without saving
+      any reads, by streaming each run straight into the tool. These need a
+      steady internet connection.
+    contents:
+      - smash_stream
+      - sylph_stream
+      - funprofiler_stream
+      - rgi_stream
   - title: Process local reads
     desc: Do the same for paired-end reads already on disk, found by specimen ID.
     contents:

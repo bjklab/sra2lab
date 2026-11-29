@@ -172,21 +172,37 @@ signature_suffix <- function(k, scaled, seed, method) {
 # (one `-p` each), which split_signatures() then splits.
 sketch_reads <- function(reads, signatures, combos, seed, name, env_name,
                          quiet = FALSE) {
+  sketch_to_files(signatures, combos, env_name, quiet, function(combined) {
+    status <- run_conda_logged(c(
+      "run", "--no-capture-output", "-n", env_name,
+      "sourmash", "sketch", "dna", sketch_params(combos, seed),
+      "--name", name, "-o", combined, reads
+    ), quiet = quiet)
+    list(status = status, step = "sourmash sketch")
+  })
+}
+
+# sourmash sketch's `-p` options, one per row of `combos`.
+sketch_params <- function(combos, seed) {
   num <- function(x) format(x, scientific = FALSE, trim = TRUE)
   params <- paste0("k=", num(combos$k), ",scaled=", num(combos$scaled), ",",
                    combos$method, ",seed=", num(seed))
+  as.vector(rbind("-p", params))
+}
+
+# Run `sketch(combined)`, which sketches into the file `combined` and returns
+# list(status, step), then put each sketch in its own file. With one output,
+# `combined` is that output; with several, a temporary file that is split
+# by split_signatures().
+sketch_to_files <- function(signatures, combos, env_name, quiet, sketch) {
   single <- length(signatures) == 1
   combined <- if (single) signatures else
     tempfile("sketch", tmpdir = dirname(signatures[[1]]), fileext = ".sig")
   if (!single) on.exit(unlink(combined), add = TRUE)
 
-  status <- run_conda_logged(c(
-    "run", "--no-capture-output", "-n", env_name,
-    "sourmash", "sketch", "dna", as.vector(rbind("-p", params)),
-    "--name", name, "-o", combined, reads
-  ), quiet = quiet)
-  if (status != 0 || !file.exists(combined)) {
-    step_error("sourmash sketch", status)
+  res <- sketch(combined)
+  if (res$status != 0 || !file.exists(combined)) {
+    step_error(res$step, res$status)
   }
   if (!single) {
     split_signatures(combined, signatures, combos, env_name, quiet)

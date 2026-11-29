@@ -117,9 +117,10 @@ sylph_outputs <- function(outdir) {
   function(id) file.path(outdir, paste0(id, "_profiling.tsv"))
 }
 
-sylph_work <- function(database, threads, sylph_env, quiet) {
+sylph_work <- function(database, threads, sylph_env, quiet,
+                       what = "profiling") {
   function(id, reads, todo, outs, label) {
-    message(label, ": profiling ...")
+    message(label, ": ", what, " ...")
     profile_reads(reads, outs, database, id, threads, sylph_env, quiet)
   }
 }
@@ -131,18 +132,18 @@ profile_reads <- function(reads, profile, database, name, threads, env_name,
   sketch_dir <- tempfile("sylph")
   on.exit(unlink(sketch_dir, recursive = TRUE), add = TRUE)
   threads <- as.character(threads)
+  paths <- reads_paths(reads)
 
-  status <- run_conda_logged(c(
-    "run", "--no-capture-output", "-n", env_name,
+  status <- run_tool(c(
     "sylph", "sketch", "-t", threads,
-    if (length(reads) == 2) c("-1", reads[[1]], "-2", reads[[2]]) else
-      c("-r", reads),
+    if (length(paths) == 2) c("-1", paths[[1]], "-2", paths[[2]]) else
+      c("-r", paths),
     "-S", name, "-d", sketch_dir
-  ), quiet = quiet)
+  ), env_name, reads, quiet = quiet)
   # <name>.sylsp, or <name>.paired.sylsp for an R1/R2 pair
   sketch <- list.files(sketch_dir, pattern = "\\.sylsp$", full.names = TRUE)
   if (status != 0 || length(sketch) != 1) {
-    step_error("sylph sketch", status)
+    step_error(stream_step("sylph sketch", reads), status)
   }
 
   status <- run_conda_logged(c(

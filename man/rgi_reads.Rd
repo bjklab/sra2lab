@@ -118,8 +118,10 @@ accession or specimen ID, e.g. `data/rgi/SRR123456_kma.gene_mapping_data.txt`:
     abundance (e.g. with samsum), which RGI does not compute.}
 }
 
-`rgi bwt` reports raw read counts per gene; it does not apply RGI's
-Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
+`rgi bwt` reports raw read counts per gene. The count of reads mapped with
+flanking sequence (and so the total) can differ by a few reads between
+runs on the same reads; the genes found and their completely mapped reads
+do not. `rgi bwt` does not apply RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, or the
 sequence quality setting, which belong to `rgi main` and RGI's web portal
 (for assembled contigs or proteins, not reads).
 

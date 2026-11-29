@@ -8,7 +8,10 @@ their taxa with sylph (`sylph_runs()`), or profiles their KEGG Orthology (KO)
 content with fmh-funprofiler (`funprofiler_runs()`), or finds their
 antibiotic resistance genes with the CARD Resistance Gene Identifier
 (`rgi_runs()`), one run at a time, so a whole BioProject can be processed
-without storing all of its reads locally.
+without storing all of its reads locally. `smash_stream()`,
+`sylph_stream()`, `funprofiler_stream()` and `rgi_stream()` do the same
+without storing any reads at all, by streaming each run straight into the
+tool.
 `smash_local()`, `sylph_local()`, `funprofiler_local()` and `rgi_local()` do the same for
 paired-end reads you already have on disk, found by specimen ID, and
 `multiprocess_runs()` and `multiprocess_local()` run several of these
@@ -74,6 +77,10 @@ Each function runs its tools in a conda environment, which the matching
 |----------|-------|-------------|
 | `get_bioproject_runs()` | `sra_env` | `setup_conda_sra()` |
 | `smash_runs()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
+| `smash_stream()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
+| `sylph_stream()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
+| `funprofiler_stream()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
+| `rgi_stream()` | `sra_env`, `rgi_env` | `setup_conda_sra()`, `setup_conda_rgi()` |
 | `sylph_runs()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
 | `funprofiler_runs()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
 | `smash_local()` | `smash_env` | `setup_conda_sourmash()` |
@@ -145,6 +152,9 @@ To use a database somewhere else, or a different one, pass its path as
   compressed reads plus the temporary files `fasterq-dump` writes there while
   it downloads (these can be larger than the reads themselves). The
   signatures and profiles that are kept are small.
+- The `*_stream()` functions store no reads at all, but need a steady
+  connection for as long as each run is processed; see
+  [Streaming instead of downloading](#streaming-instead-of-downloading).
 
 ## Example Workflow
 
@@ -308,6 +318,52 @@ still go ahead.
 `fasterq-dump` and `sourmash` print a lot of progress output;
 `smash_runs(..., quiet = TRUE)` hides it (the default is `quiet = FALSE`). If
 a step fails, the end of its output is kept in the result's `message` column.
+
+### Streaming instead of downloading
+
+Each `*_runs()` function that downloads reads has a `*_stream()` twin that
+never saves them: `smash_stream()`, `sylph_stream()`, `funprofiler_stream()`
+and `rgi_stream()` stream each run from the SRA with
+`fastq-dump -Z --split-spot --skip-technical` straight into the tool. They
+take the same arguments as their `*_runs()` twins (apart from
+`working_file`), write the same output files, and skip each other's
+outputs. `smash_stream()` pipes the reads into `sourmash sketch dna`; the
+others pass them to the tool through a named pipe (FIFO), which it reads as
+if it were a reads file.
+
+```r
+res <- smash_stream(data.frame(run_accession = "SRR41520878"),
+                    k = c(21, 31), quiet = TRUE)
+#> [1/1] SRR41520878: streaming and sketching ...
+#> [1/1] SRR41520878: wrote data/smash/SRR41520878_k21_scale1000_seed42_abund.sig, data/smash/SRR41520878_k31_scale1000_seed42_abund.sig
+#> Done: 2 sketched, 0 skipped, 0 failed.
+```
+
+They need no space for reads, which helps when disk space is short, and
+their results match the `*_runs()` functions'. For this run (a 378 MB
+perirectal swab metagenome from PRJNA1556220), `smash_stream()` and
+`smash_runs()` gave the same hashes and abundances at k = 21 and k = 31.
+Streaming the same run took about 6 minutes with `smash_stream()`, 8.5 with
+`sylph_stream()`, 7 with `funprofiler_stream()` and 6.5 with `rgi_stream()`.
+`sylph_stream()` and `funprofiler_stream()` gave profiles identical to
+`sylph_runs()`'s and `funprofiler_runs()`'s. `rgi_stream()` found the same
+133 genes as `rgi_runs()`, with the same total read count and the same
+completely mapped reads for every gene, but 39 genes had 1–3 more reads with
+flanking sequence. That is ordinary run-to-run variation in `rgi bwt`, not
+streaming: mapping the same file several times gives the same small
+differences in that column.
+
+**Streaming needs a steady internet connection.** The reads are downloaded
+while the tool runs, so the `*_stream()` functions are more likely to fail
+than the `*_runs()` functions if the connection is slow, drops out or is
+unreliable, or if NCBI is busy. A run whose stream is cut off fails, rather
+than being processed from part of its reads, and is recorded as `"failed"`;
+run the same call again to retry it. On an unreliable connection, use the
+`*_runs()` functions, which finish each download before processing it. Also,
+`fastq-dump` is single-threaded, so for large runs on a fast connection the
+`*_runs()` functions can be quicker, and a stream can only be read once, so
+with several `k` and `scaled` combinations (`funprofiler_stream()`) or
+aligners (`rgi_stream()`), each run is streamed once per combination.
 
 ### 6. Profile the runs with sylph
 

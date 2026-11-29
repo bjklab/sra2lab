@@ -150,10 +150,11 @@ ko_outputs <- function(outdir, combos) {
 }
 
 # funcprofiler takes one reads file, run once per k/scaled combination.
-ko_work <- function(combos, database, threshold_bp, env_name, quiet) {
+ko_work <- function(combos, database, threshold_bp, env_name, quiet,
+                    what = "profiling") {
   function(id, reads, todo, outs, label) {
     for (i in which(todo)) {
-      message(label, ": profiling (k=", combos$k[i], ", scaled=",
+      message(label, ": ", what, " (k=", combos$k[i], ", scaled=",
               combos$scaled[i], ") ...")
       profile_kos(reads, outs[i], database, combos$k[i], combos$scaled[i],
                   threshold_bp, env_name, quiet)
@@ -243,16 +244,16 @@ funcprofiler_leftovers <- function(reads) {
 profile_kos <- function(reads, profile, database, k, scaled, threshold_bp,
                         env_name, quiet = FALSE) {
   prefetch <- tempfile("prefetch", fileext = ".csv")
-  on.exit(unlink(c(prefetch, funcprofiler_leftovers(reads))), add = TRUE)
+  path <- reads_paths(reads)
+  on.exit(unlink(c(prefetch, funcprofiler_leftovers(path))), add = TRUE)
   num <- function(x) format(x, scientific = FALSE, trim = TRUE)
 
-  status <- run_conda_logged(c(
-    "run", "--no-capture-output", "-n", env_name,
-    "funcprofiler", reads, database, num(k), num(scaled), profile,
+  status <- run_tool(c(
+    "funcprofiler", path, database, num(k), num(scaled), profile,
     "-t", num(threshold_bp), "-p", prefetch
-  ), quiet = quiet)
+  ), env_name, reads, quiet = quiet)
   if (status != 0 || !file.exists(profile)) {
-    step_error("funcprofiler", status)
+    step_error(stream_step("funcprofiler", reads), status)
   }
   invisible(profile)
 }
