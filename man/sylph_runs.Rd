@@ -88,7 +88,9 @@ are included in the failure message. The one-line progress messages from
 A run that fails to download, sketch or profile is reported with a warning
 and recorded in the result; the remaining runs are still processed. Runs
 whose profile already exists are skipped unless `overwrite = TRUE`, so an
-interrupted job can be restarted with the same call.
+interrupted job can be restarted with the same call. Profiles left
+unfinished by an interrupted, killed or crashed R session are made again,
+not skipped (see [smash_runs()]).
 }
 \examples{
 \dontrun{

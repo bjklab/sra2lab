@@ -156,7 +156,9 @@ itself (`rgi load` without `--local`).
 Before downloading anything, both functions check that `card_db` has the
 data that `include_wildcard` and `include_other_models` need. As with the
 other `*_runs()` and `*_local()` functions, samples whose output already
-exists are skipped unless `overwrite = TRUE`, a sample that fails is
+exists are skipped unless `overwrite = TRUE` (outputs left unfinished by
+an interrupted, killed or crashed R session are made again), a sample that
+fails is
 reported with a warning and recorded as `"failed"`, and `quiet = TRUE`
 hides the tools' console output.
 }

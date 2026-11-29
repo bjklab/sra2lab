@@ -87,6 +87,13 @@ download_run <- function(run_accession, path, threads, env_name,
 # Process samples one at a time with purrr::pmap(), skipping those whose
 # outputs already exist. Shared by the *_runs() and *_local() functions.
 #
+# An output only counts as existing once it is finished: before an output is
+# made, an empty marker file (see incomplete_markers()) is written beside it,
+# and removed once the output is written. An output whose marker is still
+# there (because R was interrupted, killed or crashed while making it) is
+# made again. If R is interrupted, the unfinished outputs and their markers
+# are removed straight away.
+#
 # ids:       sample IDs (run accessions or specimen IDs), used in file names.
 # id_col:    name of the ID column in the result.
 # combos:    data frame of parameter combinations, one row per output file
@@ -109,7 +116,8 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
     function(index, id) {
       outs <- outputs(id)
       label <- sprintf("[%d/%d] %s", index, n, id)
-      todo <- isTRUE(overwrite) | !file.exists(outs)
+      markers <- incomplete_markers(outs)
+      todo <- isTRUE(overwrite) | !file.exists(outs) | file.exists(markers)
       out <- data.frame(id = rep(id, nrow(combos)), stringsAsFactors = FALSE)
       out <- cbind(out, combos)
       out$output <- outs
@@ -120,13 +128,23 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
                 if (length(outs) > 1) " exist" else " exists", ", skipping.")
         return(out)
       }
+      mark_incomplete(outs[todo])
       problem <- tryCatch({
         reads <- get_reads(id, label)
         res <- work(id, reads, todo, outs, label)
         if (inherits(res, "output_problems")) unclass(res) else
           rep(NA_character_, length(outs))
-      }, error = function(e) rep(conditionMessage(e), length(outs)))
+      }, error = function(e) {
+        rep(conditionMessage(e), length(outs))
+      }, interrupt = function(i) {
+        # remove what was not finished, so it is made again next time
+        unfinished <- todo & file.exists(markers)
+        unlink(c(outs[unfinished], markers[unfinished]))
+        stop(label, ": interrupted. Its unfinished outputs were removed; ",
+             "run the same call again to make them.", call. = FALSE)
+      })
       failed <- todo & !is.na(problem)
+      unlink(markers[todo])
 
       if (any(todo & !failed)) {
         message(label, ": wrote ",
@@ -165,6 +183,23 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
                   sum(result$status == "skipped"),
                   sum(result$status == "failed")))
   tibble::as_tibble(result)
+}
+
+# The marker files that flag outputs as unfinished: a hidden, empty file
+# beside each output, e.g. data/sylph/.SRR123_profiling.tsv.incomplete.
+incomplete_markers <- function(outs) {
+  file.path(dirname(outs), paste0(".", basename(outs), ".incomplete"))
+}
+
+# Flag outputs as unfinished before making them.
+mark_incomplete <- function(outs) {
+  if (length(outs) == 0) return(invisible(character()))
+  markers <- incomplete_markers(outs)
+  for (d in unique(dirname(markers))) {
+    dir.create(d, recursive = TRUE, showWarnings = FALSE)
+  }
+  file.create(markers)
+  invisible(markers)
 }
 
 # Per-output failure messages (NA for success), returned by a work()

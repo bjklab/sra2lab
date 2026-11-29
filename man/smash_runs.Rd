@@ -103,6 +103,14 @@ unless `overwrite = TRUE`, so an interrupted job can be restarted with the
 same call. A run is downloaded only if at least one of its signature files
 still needs sketching, and then only the missing combinations are
 sketched.
+
+Only finished outputs are skipped. While an output is being made, a hidden,
+empty marker file sits beside it (e.g.
+`.SRR123456_k31_scale1000_seed42_abund.sig.incomplete`), removed once the
+output is written. If R is interrupted (e.g. with Esc or Ctrl-C), the
+unfinished outputs and their markers are removed before it stops; if R is
+killed or the computer crashes, the marker stays, and the next call makes
+that output again instead of skipping it.
 }
 \examples{
 \dontrun{

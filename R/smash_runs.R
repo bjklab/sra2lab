@@ -44,6 +44,14 @@
 #' still needs sketching, and then only the missing combinations are
 #' sketched.
 #'
+#' Only finished outputs are skipped. While an output is being made, a hidden,
+#' empty marker file sits beside it (e.g.
+#' `.SRR123456_k31_scale1000_seed42_abund.sig.incomplete`), removed once the
+#' output is written. If R is interrupted (e.g. with Esc or Ctrl-C), the
+#' unfinished outputs and their markers are removed before it stops; if R is
+#' killed or the computer crashes, the marker stays, and the next call makes
+#' that output again instead of skipping it.
+#'
 #' @param runs A data frame with a `run_accession` column (SRR, ERR or DRR
 #'   accessions), such as the output of [get_bioproject_runs()].
 #' @param k k-mer size(s) for the sketch, e.g. `31` or `c(21, 31, 51)`.

@@ -181,6 +181,22 @@ test_that("existing profiles are skipped unless overwrite = TRUE", {
   expect_equal(readLines(old)[1], "Sample_file\tGenome_file")
 })
 
+test_that("sylph_runs() profiles again a run whose profile was left unfinished", {
+  calls <- mock_sylph()
+  dir <- local_sylph_dir()
+  db <- local_db(dir)
+  partial <- file.path(dir, "SRR0000001_profiling.tsv")
+  writeLines("Sample_file\tGenome", partial)       # cut off mid-write
+  file.create(incomplete_markers(partial))
+  writeLines("old", file.path(dir, "SRR0000002_profiling.tsv"))
+
+  res <- suppressMessages(sylph_runs(runs, database = db, outdir = dir,
+                                     working_file = file.path(dir, "w.gz")))
+  expect_equal(res$status, c("profiled", "skipped"))
+  expect_equal(readLines(partial)[2], "SRR0000001\tg1.fa")
+  expect_false(file.exists(incomplete_markers(partial)))
+})
+
 test_that("the working file is deleted when sylph_runs() stops early", {
   dir <- local_sylph_dir()
   working <- file.path(dir, "w.fastq.gz")

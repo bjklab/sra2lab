@@ -56,7 +56,8 @@
 #' that already exist (for the same run, `k` and `scaled`) are skipped unless
 #' `overwrite = TRUE`, so an interrupted job can be restarted with the same
 #' call. A run is downloaded only if at least one of its profiles still needs
-#' to be made.
+#' to be made. Profiles left unfinished by an interrupted, killed or crashed R
+#' session are made again, not skipped (see [smash_runs()]).
 #'
 #' @inheritParams smash_runs
 #' @param database Path to a KO reference sketch (`.sig.zip` or `.sbt.zip`)

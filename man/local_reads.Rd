@@ -141,8 +141,9 @@ used (preferring an exact match) and a warning names the specimen.
 Specimens without both an R1 and an R2 file are reported with a warning
 and recorded as `"failed"` in the result; the other specimens are still
 processed. As with the `*_runs()` functions, outputs that already exist are
-skipped unless `overwrite = TRUE`, a specimen that fails is reported with a
-warning, and `quiet = TRUE` hides the tools' console output. The local
+skipped unless `overwrite = TRUE` (outputs left unfinished by an
+interrupted, killed or crashed R session are made again), a specimen that
+fails is reported with a warning, and `quiet = TRUE` hides the tools' console output. The local
 read files are never changed or deleted.
 }
 \examples{

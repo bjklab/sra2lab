@@ -298,9 +298,12 @@ sketched <- merge(runs, res[!is.na(res$signature), ], by = "run_accession")
 
 To sketch the rest of the BioProject, run `smash_runs(wgs)`. Runs whose
 signature files already exist are skipped, so an interrupted job can be restarted
-with the same call (`overwrite = TRUE` sketches them again). A run that fails
-to download or sketch is reported with a warning, and the remaining runs still
-go ahead.
+with the same call (`overwrite = TRUE` sketches them again). Only finished
+files are skipped: an output left half-written by an interrupted, killed or
+crashed R session is made again (each function marks the outputs it is making
+with a hidden `.<file>.incomplete` file until they are written). A run that
+fails to download or sketch is reported with a warning, and the remaining runs
+still go ahead.
 
 `fasterq-dump` and `sourmash` print a lot of progress output;
 `smash_runs(..., quiet = TRUE)` hides it (the default is `quiet = FALSE`). If

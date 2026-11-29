@@ -1,3 +1,15 @@
+# sra2lab 0.2.3
+
+## Bug fixes
+
+* The `*_runs()`, `*_local()` and `multiprocess_*()` functions no longer skip
+  outputs left half-written when R is interrupted, killed or crashes. Each
+  output is flagged with a hidden marker file (`.<output>.incomplete`) while
+  it is being made, and an output whose marker remains is made again. An
+  interrupt (Esc or Ctrl-C) now also removes the sample's unfinished outputs
+  before stopping, while `multiprocess_*()` keeps the outputs of pathways
+  that had already finished.
+
 # sra2lab 0.2.2
 
 ## Documentation

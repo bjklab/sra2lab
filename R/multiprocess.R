@@ -43,7 +43,10 @@
 #'
 #' Outputs that already exist are skipped unless `overwrite = TRUE`, and a
 #' sample is downloaded only if at least one of its outputs still needs to be
-#' made. If one pathway fails for a sample (for example, sylph), its outputs
+#' made. Outputs left unfinished by an interrupted, killed or crashed R
+#' session are made again, not skipped (see [smash_runs()]); an interrupt
+#' keeps the outputs of the pathways that had already finished for the
+#' sample. If one pathway fails for a sample (for example, sylph), its outputs
 #' are recorded as `"failed"` with a warning, but the other pathways' outputs
 #' for that sample are still made. If the download (or, for local reads,
 #' finding the read pair) fails, all of that sample's outputs fail.
@@ -377,10 +380,14 @@ run_pathways <- function(ids, id_col, paths, get_reads, overwrite) {
         rows <- which_path == j
         if (!any(todo[rows])) next
         problem <- tryCatch({
-          paths[[j]]$work(id, reads, todo[rows], outs[rows], label)
-          NA_character_
-        }, error = function(e) conditionMessage(e))
-        problems[rows & todo] <- problem
+          res <- paths[[j]]$work(id, reads, todo[rows], outs[rows], label)
+          if (inherits(res, "output_problems")) unclass(res) else
+            rep(NA_character_, sum(rows))
+        }, error = function(e) rep(conditionMessage(e), sum(rows)))
+        problems[rows & todo] <- problem[todo[rows]]
+        # this pathway's finished outputs are kept even if a later pathway
+        # is interrupted
+        unlink(incomplete_markers(outs[rows & todo & is.na(problems)]))
       }
       output_problems(problems)
     },
