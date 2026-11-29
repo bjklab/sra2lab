@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,6 +39,7 @@
     <li><a class="dropdown-item" href="articles/sylph-workflow.html">Taxonomic profiling of an SRA BioProject with sylph</a></li>
     <li><a class="dropdown-item" href="articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
     <li><a class="dropdown-item" href="articles/rgi-workflow.html">Finding antibiotic resistance genes in an SRA BioProject with RGI</a></li>
+    <li><a class="dropdown-item" href="articles/multiprocess-workflow.html">Taxonomic, functional and resistance gene profiling in one pass with multiprocess_runs()</a></li>
   </ul>
 </li>
       </ul>
@@ -116,11 +117,12 @@
 <div class="section level3">
 <h3 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>
 </h3>
-<p>Three vignettes walk through complete workflows on a public BioProject (<a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220" class="external-link">PRJNA1556220</a>, skin and gut swab metagenomes), from setting up an analysis directory and conda environments to combining and plotting the results:</p>
+<p>Four vignettes walk through complete workflows on a public BioProject (<a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220" class="external-link">PRJNA1556220</a>, skin and gut swab metagenomes), from setting up an analysis directory and conda environments to combining and plotting the results:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"sylph-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>        <span class="co"># taxonomic profiling</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"funprofiler-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>  <span class="co"># functional profiling</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"rgi-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>          <span class="co"># antibiotic resistance genes</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"rgi-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>          <span class="co"># antibiotic resistance genes</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"multiprocess-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span> <span class="co"># all three in one pass</span></span></code></pre></div>
 <p>They are built only if you install with <code>build_vignettes = TRUE</code>.</p>
 </div>
 </div>

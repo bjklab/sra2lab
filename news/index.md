@@ -1,5 +1,21 @@
 # Changelog
 
+## sra2lab 0.2.2
+
+### Documentation
+
+- A fourth vignette,
+  [`vignette("multiprocess-workflow")`](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.md),
+  runs the sylph, funprofiler and RGI pathways together with
+  [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
+  on the same BioProject PRJNA1556220 runs, downloading each run once.
+  It covers the three reference databases (including the essential CARD
+  download), the result table, restarting and failures, and then
+  combines and compares the taxonomic, functional and resistance gene
+  results.
+
+- The README and pkgdown site list the new vignette.
+
 ## sra2lab 0.2.1
 
 ### Documentation

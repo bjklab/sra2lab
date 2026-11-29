@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,6 +23,7 @@
     <li><a class="dropdown-item" href="../articles/sylph-workflow.html">Taxonomic profiling of an SRA BioProject with sylph</a></li>
     <li><a class="dropdown-item" href="../articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
     <li><a class="dropdown-item" href="../articles/rgi-workflow.html">Finding antibiotic resistance genes in an SRA BioProject with RGI</a></li>
+    <li><a class="dropdown-item" href="../articles/multiprocess-workflow.html">Taxonomic, functional and resistance gene profiling in one pass with multiprocess_runs()</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -39,6 +40,14 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.2" id="sra2lab-022">sra2lab 0.2.2<a class="anchor" aria-label="anchor" href="#sra2lab-022"></a></h2>
+<div class="section level3">
+<h3 id="documentation-0-2-2">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-2"></a></h3>
+<ul><li><p>A fourth vignette, <code><a href="../articles/multiprocess-workflow.html">vignette("multiprocess-workflow")</a></code>, runs the sylph, funprofiler and RGI pathways together with <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> on the same BioProject PRJNA1556220 runs, downloading each run once. It covers the three reference databases (including the essential CARD download), the result table, restarting and failures, and then combines and compares the taxonomic, functional and resistance gene results.</p></li>
+<li><p>The README and pkgdown site list the new vignette.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="sra2lab-021">sra2lab 0.2.1<a class="anchor" aria-label="anchor" href="#sra2lab-021"></a></h2>
 <div class="section level3">

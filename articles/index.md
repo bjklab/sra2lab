@@ -8,3 +8,5 @@
   fmh-funprofiler](https://bjklab.github.io/sra2lab/articles/funprofiler-workflow.md):
 - [Finding antibiotic resistance genes in an SRA BioProject with
   RGI](https://bjklab.github.io/sra2lab/articles/rgi-workflow.md):
+- [Taxonomic, functional and resistance gene profiling in one pass with
+  multiprocess_runs()](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.md):
