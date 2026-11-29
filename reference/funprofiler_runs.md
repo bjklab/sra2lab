@@ -149,7 +149,9 @@ recorded in the result; the remaining runs are still processed. Profiles
 that already exist (for the same run, \`k\` and \`scaled\`) are skipped
 unless \`overwrite = TRUE\`, so an interrupted job can be restarted with
 the same call. A run is downloaded only if at least one of its profiles
-still needs to be made.
+still needs to be made. Profiles left unfinished by an interrupted,
+killed or crashed R session are made again, not skipped (see
+\[smash_runs()\]).
 
 ## See also
 

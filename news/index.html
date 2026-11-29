@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,13 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.3" id="sra2lab-023">sra2lab 0.2.3<a class="anchor" aria-label="anchor" href="#sra2lab-023"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-0-2-3">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-2-3"></a></h3>
+<ul><li>The <code>*_runs()</code>, <code>*_local()</code> and <code>multiprocess_*()</code> functions no longer skip outputs left half-written when R is interrupted, killed or crashes. Each output is flagged with a hidden marker file (<code>.&lt;output&gt;.incomplete</code>) while it is being made, and an output whose marker remains is made again. An interrupt (Esc or Ctrl-C) now also removes the sample’s unfinished outputs before stopping, while <code>multiprocess_*()</code> keeps the outputs of pathways that had already finished.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.2" id="sra2lab-022">sra2lab 0.2.2<a class="anchor" aria-label="anchor" href="#sra2lab-022"></a></h2>
 <div class="section level3">

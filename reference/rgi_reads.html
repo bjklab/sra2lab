@@ -17,7 +17,7 @@ each specimen's R1 and R2 files in `local_files` (as in [smash_local()])."></hea
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -243,7 +243,9 @@ itself (`rgi load` without `–local`).</p>
 <p>Before downloading anything, both functions check that `card_db` has the
 data that `include_wildcard` and `include_other_models` need. As with the
 other `*_runs()` and `*_local()` functions, samples whose output already
-exists are skipped unless `overwrite = TRUE`, a sample that fails is
+exists are skipped unless `overwrite = TRUE` (outputs left unfinished by
+an interrupted, killed or crashed R session are made again), a sample that
+fails is
 reported with a warning and recorded as `"failed"`, and `quiet = TRUE`
 hides the tools' console output.</p>
     </div>

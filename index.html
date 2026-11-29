@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -357,7 +357,7 @@
 <span><span class="co"># join the signature paths back onto the metadata (runs sketched now, or</span></span>
 <span><span class="co"># skipped because their signature already existed)</span></span>
 <span><span class="va">sketched</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">runs</span>, <span class="va">res</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">signature</span><span class="op">)</span>, <span class="op">]</span>, by <span class="op">=</span> <span class="st">"run_accession"</span><span class="op">)</span></span></code></pre></div>
-<p>To sketch the rest of the BioProject, run <code>smash_runs(wgs)</code>. Runs whose signature files already exist are skipped, so an interrupted job can be restarted with the same call (<code>overwrite = TRUE</code> sketches them again). A run that fails to download or sketch is reported with a warning, and the remaining runs still go ahead.</p>
+<p>To sketch the rest of the BioProject, run <code>smash_runs(wgs)</code>. Runs whose signature files already exist are skipped, so an interrupted job can be restarted with the same call (<code>overwrite = TRUE</code> sketches them again). Only finished files are skipped: an output left half-written by an interrupted, killed or crashed R session is made again (each function marks the outputs it is making with a hidden <code>.&lt;file&gt;.incomplete</code> file until they are written). A run that fails to download or sketch is reported with a warning, and the remaining runs still go ahead.</p>
 <p><code>fasterq-dump</code> and <code>sourmash</code> print a lot of progress output; <code>smash_runs(..., quiet = TRUE)</code> hides it (the default is <code>quiet = FALSE</code>). If a step fails, the end of its output is kept in the result’s <code>message</code> column.</p>
 </div>
 <div class="section level3">
