@@ -35,7 +35,12 @@
 #' [suppressMessages()].
 #'
 #' A run that fails to download, sketch or profile is reported with a warning
-#' and recorded in the result; the remaining runs are still processed. Runs
+#' and recorded in the result; the remaining runs are still processed.
+#' Each failure is also reported straight away, with a
+#' `[3/120] SRR...: FAILED: <reason>` message, since R shows warnings only
+#' once the whole call has finished; the reason is kept in the result's
+#' `message` column.
+#' Runs
 #' whose profile already exists are skipped unless `overwrite = TRUE`, so an
 #' interrupted job can be restarted with the same call. Profiles left
 #' unfinished by an interrupted, killed or crashed R session are made again,

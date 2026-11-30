@@ -189,8 +189,17 @@ res
 These 8 runs (about 4.7 GB) took just under two hours, almost all of it
 downloading (with a second download job running at the same time); sylph
 itself takes well under a minute per run with the two-stage GTDB database.
-Download speed depends on your connection and on NCBI. `quiet = TRUE` hides
-the tools' progress output.
+Download speed depends on your connection and on NCBI.
+
+`quiet = TRUE` hides the tools' own progress output, including
+`fasterq-dump`'s, which keeps the console readable on a long job. It also
+hides the first sign of a slow or failing download: a large run can show
+nothing after "downloading ..." for many minutes. For a first run,
+or on an unreliable connection, leave `quiet` at its default (`FALSE`).
+Either way, a run that fails is reported straight away, with a line such as
+`[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
+the reason is kept in the result's `message` column, and running the same
+call again retries only the failed runs.
 
 A few things make long jobs easier:
 

@@ -137,3 +137,34 @@ test_that("multiprocess keeps pathways finished before an interrupt", {
                                        overwrite = FALSE))
   expect_equal(res$status, c("skipped", "made"))
 })
+
+test_that("a failure is reported as it happens, before the next sample", {
+  dir <- local_dir()
+  msgs <- suppressWarnings(capture_messages(res <- run_samples(
+    dir, function(id, reads, todo, outs, label) {
+      if (id == "S1") stop("fasterq-dump failed (exit status 3).")
+      writeLines("done", outs[todo])
+    }
+  )))
+  msgs <- trimws(msgs)
+  failed_at <- grep("^\\[1/2\\] S1: FAILED: fasterq-dump failed", msgs)
+  wrote_at <- grep("^\\[2/2\\] S2: wrote", msgs)
+  expect_length(failed_at, 1)
+  expect_lt(failed_at, wrote_at)
+  expect_match(msgs[length(msgs)],
+               "Done: 1 made, 0 skipped, 1 failed. See the `message` column",
+               fixed = TRUE)
+  expect_match(msgs[length(msgs)], "retry only the failed outputs",
+               fixed = TRUE)
+  # the warning is still given too
+  expect_warning(suppressMessages(run_samples(
+    dir, function(id, reads, todo, outs, label) stop("tool failed"),
+    ids = "S3"
+  )), "\\[1/1\\] S3: tool failed")
+})
+
+test_that("the summary has no retry hint when nothing failed", {
+  msgs <- capture_messages(run_samples(local_dir(), write_output))
+  expect_equal(trimws(msgs[length(msgs)]),
+               "Done: 2 made, 0 skipped, 0 failed.")
+})

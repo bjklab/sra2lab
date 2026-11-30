@@ -1,3 +1,20 @@
+# sra2lab 0.2.6
+
+## Minor improvements
+
+* A sample that fails is now also reported as soon as it fails, with a
+  `[i/n] <id>: FAILED: <reason>` message, rather than only with a warning,
+  which R shows once the whole call has finished; on a long job a failed
+  download could look like "downloading ..." followed by nothing. The
+  closing "Done:" line now says how to see why outputs failed and how to
+  retry them.
+
+## Documentation
+
+* The vignettes explain what `quiet = TRUE` hides, and suggest leaving
+  `quiet` at its default (`FALSE`) for a first run or on an unreliable
+  connection.
+
 # sra2lab 0.2.5
 
 ## New features

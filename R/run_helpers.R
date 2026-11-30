@@ -153,6 +153,9 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
       if (any(failed)) {
         unlink(outs[failed])
         for (p in unique(problem[failed])) {
+          # a message now, as well as the warning, which R shows only once
+          # the whole call has finished
+          message(label, ": FAILED: ", p)
           warning(label, ": ", p, call. = FALSE)
         }
         out$output[failed] <- NA_character_
@@ -178,10 +181,14 @@ process_samples <- function(ids, id_col, combos, outputs, get_reads, work,
   done_counts <- vapply(unique(done_status), function(d) {
     sprintf("%d %s", sum(result$status == d), d)
   }, character(1))
-  message(sprintf("Done: %s, %d skipped, %d failed.",
+  n_failed <- sum(result$status == "failed")
+  message(sprintf("Done: %s, %d skipped, %d failed.%s",
                   paste(done_counts, collapse = ", "),
-                  sum(result$status == "skipped"),
-                  sum(result$status == "failed")))
+                  sum(result$status == "skipped"), n_failed,
+                  if (n_failed > 0) paste(
+                    " See the `message` column for why; run the same call",
+                    "again to retry only the failed outputs."
+                  ) else ""))
   tibble::as_tibble(result)
 }
 
