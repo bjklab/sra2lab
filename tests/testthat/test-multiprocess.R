@@ -447,3 +447,207 @@ test_that("the rgi pathway's arguments and database are checked first", {
                        c(list(runs, process_path = "rgi"), multi_args(dir))),
                "'rgi_env' does not exist.*setup_conda_rgi")
 })
+
+# parallel = TRUE -------------------------------------------------------------
+# The pathways run in forked R processes, so the mock's call log (kept in the
+# parent's memory) is not updated by them: these tests check the outputs.
+
+skip_if_no_fork <- function() {
+  skip_on_os("windows")
+}
+
+local_dir <- function() {
+  dir <- tempfile("parallel")
+  dir.create(dir)
+  dir
+}
+
+test_that("parallel = TRUE makes the same outputs as parallel = FALSE", {
+  skip_if_no_fork()
+  mock_multi()
+  paths <- c("smash", "sylph", "funprofiler", "rgi")
+  serial_dir <- local_multi_dir()
+  serial <- suppressMessages(do.call(
+    multiprocess_runs, c(list(runs, process_path = paths, smash_k = c(21, 31)),
+                         multi_args(serial_dir))
+  ))
+  par_dir <- local_multi_dir()
+  msgs <- capture_messages(par <- do.call(
+    multiprocess_runs, c(list(runs, process_path = paths, smash_k = c(21, 31),
+                              parallel = TRUE),
+                         multi_args(par_dir))
+  ))
+  expect_equal(par$status, serial$status)
+  expect_equal(par$process, serial$process)
+  expect_equal(sub(par_dir, "", par$output, fixed = TRUE),
+               sub(serial_dir, "", serial$output, fixed = TRUE))
+  expect_true(all(file.exists(par$output)))
+  for (i in seq_along(par$output)) {
+    expect_equal(readLines(par$output[i]), readLines(serial$output[i]))
+  }
+  expect_match(msgs, "Done: 4 sketched, 4 profiled, 2 mapped",
+               fixed = TRUE, all = FALSE)
+  # no markers, working file or funcprofiler leftovers are left behind
+  left <- list.files(par_dir, recursive = TRUE, all.files = TRUE)
+  expect_false(any(grepl("\\.incomplete$|working_data|_sketch_", left)))
+
+  # a rerun skips everything, without downloading
+  res <- suppressMessages(do.call(
+    multiprocess_runs, c(list(runs, process_path = paths, smash_k = c(21, 31),
+                              parallel = TRUE),
+                         multi_args(par_dir))
+  ))
+  expect_true(all(res$status == "skipped"))
+})
+
+test_that("parallel = TRUE runs a sample's pathways at the same time", {
+  skip_if_no_fork()
+  dir <- local_dir()
+  # each pathway announces itself, then waits (up to 10 s) for the other:
+  # run one after another, the first would time out
+  meet <- function(me, other) {
+    function(id, reads, todo, outs, label) {
+      file.create(file.path(dir, me))
+      deadline <- Sys.time() + 10
+      while (!file.exists(file.path(dir, other))) {
+        if (Sys.time() > deadline) stop("the other pathway never started")
+        Sys.sleep(0.05)
+      }
+      writeLines(me, outs[todo])
+    }
+  }
+  outputs <- function(p) function(id) file.path(dir, paste0(id, "_", p))
+  paths <- list(
+    list(combos = data.frame(process = "a"), outputs = outputs("a"),
+         work = meet("a", "b"), done = "made"),
+    list(combos = data.frame(process = "b"), outputs = outputs("b"),
+         work = meet("b", "a"), done = "made")
+  )
+  res <- suppressMessages(run_pathways("S1", "id", paths,
+                                       function(id, label) "reads",
+                                       overwrite = FALSE, parallel = TRUE))
+  expect_equal(res$status, c("made", "made"))
+  expect_equal(readLines(file.path(dir, "S1_a")), "a")
+})
+
+test_that("with parallel = TRUE, a failed pathway does not fail the others", {
+  skip_if_no_fork()
+  mock_multi(fail = list(sylph = "SRR0000001"))
+  dir <- local_multi_dir()
+  expect_warning(
+    res <- suppressMessages(do.call(
+      multiprocess_runs, c(list(runs, process_path = c("smash", "sylph"),
+                                parallel = TRUE),
+                           multi_args(dir))
+    )),
+    "\\[1/2\\] SRR0000001: sylph sketch failed"
+  )
+  expect_equal(res$status, c("sketched", "failed", "sketched", "profiled"))
+  expect_true(file.exists(res$output[1]))
+  expect_false(file.exists(file.path(dir, "sylph", "SRR0000001_profiling.tsv")))
+})
+
+test_that("a pathway whose process is killed is recorded as failed", {
+  skip_if_no_fork()
+  dir <- local_dir()
+  outputs <- function(p) function(id) file.path(dir, paste0(id, "_", p))
+  paths <- list(
+    list(combos = data.frame(process = "a"), outputs = outputs("a"),
+         work = function(id, reads, todo, outs, label) {
+           writeLines("a", outs[todo])
+         }, done = "made"),
+    list(combos = data.frame(process = "b"), outputs = outputs("b"),
+         work = function(id, reads, todo, outs, label) {
+           writeLines("partial", outs[todo])
+           tools::pskill(Sys.getpid(), tools::SIGKILL)
+         }, done = "made")
+  )
+  warnings <- character()
+  res <- withCallingHandlers(
+    suppressMessages(run_pathways("S1", "id", paths,
+                                  function(id, label) "reads",
+                                  overwrite = FALSE, parallel = TRUE)),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(warnings, "S1: the parallel process stopped without a result",
+               all = FALSE)
+  expect_equal(res$status, c("made", "failed"))
+  # the killed pathway's partial output and marker are removed
+  expect_equal(list.files(dir, all.files = TRUE, no.. = TRUE), "S1_a")
+})
+
+test_that("forked_result() turns lost or errored processes into problems", {
+  expect_equal(forked_result(list(c(NA, "x")), 2), c(NA, "x"))
+  expect_match(forked_result(list(NULL), 2), "stopped without a result")
+  expect_length(forked_result(list(NULL), 2), 2)
+  err <- try(stop("boom"), silent = TRUE)
+  expect_equal(forked_result(list(err), 1),
+               "the parallel process failed: boom")
+})
+
+test_that("`parallel` is checked, and falls back on Windows", {
+  expect_error(multiprocess_runs(runs, parallel = NA),
+               "`parallel` must be TRUE or FALSE")
+  expect_error(multiprocess_local(tibble::tibble(specimen_id = "S-1"), ".",
+                                  parallel = "yes"),
+               "`parallel` must be TRUE or FALSE")
+  expect_false(check_parallel(FALSE, os = "windows"))
+  expect_true(check_parallel(TRUE, os = "unix"))
+  expect_warning(out <- check_parallel(TRUE, os = "windows"),
+                 "not supported on Windows")
+  expect_false(out)
+  expect_false(formals(multiprocess_runs)$parallel)
+  expect_false(formals(multiprocess_local)$parallel)
+})
+
+test_that("an interrupt kills the parallel pathways and the tools they run", {
+  skip_if_no_fork()
+  skip_if(Sys.which("ps") == "" || Sys.which("sleep") == "")
+  dir <- local_dir()
+  parent <- Sys.getpid()
+  outputs <- function(p) function(id) file.path(dir, paste0(id, "_", p))
+  # a tool (a shell) that records its process ID, and would write the output
+  # 3 s later
+  slow_tool <- function(p, outs) {
+    system2("sh", c("-c", shQuote(paste(
+      "echo $$ >", shQuote(file.path(dir, paste0("pid_", p))), ";",
+      "sleep 3; echo late >", shQuote(outs)
+    ))))
+  }
+  paths <- list(
+    list(combos = data.frame(process = "a"), outputs = outputs("a"),
+         work = function(id, reads, todo, outs, label) {
+           slow_tool("a", outs[todo])
+         }, done = "made"),
+    list(combos = data.frame(process = "b"), outputs = outputs("b"),
+         work = function(id, reads, todo, outs, label) {
+           # once a's tool has started, press Ctrl-C (SIGINT to the parent R)
+           deadline <- Sys.time() + 10
+           while (!file.exists(file.path(dir, "pid_a")) &&
+                  Sys.time() < deadline) Sys.sleep(0.05)
+           Sys.sleep(0.2)
+           tools::pskill(parent, tools::SIGINT)
+           slow_tool("b", outs[todo])
+         }, done = "made")
+  )
+  expect_error(suppressMessages(run_pathways(
+    "S1", "id", paths, function(id, label) "reads",
+    overwrite = FALSE, parallel = TRUE
+  )), "S1: interrupted")
+  Sys.sleep(4)
+  # the tools were killed, so they never wrote their outputs, and the
+  # unfinished outputs' markers were removed
+  expect_true(file.exists(file.path(dir, "pid_a")))
+  expect_false(any(file.exists(file.path(dir, c("S1_a", "S1_b")))))
+  expect_false(any(grepl("incomplete", list.files(dir, all.files = TRUE))))
+  tool_pids <- unlist(lapply(file.path(dir, c("pid_a", "pid_b")), function(f)
+    if (file.exists(f)) readLines(f)))
+  alive <- suppressWarnings(system2(
+    "ps", c("-o", "pid=", "-p", paste(tool_pids, collapse = ",")),
+    stdout = TRUE, stderr = FALSE
+  ))
+  expect_length(alive, 0)
+})

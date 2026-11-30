@@ -1,3 +1,22 @@
+# sra2lab 0.2.5
+
+## New features
+
+* `multiprocess_runs()` and `multiprocess_local()` gain `parallel = FALSE`.
+  With `parallel = TRUE`, each sample's pathways run at the same time, each
+  in a forked R process (`parallel::mcparallel()`), on the same downloaded
+  reads. The outputs are the same as with `parallel = FALSE`. A pathway that
+  fails, or whose process is killed, is recorded as `"failed"` without
+  stopping the others, and an interrupt stops every pathway's tools, keeping
+  the outputs of pathways that had already finished. On Windows, which
+  cannot fork, `parallel = TRUE` gives a warning and runs the pathways one
+  after another.
+
+## Documentation
+
+* The multiprocess vignette has a new section, "Running the pathways in
+  parallel", with a real `parallel = TRUE` run on SRR41520878.
+
 # sra2lab 0.2.4
 
 ## New features

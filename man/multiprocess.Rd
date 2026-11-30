@@ -29,6 +29,7 @@ multiprocess_runs(
   rgi_outdir = file.path("data", "rgi"),
   working_file = "working_data.fastq.gz",
   threads = 6,
+  parallel = FALSE,
   quiet = FALSE,
   overwrite = FALSE,
   sra_env = "sra_env",
@@ -62,6 +63,7 @@ multiprocess_local(
   rgi_outdir = file.path("data", "rgi"),
   working_file = "working_data.fastq.gz",
   threads = 6,
+  parallel = FALSE,
   quiet = FALSE,
   overwrite = FALSE,
   smash_env = "smash_env",
@@ -98,7 +100,11 @@ for `multiprocess_runs()`, or the joined R1 and R2 for the funprofiler
 pathway of `multiprocess_local()`.}
 
 \item{threads}{Number of threads for `fasterq-dump`, `sylph sketch`,
-`sylph profile` and `rgi bwt`.}
+`sylph profile` and `rgi bwt` (for each of them, so with
+`parallel = TRUE`, sylph and RGI together use up to twice as many).}
+
+\item{parallel}{If `TRUE`, run each sample's pathways at the same time
+(see Details). Defaults to `FALSE`, which runs them one after another.}
 
 \item{quiet}{If `TRUE`, hide the tools' console output. Defaults to
 `FALSE`.}
@@ -188,6 +194,26 @@ sample. If one pathway fails for a sample (for example, sylph), its outputs
 are recorded as `"failed"` with a warning, but the other pathways' outputs
 for that sample are still made. If the download (or, for local reads,
 finding the read pair) fails, all of that sample's outputs fail.
+
+With `parallel = TRUE`, a sample's pathways run at the same time rather
+than one after another, each in its own forked R process (with
+[parallel::mcparallel()]), all reading the same reads; the next sample
+starts once all of them have finished. This can make each sample several
+times faster, but the tools then compete for the computer's processors and
+memory: each tool still uses `threads` threads, and the memory needed is
+that of all the chosen tools together (for example, sylph's database and
+RGI's CARD index at once), so consider a smaller `threads`, and use
+`parallel = FALSE` if memory is short. A pathway that fails, or whose
+process is killed (for example, for running out of memory), is recorded
+as `"failed"` without stopping the others. An interrupt (Esc or Ctrl-C)
+stops all of the sample's pathways and the tools they are running; the
+outputs of pathways that had already finished are kept, and the rest are
+made by the next call. Progress messages are labelled
+with the pathway (for example, `[1/8] SRR123 [sylph]`), but the tools'
+console output is interleaved, so `quiet = TRUE` makes the console easier
+to read. Forking is not available on Windows, where `parallel = TRUE`
+gives a warning and runs the pathways one after another. The outputs are
+the same either way.
 }
 \examples{
 \dontrun{
@@ -203,6 +229,12 @@ res <- multiprocess_runs(wgs, smash_k = c(21, 31))
 # all four, including RGI (CARD data loaded in ../localDB)
 res <- multiprocess_runs(
   wgs, process_path = c("smash", "sylph", "funprofiler", "rgi")
+)
+
+# all four at the same time for each run, with fewer threads per tool
+res <- multiprocess_runs(
+  wgs, process_path = c("smash", "sylph", "funprofiler", "rgi"),
+  parallel = TRUE, threads = 4, quiet = TRUE
 )
 
 # the same for local read pairs

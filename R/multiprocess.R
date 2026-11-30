@@ -51,6 +51,26 @@
 #' for that sample are still made. If the download (or, for local reads,
 #' finding the read pair) fails, all of that sample's outputs fail.
 #'
+#' With `parallel = TRUE`, a sample's pathways run at the same time rather
+#' than one after another, each in its own forked R process (with
+#' [parallel::mcparallel()]), all reading the same reads; the next sample
+#' starts once all of them have finished. This can make each sample several
+#' times faster, but the tools then compete for the computer's processors and
+#' memory: each tool still uses `threads` threads, and the memory needed is
+#' that of all the chosen tools together (for example, sylph's database and
+#' RGI's CARD index at once), so consider a smaller `threads`, and use
+#' `parallel = FALSE` if memory is short. A pathway that fails, or whose
+#' process is killed (for example, for running out of memory), is recorded
+#' as `"failed"` without stopping the others. An interrupt (Esc or Ctrl-C)
+#' stops all of the sample's pathways and the tools they are running; the
+#' outputs of pathways that had already finished are kept, and the rest are
+#' made by the next call. Progress messages are labelled
+#' with the pathway (for example, `[1/8] SRR123 [sylph]`), but the tools'
+#' console output is interleaved, so `quiet = TRUE` makes the console easier
+#' to read. Forking is not available on Windows, where `parallel = TRUE`
+#' gives a warning and runs the pathways one after another. The outputs are
+#' the same either way.
+#'
 #' @param process_path The pathways to run: one or more of `"smash"`,
 #'   `"sylph"`, `"funprofiler"` and `"rgi"`. Defaults to `"smash"`, `"sylph"`
 #'   and `"funprofiler"`; add `"rgi"` to map reads to CARD as well.
@@ -70,7 +90,10 @@
 #'   for `multiprocess_runs()`, or the joined R1 and R2 for the funprofiler
 #'   pathway of `multiprocess_local()`.
 #' @param threads Number of threads for `fasterq-dump`, `sylph sketch`,
-#'   `sylph profile` and `rgi bwt`.
+#'   `sylph profile` and `rgi bwt` (for each of them, so with
+#'   `parallel = TRUE`, sylph and RGI together use up to twice as many).
+#' @param parallel If `TRUE`, run each sample's pathways at the same time
+#'   (see Details). Defaults to `FALSE`, which runs them one after another.
 #' @param quiet If `TRUE`, hide the tools' console output. Defaults to
 #'   `FALSE`.
 #' @param overwrite If `TRUE`, make outputs that already exist again. If
@@ -109,6 +132,12 @@
 #'   wgs, process_path = c("smash", "sylph", "funprofiler", "rgi")
 #' )
 #'
+#' # all four at the same time for each run, with fewer threads per tool
+#' res <- multiprocess_runs(
+#'   wgs, process_path = c("smash", "sylph", "funprofiler", "rgi"),
+#'   parallel = TRUE, threads = 4, quiet = TRUE
+#' )
+#'
 #' # the same for local read pairs
 #' specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
 #' res <- multiprocess_local(specimens, "fastq")
@@ -137,13 +166,15 @@ multiprocess_runs <- function(runs,
                                 file.path("data", "funprofiler"),
                               rgi_outdir = file.path("data", "rgi"),
                               working_file = "working_data.fastq.gz",
-                              threads = 6, quiet = FALSE, overwrite = FALSE,
+                              threads = 6, parallel = FALSE, quiet = FALSE,
+                              overwrite = FALSE,
                               sra_env = "sra_env", smash_env = "smash_env",
                               sylph_env = "sylph_env",
                               funprofiler_env = "funprofiler_env",
                               rgi_env = "rgi_env") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
+  parallel <- check_parallel(parallel)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_env(sra_env, "setup_conda_sra()")
@@ -156,7 +187,7 @@ multiprocess_runs <- function(runs,
   result <- run_pathways(
     accessions, "run_accession", paths,
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
-    overwrite = overwrite
+    overwrite = overwrite, parallel = parallel
   )
   invisible(result)
 }
@@ -185,13 +216,15 @@ multiprocess_local <- function(specimens, local_files,
                                  file.path("data", "funprofiler"),
                                rgi_outdir = file.path("data", "rgi"),
                                working_file = "working_data.fastq.gz",
-                               threads = 6, quiet = FALSE, overwrite = FALSE,
+                               threads = 6, parallel = FALSE, quiet = FALSE,
+                               overwrite = FALSE,
                                smash_env = "smash_env",
                                sylph_env = "sylph_env",
                                funprofiler_env = "funprofiler_env",
                                rgi_env = "rgi_env") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
+  parallel <- check_parallel(parallel)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
@@ -214,7 +247,7 @@ multiprocess_local <- function(specimens, local_files,
   result <- run_pathways(
     ids, "specimen_id", paths,
     get_reads = local_reads(pairs, local_files),
-    overwrite = overwrite
+    overwrite = overwrite, parallel = parallel
   )
   invisible(result)
 }
@@ -359,8 +392,10 @@ build_pathways <- function(process_path, o, ko_reads = identity,
 
 # Run the pathways on each sample with process_samples(): one set of reads
 # per sample, then each pathway on its own outputs. A pathway's error fails
-# only that pathway's outputs.
-run_pathways <- function(ids, id_col, paths, get_reads, overwrite) {
+# only that pathway's outputs. With `parallel = TRUE`, the sample's pathways
+# run at the same time, each in a forked R process (see run_forked()).
+run_pathways <- function(ids, id_col, paths, get_reads, overwrite,
+                         parallel = FALSE) {
   combos <- do.call(rbind, lapply(paths, `[[`, "combos"))
   rownames(combos) <- NULL
   which_path <- rep(seq_along(paths),
@@ -375,22 +410,106 @@ run_pathways <- function(ids, id_col, paths, get_reads, overwrite) {
     },
     get_reads = get_reads,
     work = function(id, reads, todo, outs, label) {
-      problems <- rep(NA_character_, length(outs))
-      for (j in seq_along(paths)) {
+      # run pathway j; returns one problem (or NA) per output of the pathway
+      run_one <- function(j, label) {
         rows <- which_path == j
-        if (!any(todo[rows])) next
         problem <- tryCatch({
           res <- paths[[j]]$work(id, reads, todo[rows], outs[rows], label)
           if (inherits(res, "output_problems")) unclass(res) else
             rep(NA_character_, sum(rows))
         }, error = function(e) rep(conditionMessage(e), sum(rows)))
-        problems[rows & todo] <- problem[todo[rows]]
-        # this pathway's finished outputs are kept even if a later pathway
+        # this pathway's finished outputs are kept even if another pathway
         # is interrupted
-        unlink(incomplete_markers(outs[rows & todo & is.na(problems)]))
+        unlink(incomplete_markers(outs[rows][todo[rows] & is.na(problem)]))
+        problem
+      }
+      active <- Filter(function(j) any(todo[which_path == j]),
+                       seq_along(paths))
+      problems <- rep(NA_character_, length(outs))
+      if (isTRUE(parallel) && length(active) > 1) {
+        results <- run_forked(active, function(j) {
+          run_one(j, paste0(label, " [", paths[[j]]$combos$process[[1]], "]"))
+        })
+      } else {
+        results <- lapply(active, run_one, label = label)
+      }
+      for (i in seq_along(active)) {
+        rows <- which_path == active[[i]]
+        problems[rows & todo] <- forked_result(results[i], sum(rows))[todo[rows]]
       }
       output_problems(problems)
     },
     output_col = "output", done = done, overwrite = overwrite
   )
+}
+
+# Run f(j) for each j in `jobs`, each in a forked R process, and return
+# their results in order (NULL for a process that died without one). Forked
+# R processes ignore SIGINT, and so do the tools they start, so an interrupt
+# (or error) here would leave the tools running, and writing outputs after
+# process_samples() has removed them: on the way out, kill every process
+# started for the jobs.
+run_forked <- function(jobs, f) {
+  forks <- lapply(jobs, function(j) parallel::mcparallel(f(j)))
+  pids <- vapply(forks, function(x) x$pid, integer(1))
+  finished <- FALSE
+  on.exit(if (!finished) {
+    kill_process_trees(pids)
+    # reap the killed processes, which have no results to deliver
+    suppressWarnings(parallel::mccollect(forks, wait = TRUE, timeout = 10))
+  }, add = TRUE)
+  results <- parallel::mccollect(forks, wait = TRUE)
+  finished <- TRUE
+  lapply(as.character(pids), function(pid) results[[pid]])
+}
+
+# Send SIGTERM to the processes `pids` and all of their descendants.
+kill_process_trees <- function(pids) {
+  table <- tryCatch(
+    suppressWarnings(system2("ps", c("-A", "-o", "pid=,ppid="),
+                             stdout = TRUE, stderr = FALSE)),
+    error = function(e) character()
+  )
+  fields <- strsplit(trimws(table), "\\s+")
+  fields <- fields[lengths(fields) == 2]
+  pid <- as.integer(vapply(fields, `[`, "", 1))
+  ppid <- as.integer(vapply(fields, `[`, "", 2))
+  tree <- pids
+  repeat {
+    children <- setdiff(pid[ppid %in% tree], tree)
+    if (length(children) == 0) break
+    tree <- c(tree, children)
+  }
+  tools::pskill(tree, tools::SIGTERM)
+  invisible(tree)
+}
+
+# One pathway's problems from lapply() or run_forked(): a forked process that
+# died (for example, killed for running out of memory) returns NULL or an
+# error instead.
+forked_result <- function(result, n) {
+  p <- result[[1]]
+  if (inherits(p, "try-error")) {
+    cond <- attr(p, "condition")
+    msg <- if (inherits(cond, "condition")) conditionMessage(cond) else
+      trimws(as.character(p))
+    return(rep(paste0("the parallel process failed: ", msg), n))
+  }
+  if (!is.character(p) || length(p) != n) {
+    return(rep(paste("the parallel process stopped without a result",
+                     "(it may have been killed, for example for running out",
+                     "of memory)"), n))
+  }
+  p
+}
+
+# multiprocess_*(parallel = TRUE) forks R processes, which Windows cannot.
+check_parallel <- function(parallel, os = .Platform$OS.type) {
+  check_flag(parallel, "parallel")
+  if (parallel && os == "windows") {
+    warning("`parallel = TRUE` is not supported on Windows; running the ",
+            "pathways one after another.", call. = FALSE)
+    return(FALSE)
+  }
+  parallel
 }
