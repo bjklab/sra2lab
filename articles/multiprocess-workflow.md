@@ -333,6 +333,64 @@ wrote match those of the single-pathway runs, apart from the order of a
 few rows. Download speed depends on your connection and on NCBI.
 `quiet = TRUE` hides the tools’ progress output.
 
+### Running the pathways in parallel
+
+By default, each run’s pathways go one after another. With
+`parallel = TRUE`, they all start as soon as the run is downloaded, each
+in its own R process, reading the same `working_data.fastq.gz`; the next
+run starts when all of them have finished. Here it is on one of the runs
+(SRR41520878, 378 MB), with all four pathways, in a fresh `data/`
+directory:
+
+``` r
+
+one_run <- to_process[to_process$run_accession == "SRR41520878", ]
+res <- multiprocess_runs(
+  one_run,
+  process_path = c("smash", "sylph", "funprofiler", "rgi"),
+  sylph_database = "../gtdb-r232-c200-dbv2.syl2db",
+  funprofiler_database = "../KOs_sketched_scaled_1000.sig.zip",
+  rgi_card_db = "../localDB",
+  threads = 6, parallel = TRUE, quiet = TRUE
+)
+#> [1/1] SRR41520878: downloading ...
+#> [1/1] SRR41520878 [smash]: sketching ...
+#> [1/1] SRR41520878 [sylph]: profiling ...
+#> [1/1] SRR41520878 [funprofiler]: profiling (k=11, scaled=1000) ...
+#> [1/1] SRR41520878 [rgi]: mapping reads to CARD (kma) ...
+#> [1/1] SRR41520878: wrote data/smash/SRR41520878_k31_scale1000_seed42_abund.sig, data/sylph/SRR41520878_profiling.tsv, data/funprofiler/SRR41520878_k11_scale1000_ko_profiles.csv, data/rgi/SRR41520878_kma.gene_mapping_data.txt
+#> Done: 1 sketched, 2 profiled, 1 mapped, 0 skipped, 0 failed.
+```
+
+Each progress message names its pathway, because the pathways’ messages
+arrive together. The outputs were the same as with `parallel = FALSE`,
+and the whole run took 586 seconds, against 697 seconds with the
+pathways one after another; both include roughly 5 minutes of
+downloading, which `parallel` does not change. The saving is larger when
+the tools take longer than the download, for example with several values
+of `funprofiler_k` or `rgi_aligner`.
+
+Some things to know before turning it on:
+
+- **Processors and memory.** The tools compete for the computer: each
+  still uses `threads` threads, and the memory needed is that of all of
+  them at once, including sylph’s database and RGI’s CARD index. Use a
+  smaller `threads` if the tools slow each other down, and
+  `parallel = FALSE` if memory is short.
+- **Console output.** The tools’ own output is mixed together, so use
+  `quiet = TRUE`.
+- **Failures and interrupts.** A pathway that fails, or whose process is
+  killed (for example, for running out of memory), is marked `"failed"`,
+  and the others carry on. An interrupt (Esc or Ctrl-C) stops every
+  pathway’s tools, keeps the outputs of pathways that had already
+  finished, and the same call later makes the rest.
+- **Windows.** R cannot fork processes on Windows, so there
+  `parallel = TRUE` gives a warning and runs the pathways one after
+  another.
+
+[`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
+takes `parallel` as well.
+
 ### The result table
 
 The result has one row per run and output file, so here 8 runs × 3

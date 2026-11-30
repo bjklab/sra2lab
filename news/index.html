@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,18 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.5" id="sra2lab-025">sra2lab 0.2.5<a class="anchor" aria-label="anchor" href="#sra2lab-025"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-2-5">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-5"></a></h3>
+<ul><li>
+<code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> gain <code>parallel = FALSE</code>. With <code>parallel = TRUE</code>, each sample’s pathways run at the same time, each in a forked R process (<code><a href="https://rdrr.io/r/parallel/mcparallel.html" class="external-link">parallel::mcparallel()</a></code>), on the same downloaded reads. The outputs are the same as with <code>parallel = FALSE</code>. A pathway that fails, or whose process is killed, is recorded as <code>"failed"</code> without stopping the others, and an interrupt stops every pathway’s tools, keeping the outputs of pathways that had already finished. On Windows, which cannot fork, <code>parallel = TRUE</code> gives a warning and runs the pathways one after another.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-2-5">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-5"></a></h3>
+<ul><li>The multiprocess vignette has a new section, “Running the pathways in parallel”, with a real <code>parallel = TRUE</code> run on SRR41520878.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.4" id="sra2lab-024">sra2lab 0.2.4<a class="anchor" aria-label="anchor" href="#sra2lab-024"></a></h2>
 <div class="section level3">

@@ -10,13 +10,13 @@ Source:
 [`DESCRIPTION`](https://github.com/bjklab/sra2lab/blob/main/DESCRIPTION)
 
 Kelly B (2026). *sra2lab: Conda Environments for SRA Download and
-Metagenomic Profiling*. R package version 0.2.4,
+Metagenomic Profiling*. R package version 0.2.5,
 <https://bjklab.github.io/sra2lab/>.
 
     @Manual{,
       title = {sra2lab: Conda Environments for SRA Download and Metagenomic Profiling},
       author = {Brendan J. Kelly},
       year = {2026},
-      note = {R package version 0.2.4},
+      note = {R package version 0.2.5},
       url = {https://bjklab.github.io/sra2lab/},
     }
