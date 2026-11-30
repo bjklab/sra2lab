@@ -331,7 +331,17 @@ three times. The results are the same either way: the files
 [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
 wrote match those of the single-pathway runs, apart from the order of a
 few rows. Download speed depends on your connection and on NCBI.
-`quiet = TRUE` hides the tools’ progress output.
+
+`quiet = TRUE` hides the tools’ own progress output, including
+`fasterq-dump`’s, which keeps the console readable on a long job. It
+also hides the first sign of a slow or failing download: a large run can
+show nothing after “downloading …” for many minutes. For a first run, or
+on an unreliable connection, leave `quiet` at its default (`FALSE`).
+Either way, a run that fails is reported straight away, with a line such
+as
+`[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
+the reason is kept in the result’s `message` column, and running the
+same call again retries only the failed runs.
 
 ### Running the pathways in parallel
 
@@ -453,11 +463,12 @@ table(res$process, res$status)
   for example, downloads each run once more only to make the sourmash
   sketches.
 
-- **Failures.** If a run fails to download, all its outputs are marked
-  `"failed"`. If one pathway fails, only that pathway’s outputs are
-  marked `"failed"`, with the reason in `message`, and the run’s other
-  pathways still go ahead. Either way the remaining runs carry on, and a
-  later call retries only the missing outputs.
+- **Failures.** Each failure is reported as it happens, with a `FAILED`
+  line giving the reason. If a run fails to download, all its outputs
+  are marked `"failed"`. If one pathway fails, only that pathway’s
+  outputs are marked `"failed"`, with the reason in `message`, and the
+  run’s other pathways still go ahead. Either way the remaining runs
+  carry on, and a later call retries only the missing outputs.
 
 - **Storage.** Only one run’s reads are on disk at a time, as
   `working_data.fastq.gz`, which is deleted at the end.

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -257,8 +257,17 @@ reads with <code>fasterq-dump</code>, sketches them with
 <p>These 8 runs (about 4.7 GB) took just under two hours, almost all of
 it downloading (with a second download job running at the same time);
 sylph itself takes well under a minute per run with the two-stage GTDB
-database. Download speed depends on your connection and on NCBI.
-<code>quiet = TRUE</code> hides the tools’ progress output.</p>
+database. Download speed depends on your connection and on NCBI.</p>
+<p><code>quiet = TRUE</code> hides the tools’ own progress output,
+including <code>fasterq-dump</code>’s, which keeps the console readable
+on a long job. It also hides the first sign of a slow or failing
+download: a large run can show nothing after “downloading …” for many
+minutes. For a first run, or on an unreliable connection, leave
+<code>quiet</code> at its default (<code>FALSE</code>). Either way, a
+run that fails is reported straight away, with a line such as
+<code>[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...</code>;
+the reason is kept in the result’s <code>message</code> column, and
+running the same call again retries only the failed runs.</p>
 <p>A few things make long jobs easier:</p>
 <ul>
 <li>

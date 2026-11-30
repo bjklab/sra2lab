@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -382,8 +382,17 @@ vignettes, the same runs took about 6 hours, because each was downloaded
 three times. The results are the same either way: the files
 <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> wrote match those of the single-pathway
 runs, apart from the order of a few rows. Download speed depends on your
-connection and on NCBI. <code>quiet = TRUE</code> hides the tools’
-progress output.</p>
+connection and on NCBI.</p>
+<p><code>quiet = TRUE</code> hides the tools’ own progress output,
+including <code>fasterq-dump</code>’s, which keeps the console readable
+on a long job. It also hides the first sign of a slow or failing
+download: a large run can show nothing after “downloading …” for many
+minutes. For a first run, or on an unreliable connection, leave
+<code>quiet</code> at its default (<code>FALSE</code>). Either way, a
+run that fails is reported straight away, with a line such as
+<code>[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...</code>;
+the reason is kept in the result’s <code>message</code> column, and
+running the same call again retries only the failed runs.</p>
 <div class="section level3">
 <h3 id="running-the-pathways-in-parallel">Running the pathways in parallel<a class="anchor" aria-label="anchor" href="#running-the-pathways-in-parallel"></a>
 </h3>
@@ -501,12 +510,13 @@ same call again here downloads nothing, and takes seconds:</p>
 for example, downloads each run once more only to make the sourmash
 sketches.</p>
 </li>
-<li><p><strong>Failures.</strong> If a run fails to download, all its
-outputs are marked <code>"failed"</code>. If one pathway fails, only
-that pathway’s outputs are marked <code>"failed"</code>, with the reason
-in <code>message</code>, and the run’s other pathways still go ahead.
-Either way the remaining runs carry on, and a later call retries only
-the missing outputs.</p></li>
+<li><p><strong>Failures.</strong> Each failure is reported as it
+happens, with a <code>FAILED</code> line giving the reason. If a run
+fails to download, all its outputs are marked <code>"failed"</code>. If
+one pathway fails, only that pathway’s outputs are marked
+<code>"failed"</code>, with the reason in <code>message</code>, and the
+run’s other pathways still go ahead. Either way the remaining runs carry
+on, and a later call retries only the missing outputs.</p></li>
 <li><p><strong>Storage.</strong> Only one run’s reads are on disk at a
 time, as <code>working_data.fastq.gz</code>, which is deleted at the
 end.</p></li>

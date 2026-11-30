@@ -15,7 +15,7 @@ counterpart of [smash_runs()]."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -152,7 +152,12 @@ are included in the failure message. The one-line progress messages from
 `sylph_runs()` itself are shown either way, and can be hidden with
 [suppressMessages()].</p>
 <p>A run that fails to download, sketch or profile is reported with a warning
-and recorded in the result; the remaining runs are still processed. Runs
+and recorded in the result; the remaining runs are still processed.
+Each failure is also reported straight away, with a
+`[3/120] SRR...: FAILED: &lt;reason&gt;` message, since R shows warnings only
+once the whole call has finished; the reason is kept in the result's
+`message` column.
+Runs
 whose profile already exists are skipped unless `overwrite = TRUE`, so an
 interrupted job can be restarted with the same call. Profiles left
 unfinished by an interrupted, killed or crashed R session are made again,

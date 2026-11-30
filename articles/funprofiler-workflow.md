@@ -214,6 +214,17 @@ res
 #> ...
 ```
 
+`quiet = TRUE` hides the tools’ own progress output, including
+`fasterq-dump`’s, which keeps the console readable on a long job. It
+also hides the first sign of a slow or failing download: a large run can
+show nothing after “downloading …” for many minutes. For a first run, or
+on an unreliable connection, leave `quiet` at its default (`FALSE`).
+Either way, a run that fails is reported straight away, with a line such
+as
+`[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
+the reason is kept in the result’s `message` column, and running the
+same call again retries only the failed runs.
+
 The settings:
 
 - **`k`** is the *protein* k-mer size: 7, 11 or 15 (DNA k-mer sizes 21,

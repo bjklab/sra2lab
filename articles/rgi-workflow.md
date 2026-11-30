@@ -292,8 +292,18 @@ res[, c("run_accession", "gene_mapping", "status", "message")]
 The result also records the options each output was made with
 (`aligner`, `include_wildcard` and `include_other_models`). These 8 runs
 (about 4.7 GB) took just under two hours, mostly downloading. Download
-speed depends on your connection and on NCBI. `quiet = TRUE` hides the
-tools’ progress output.
+speed depends on your connection and on NCBI.
+
+`quiet = TRUE` hides the tools’ own progress output, including
+`fasterq-dump`’s, which keeps the console readable on a long job. It
+also hides the first sign of a slow or failing download: a large run can
+show nothing after “downloading …” for many minutes. For a first run, or
+on an unreliable connection, leave `quiet` at its default (`FALSE`).
+Either way, a run that fails is reported straight away, with a line such
+as
+`[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
+the reason is kept in the result’s `message` column, and running the
+same call again retries only the failed runs.
 
 For each run, `rgi bwt` writes several files, named
 `<SRR>_<aligner>.<output>`:
