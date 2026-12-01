@@ -397,6 +397,47 @@ Some things to know before turning it on:
 - **Windows.** R cannot fork processes on Windows, so there
   `parallel = TRUE` gives a warning and runs the pathways one after
   another.
+- **IDEs: run from a terminal instead.** Some IDEs do not allow R to
+  fork. Positron refuses it, and RStudio advises against it. In
+  Positron, `parallel = TRUE` fails every sample with “Can’t fork the R
+  session in Positron” as its `message`, after downloading its reads.
+  With `parallel = TRUE`, put the call in a script and run it with
+  `Rscript` from a terminal, outside the IDE; in the IDE’s console, keep
+  `parallel = FALSE`.
+
+For example, save the call as `run_pathways.R`:
+
+``` r
+
+library(sra2lab)
+runs <- get_bioproject_runs("PRJNA1556220")
+res <- multiprocess_runs(
+  runs,
+  process_path = c("smash", "sylph", "funprofiler", "rgi"),
+  sylph_database = "../gtdb-r232-c200-dbv2.syl2db",
+  funprofiler_database = "../KOs_sketched_scaled_1000.sig.zip",
+  rgi_card_db = "../localDB",
+  threads = 6, parallel = TRUE, quiet = TRUE
+)
+saveRDS(res, "run_pathways_result.rds")
+```
+
+and run it from a terminal in the project’s folder:
+
+``` bash
+Rscript run_pathways.R
+```
+
+For a long job that should keep going after the terminal is closed, send
+the messages to a log file instead:
+
+``` bash
+nohup Rscript run_pathways.R > run_pathways.log 2>&1 &
+```
+
+The result is saved to `run_pathways_result.rds`, so you can read it
+back in the IDE with [`readRDS()`](https://rdrr.io/r/base/readRDS.html)
+and look at any failed outputs’ `message`.
 
 [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
 takes `parallel` as well.

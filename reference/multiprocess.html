@@ -257,7 +257,9 @@ pathway of `multiprocess_local()`.</p></dd>
 
 <dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
 <dd><p>If `TRUE`, run each sample's pathways at the same time
-(see Details). Defaults to `FALSE`, which runs them one after another.</p></dd>
+(see Details). Defaults to `FALSE`, which runs them one after another.
+Use `TRUE` from `Rscript` in a terminal, not from an IDE such as
+Positron or RStudio, where forking fails or is unreliable.</p></dd>
 
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
@@ -359,6 +361,15 @@ console output is interleaved, so `quiet = TRUE` makes the console easier
 to read. Forking is not available on Windows, where `parallel = TRUE`
 gives a warning and runs the pathways one after another. The outputs are
 the same either way.</p>
+<p>Some IDEs do not allow forking, or do not support it well. Positron
+refuses it ("Can't fork the R session in Positron"), and RStudio advises
+against it. In those, `parallel = TRUE` can fail every sample, each with
+that error as its `message`, after its reads have been downloaded. So
+with `parallel = TRUE`, run the call in a script from a terminal, outside
+the IDE, for example with `Rscript run_pathways.R` (or with
+`nohup Rscript run_pathways.R &gt; run_pathways.log 2&gt;&amp;1 &amp;` for a long job
+that should keep going after the terminal is closed). In an IDE's
+console, use `parallel = FALSE`.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
