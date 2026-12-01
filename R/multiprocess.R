@@ -71,6 +71,16 @@
 #' gives a warning and runs the pathways one after another. The outputs are
 #' the same either way.
 #'
+#' Some IDEs do not allow forking, or do not support it well. Positron
+#' refuses it ("Can't fork the R session in Positron"), and RStudio advises
+#' against it. In those, `parallel = TRUE` can fail every sample, each with
+#' that error as its `message`, after its reads have been downloaded. So
+#' with `parallel = TRUE`, run the call in a script from a terminal, outside
+#' the IDE, for example with `Rscript run_pathways.R` (or with
+#' `nohup Rscript run_pathways.R > run_pathways.log 2>&1 &` for a long job
+#' that should keep going after the terminal is closed). In an IDE's
+#' console, use `parallel = FALSE`.
+#'
 #' @param process_path The pathways to run: one or more of `"smash"`,
 #'   `"sylph"`, `"funprofiler"` and `"rgi"`. Defaults to `"smash"`, `"sylph"`
 #'   and `"funprofiler"`; add `"rgi"` to map reads to CARD as well.
@@ -94,6 +104,8 @@
 #'   `parallel = TRUE`, sylph and RGI together use up to twice as many).
 #' @param parallel If `TRUE`, run each sample's pathways at the same time
 #'   (see Details). Defaults to `FALSE`, which runs them one after another.
+#'   Use `TRUE` from `Rscript` in a terminal, not from an IDE such as
+#'   Positron or RStudio, where forking fails or is unreliable.
 #' @param quiet If `TRUE`, hide the tools' console output. Defaults to
 #'   `FALSE`.
 #' @param overwrite If `TRUE`, make outputs that already exist again. If

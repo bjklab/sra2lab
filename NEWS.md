@@ -14,6 +14,12 @@
 * The vignettes explain what `quiet = TRUE` hides, and suggest leaving
   `quiet` at its default (`FALSE`) for a first run or on an unreliable
   connection.
+* The documentation of `multiprocess_runs()` and `multiprocess_local()`
+  and the multiprocess vignette advise running `parallel = TRUE` with
+  `Rscript` from a terminal rather than from an IDE, because Positron does
+  not allow R to fork (every sample then fails with "Can't fork the R
+  session in Positron") and RStudio advises against forking. The vignette
+  shows an example script and how to run it.
 
 # sra2lab 0.2.5
 
