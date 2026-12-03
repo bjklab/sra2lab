@@ -55,16 +55,19 @@ smash_runs(
 
 - working_file:
 
-  Path of the temporary reads file.
+  Path of the temporary reads file. If it ends in \`.gz\` (the default),
+  the reads are compressed; otherwise (e.g. \`"working_data.fastq"\`),
+  they are written as plain FASTQ, which is faster but takes several
+  times the disk space.
 
 - threads:
 
-  Number of threads for \`fasterq-dump\`.
+  Number of threads for \`fasterq-dump\` and \`pigz\`.
 
 - quiet:
 
-  If \`TRUE\`, hide the console output of \`fasterq-dump\` and
-  \`sourmash\`. Defaults to \`FALSE\`.
+  If \`TRUE\`, hide the console output of \`prefetch\`, \`fasterq-dump\`
+  and \`sourmash\`. Defaults to \`FALSE\`.
 
 - overwrite:
 
@@ -91,12 +94,20 @@ A tibble with one row per run and combination of \`k\`, \`scaled\` and
 
 The runs are processed in order with \[purrr::pmap()\]. For each run:
 
-1.  The reads are downloaded with \`fasterq-dump –split-spot
-    –skip-technical –stdout\` (in \`sra_env\`) and compressed into a
-    single file, \`working_file\`. \`–split-spot\` writes both reads of
-    a paired-end spot to the same file; \`–skip-technical\` leaves out
-    technical reads such as barcodes. \`working_file\` is overwritten
-    for each run.
+1.  The run is downloaded with \`prefetch –max-size u\` (in \`sra_env\`)
+    into a folder next to \`working_file\` (\`working_data_sra\` for the
+    default \`working_file\`). Its reads are then extracted with
+    \`fasterq-dump –split-spot –skip-technical –stdout\` into a single
+    file, \`working_file\`. \`–split-spot\` writes both reads of a
+    paired-end spot to the same file; \`–skip-technical\` leaves out
+    technical reads such as barcodes. If \`working_file\` ends in
+    \`.gz\` (the default), the reads are compressed as they are
+    extracted, with \`pigz -1\` on \`threads\` threads, or with \`gzip
+    -1\` if pigz is not installed in \`sra_env\` (see
+    \[setup_conda_sra()\]); otherwise they are written as plain FASTQ.
+    The folder, which also holds \`fasterq-dump\`'s temporary files, is
+    deleted once the reads are extracted. \`working_file\` is
+    overwritten for each run.
 
 2.  \`working_file\` is sketched with \`sourmash sketch dna -p
     k=\<k\>,scaled=\<scaled\>,\<method\>,seed=\<seed\>\` (in
@@ -116,12 +127,26 @@ The runs are processed in order with \[purrr::pmap()\]. For each run:
 When all runs are done, \`working_file\` is deleted. It is also deleted
 if the function stops early, for example on an error or interrupt.
 
-\`fasterq-dump\` and \`sourmash\` print progress to the console as they
-run. With \`quiet = TRUE\` that output is hidden; if a step fails, its
-last lines are included in the failure message. The one-line progress
-messages from \`smash_runs()\` itself (e.g. \`\[3/120\] SRR...:
-downloading ...\`) are shown either way, and can be hidden with
-\[suppressMessages()\].
+While a run's reads are extracted, the disk holds the downloaded run,
+\`fasterq-dump\`'s temporary files (several times the size of the
+download) and \`working_file\`, so put \`working_file\` where there is
+room for all three; on WSL2, keep it in the Linux file system (e.g.
+under \`~\`) rather than on a Windows drive under \`/mnt/\`, which is
+much slower. A plain \`working_file\` (e.g. \`"working_data.fastq"\`)
+skips compression, which is faster but makes \`working_file\` several
+times larger.
+
+\`prefetch\`, \`fasterq-dump\` and \`sourmash\` print progress to the
+console as they run. With \`quiet = TRUE\` that output is hidden; if a
+step fails, its last lines are included in the failure message. The
+one-line progress messages from \`smash_runs()\` itself are shown either
+way, and can be hidden with \[suppressMessages()\]. They name each step,
+for example:
+
+
+    [3/120] SRR123456: downloading (prefetch) ...
+    [3/120] SRR123456: extracting and compressing reads (fasterq-dump) ...
+    [3/120] SRR123456: sketching ...
 
 A run that fails to download or sketch is reported with a warning and
 recorded in the result; the remaining runs are still processed. Each

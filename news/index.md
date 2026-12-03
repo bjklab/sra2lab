@@ -1,5 +1,39 @@
 # Changelog
 
+## sra2lab 0.3.0
+
+### Minor improvements
+
+- The `*_runs()` functions and
+  [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
+  now download each run in two steps, each with its own progress
+  message: `prefetch` downloads the run (“downloading (prefetch) …”),
+  and `fasterq-dump` then extracts its reads from the local copy
+  (“extracting and compressing reads (fasterq-dump) …”). Previously a
+  single “downloading …” covered both, so a long extraction looked like
+  a stalled download. `prefetch` is run with no size limit
+  (`--max-size u`). The downloaded run and `fasterq-dump`’s temporary
+  files are kept in a folder next to `working_file`
+  (e.g. `working_data_sra`), which is deleted once the reads are
+  extracted, rather than in the working directory.
+- The reads are now compressed with `pigz -1` on `threads` threads,
+  which is much faster than the single-threaded `gzip` used before; if
+  pigz is not installed in `sra_env`, `gzip -1` is used.
+  [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
+  now installs pigz; add it to an existing `sra_env` with
+  `conda install -n sra_env -c conda-forge pigz`.
+- A `working_file` that does not end in `.gz` (e.g.
+  `working_file = "working_data.fastq"`) now skips compression
+  altogether, which is faster still but takes several times the disk
+  space. The default is still `"working_data.fastq.gz"`.
+
+### Documentation
+
+- The `*_runs()` help pages, the vignettes and the README describe the
+  two download steps, the disk space they need, plain-FASTQ working
+  files, and keeping the analysis directory in the Linux file system on
+  WSL2.
+
 ## sra2lab 0.2.6
 
 ### Minor improvements

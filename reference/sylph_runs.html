@@ -15,7 +15,7 @@ counterpart of [smash_runs()]."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,17 +93,20 @@ accessions), such as the output of [get_bioproject_runs()].</p></dd>
 
 
 <dt id="arg-working-file">working_file<a class="anchor" aria-label="anchor" href="#arg-working-file"></a></dt>
-<dd><p>Path of the temporary reads file.</p></dd>
+<dd><p>Path of the temporary reads file. If it ends in `.gz`
+(the default), the reads are compressed; otherwise (e.g.
+`"working_data.fastq"`), they are written as plain FASTQ, which is
+faster but takes several times the disk space.</p></dd>
 
 
 <dt id="arg-threads">threads<a class="anchor" aria-label="anchor" href="#arg-threads"></a></dt>
-<dd><p>Number of threads for `fasterq-dump`, `sylph sketch` and
-`sylph profile`.</p></dd>
+<dd><p>Number of threads for `fasterq-dump`, `pigz`,
+`sylph sketch` and `sylph profile`.</p></dd>
 
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
-<dd><p>If `TRUE`, hide the console output of `fasterq-dump` and
-`sylph`. Defaults to `FALSE`.</p></dd>
+<dd><p>If `TRUE`, hide the console output of `prefetch`,
+`fasterq-dump` and `sylph`. Defaults to `FALSE`.</p></dd>
 
 
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
@@ -129,10 +132,11 @@ again. If `FALSE` (the default), skip them.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The runs are processed in order with [purrr::pmap()]. For each run:</p><ol><li><p>The reads are downloaded with
-    `fasterq-dump –split-spot –skip-technical –stdout` (in `sra_env`)
-    and compressed into a single file, `working_file`, as in
-    [smash_runs()]. `working_file` is overwritten for each run.</p></li>
+    <p>The runs are processed in order with [purrr::pmap()]. For each run:</p><ol><li><p>The run is downloaded with `prefetch` and its reads are
+    extracted with `fasterq-dump –split-spot –skip-technical –stdout`
+    (in `sra_env`) into a single file, `working_file`, compressed if it
+    ends in `.gz`, as in [smash_runs()]. `working_file` is overwritten for
+    each run.</p></li>
 <li><p>`working_file` is sketched with
     `sylph sketch -r &lt;working_file&gt; -S &lt;run_accession&gt;` (in `sylph_env`),
     giving a temporary `&lt;run_accession&gt;.sylsp` sample sketch.</p></li>
@@ -146,11 +150,14 @@ again. If `FALSE` (the default), skip them.</p></dd>
 the function stops early, for example on an error or interrupt.</p>
 <p>Both mates of a paired-end spot are written to the same file
 (`–split-spot`), and sylph sketches them as single-end reads.</p>
-<p>`fasterq-dump` and `sylph` print progress to the console as they run.
-With `quiet = TRUE` that output is hidden; if a step fails, its last lines
-are included in the failure message. The one-line progress messages from
-`sylph_runs()` itself are shown either way, and can be hidden with
-[suppressMessages()].</p>
+<p>See [smash_runs()] for the disk space the download needs, and for
+skipping compression with a plain `working_file` such as
+`"working_data.fastq"`.</p>
+<p>`prefetch`, `fasterq-dump` and `sylph` print progress to the console as
+they run. With `quiet = TRUE` that output is hidden; if a step fails, its
+last lines are included in the failure message. The one-line progress
+messages from `sylph_runs()` itself are shown either way, and can be
+hidden with [suppressMessages()].</p>
 <p>A run that fails to download, sketch or profile is reported with a warning
 and recorded in the result; the remaining runs are still processed.
 Each failure is also reported straight away, with a

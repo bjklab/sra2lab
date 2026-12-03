@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -287,8 +287,10 @@
 </h3>
 <ul>
 <li>
-<code><a href="reference/get_bioproject_runs.html">get_bioproject_runs()</a></code> queries NCBI with EDirect, and <code><a href="reference/smash_runs.html">smash_runs()</a></code>, <code><a href="reference/sylph_runs.html">sylph_runs()</a></code> and <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> download each run’s reads from the SRA with <code>fasterq-dump</code>, so all of them need internet access. The <code>*_local()</code> functions work offline. See <a href="#notes">Notes</a> for NCBI API keys.</li>
-<li>Only one run’s reads are stored at a time, as <code>working_data.fastq.gz</code> in the working directory, but there must be room for the largest run’s compressed reads plus the temporary files <code>fasterq-dump</code> writes there while it downloads (these can be larger than the reads themselves). The signatures and profiles that are kept are small.</li>
+<code><a href="reference/get_bioproject_runs.html">get_bioproject_runs()</a></code> queries NCBI with EDirect, and <code><a href="reference/smash_runs.html">smash_runs()</a></code>, <code><a href="reference/sylph_runs.html">sylph_runs()</a></code> and <code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> download each run from the SRA with <code>prefetch</code> and extract its reads with <code>fasterq-dump</code>, so all of them need internet access. The <code>*_local()</code> functions work offline. See <a href="#notes">Notes</a> for NCBI API keys.</li>
+<li>Only one run’s reads are stored at a time, as <code>working_data.fastq.gz</code> in the working directory, but while they are extracted there must be room for the largest run’s download, its reads, and the temporary files <code>fasterq-dump</code> writes (several times the size of the download), all in a <code>working_data_sra</code> folder next to it that is deleted afterwards. The signatures and profiles that are kept are small.</li>
+<li>
+<code>working_file = "working_data.fastq"</code> (no <code>.gz</code>) skips compressing the reads, which is faster if there is disk space for several times as much. With <code>.gz</code>, the reads are compressed with <code>pigz</code> on <code>threads</code> threads (or <code>gzip</code> if pigz isn’t in <code>sra_env</code>). On WSL2, work in the Linux file system (under <code>~</code>), not on a Windows drive under <code>/mnt/</code>, which is much slower.</li>
 <li>The <code>*_stream()</code> functions store no reads at all, but need a steady connection for as long as each run is processed; see <a href="#streaming-instead-of-downloading">Streaming instead of downloading</a>.</li>
 </ul>
 </div>
@@ -303,7 +305,7 @@
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bjklab.github.io/sra2lab/">sra2lab</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># SRA Toolkit (fasterq-dump) + EDirect (esearch, efetch), in sra_env</span></span>
+<span><span class="co"># SRA Toolkit (prefetch, fasterq-dump) + EDirect (esearch, efetch) + pigz, in sra_env</span></span>
 <span><span class="fu"><a href="reference/setup_conda.html">setup_conda_sra</a></span><span class="op">(</span>yes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># sourmash, in smash_env</span></span>
@@ -363,10 +365,12 @@
 <span><span class="va">to_sketch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">wgs</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/smash_runs.html">smash_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, k <span class="op">=</span> <span class="fl">31</span>, scaled <span class="op">=</span> <span class="fl">1000</span>, method <span class="op">=</span> <span class="st">"abund"</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: sketching ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig</span></span>
-<span><span class="co">#&gt; [2/2] SRR41944112: downloading ...</span></span>
+<span><span class="co">#&gt; [2/2] SRR41944112: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [2/2] SRR41944112: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [2/2] SRR41944112: sketching ...</span></span>
 <span><span class="co">#&gt; [2/2] SRR41944112: wrote data/smash/SRR41944112_k31_scale1000_seed42_abund.sig</span></span>
 <span><span class="co">#&gt; Done: 2 sketched, 0 skipped, 0 failed.</span></span>
@@ -377,7 +381,7 @@
 <span><span class="co">#&gt;   &lt;chr&gt;         &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;  &lt;chr&gt;                                                 &lt;chr&gt;    &lt;chr&gt;</span></span>
 <span><span class="co">#&gt; 1 SRR41944128      31   1000 abund  data/smash/SRR41944128_k31_scale1000_seed42_abund.sig sketched &lt;NA&gt;</span></span>
 <span><span class="co">#&gt; 2 SRR41944112      31   1000 abund  data/smash/SRR41944112_k31_scale1000_seed42_abund.sig sketched &lt;NA&gt;</span></span></code></pre></div>
-<p>For each run in turn, <code><a href="reference/smash_runs.html">smash_runs()</a></code> downloads the reads with <code>fasterq-dump --split-spot</code> (both mates of a pair in one file) into <code>working_data.fastq.gz</code>, sketches them with <code>sourmash sketch dna -p k=31,scaled=1000,abund,seed=42</code>, and writes <code>data/smash/&lt;SRR&gt;_k31_scale1000_seed42_abund.sig</code>, with the signature named after the run. The file name records the sketch parameters, so sketches of the same runs with other settings (e.g. <code>method = "noabund"</code>) can be kept alongside. Only one run’s reads are on disk at a time, and <code>working_data.fastq.gz</code> is deleted at the end. <code>fasterq-dump</code> also needs temporary space in the working directory while it downloads.</p>
+<p>For each run in turn, <code><a href="reference/smash_runs.html">smash_runs()</a></code> downloads the run with <code>prefetch</code>, extracts its reads with <code>fasterq-dump --split-spot</code> (both mates of a pair in one file) into <code>working_data.fastq.gz</code>, sketches them with <code>sourmash sketch dna -p k=31,scaled=1000,abund,seed=42</code>, and writes <code>data/smash/&lt;SRR&gt;_k31_scale1000_seed42_abund.sig</code>, with the signature named after the run. The file name records the sketch parameters, so sketches of the same runs with other settings (e.g. <code>method = "noabund"</code>) can be kept alongside. Only one run’s reads are on disk at a time, and <code>working_data.fastq.gz</code> is deleted at the end. The download and <code>fasterq-dump</code>’s temporary files also need space while the reads are extracted.</p>
 <p><code>k</code>, <code>scaled</code> and <code>method</code> each accept several values, and every combination gets its own signature file (and its own row in the result). For example,</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/smash_runs.html">smash_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">21</span>, <span class="fl">31</span><span class="op">)</span>, scaled <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">100</span><span class="op">)</span>,</span>
@@ -395,7 +399,7 @@
 <span><span class="co"># skipped because their signature already existed)</span></span>
 <span><span class="va">sketched</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">runs</span>, <span class="va">res</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">signature</span><span class="op">)</span>, <span class="op">]</span>, by <span class="op">=</span> <span class="st">"run_accession"</span><span class="op">)</span></span></code></pre></div>
 <p>To sketch the rest of the BioProject, run <code>smash_runs(wgs)</code>. Runs whose signature files already exist are skipped, so an interrupted job can be restarted with the same call (<code>overwrite = TRUE</code> sketches them again). Only finished files are skipped: an output left half-written by an interrupted, killed or crashed R session is made again (each function marks the outputs it is making with a hidden <code>.&lt;file&gt;.incomplete</code> file until they are written). A run that fails to download or sketch is reported with a warning, and the remaining runs still go ahead.</p>
-<p><code>fasterq-dump</code> and <code>sourmash</code> print a lot of progress output; <code>smash_runs(..., quiet = TRUE)</code> hides it (the default is <code>quiet = FALSE</code>). If a step fails, the end of its output is kept in the result’s <code>message</code> column.</p>
+<p><code>prefetch</code>, <code>fasterq-dump</code> and <code>sourmash</code> print a lot of progress output; <code>smash_runs(..., quiet = TRUE)</code> hides it (the default is <code>quiet = FALSE</code>). If a step fails, the end of its output is kept in the result’s <code>message</code> column.</p>
 </div>
 <div class="section level3">
 <h3 id="streaming-instead-of-downloading">Streaming instead of downloading<a class="anchor" aria-label="anchor" href="#streaming-instead-of-downloading"></a>
@@ -417,10 +421,12 @@
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prof</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sylph_runs.html">sylph_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, database <span class="op">=</span> <span class="st">"../gtdb-r232-c200-dbv2.syl2db"</span>,</span>
 <span>                   threads <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: profiling ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: wrote data/sylph/SRR41944128_profiling.tsv</span></span>
-<span><span class="co">#&gt; [2/2] SRR41944112: downloading ...</span></span>
+<span><span class="co">#&gt; [2/2] SRR41944112: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [2/2] SRR41944112: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [2/2] SRR41944112: profiling ...</span></span>
 <span><span class="co">#&gt; [2/2] SRR41944112: wrote data/sylph/SRR41944112_profiling.tsv</span></span>
 <span><span class="co">#&gt; Done: 2 profiled, 0 skipped, 0 failed.</span></span>
@@ -437,7 +443,8 @@
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ko</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/funprofiler_runs.html">funprofiler_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, database <span class="op">=</span> <span class="st">"../KOs_sketched_scaled_1000.sig.zip"</span>,</span>
 <span>                       k <span class="op">=</span> <span class="fl">11</span>, scaled <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: profiling (k=11, scaled=1000) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: wrote data/funprofiler/SRR41944128_k11_scale1000_ko_profiles.csv</span></span>
 <span><span class="co">#&gt; ...</span></span>
@@ -482,7 +489,8 @@
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># sourmash signatures and sylph profiles from one download per run</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: sketching ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: profiling ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig, data/sylph/SRR41944128_profiling.tsv</span></span>
@@ -517,7 +525,8 @@
 <span><span class="fu"><a href="reference/document_conda.html">document_conda_rgi</a></span><span class="op">(</span>write_yml <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># methods/rgi_env.yml</span></span>
 <span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/rgi_reads.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_sketch</span><span class="op">)</span>              <span class="co"># card_db = "../localDB"</span></span>
-<span><span class="co">#&gt; [1/2] SRR41944128: downloading ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: mapping reads to CARD (kma) ...</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt</span></span>
 <span><span class="co">#&gt; ...</span></span>

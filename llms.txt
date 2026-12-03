@@ -185,14 +185,22 @@ To use a database somewhere else, or a different one, pass its path as
   [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md)
   and
   [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
-  download each run’s reads from the SRA with `fasterq-dump`, so all of
-  them need internet access. The `*_local()` functions work offline. See
-  [Notes](#notes) for NCBI API keys.
+  download each run from the SRA with `prefetch` and extract its reads
+  with `fasterq-dump`, so all of them need internet access. The
+  `*_local()` functions work offline. See [Notes](#notes) for NCBI API
+  keys.
 - Only one run’s reads are stored at a time, as `working_data.fastq.gz`
-  in the working directory, but there must be room for the largest run’s
-  compressed reads plus the temporary files `fasterq-dump` writes there
-  while it downloads (these can be larger than the reads themselves).
-  The signatures and profiles that are kept are small.
+  in the working directory, but while they are extracted there must be
+  room for the largest run’s download, its reads, and the temporary
+  files `fasterq-dump` writes (several times the size of the download),
+  all in a `working_data_sra` folder next to it that is deleted
+  afterwards. The signatures and profiles that are kept are small.
+- `working_file = "working_data.fastq"` (no `.gz`) skips compressing the
+  reads, which is faster if there is disk space for several times as
+  much. With `.gz`, the reads are compressed with `pigz` on `threads`
+  threads (or `gzip` if pigz isn’t in `sra_env`). On WSL2, work in the
+  Linux file system (under `~`), not on a Windows drive under `/mnt/`,
+  which is much slower.
 - The `*_stream()` functions store no reads at all, but need a steady
   connection for as long as each run is processed; see [Streaming
   instead of downloading](#streaming-instead-of-downloading).
@@ -213,7 +221,7 @@ KO profiles to `data/funprofiler/`.
 
 library(sra2lab)
 
-# SRA Toolkit (fasterq-dump) + EDirect (esearch, efetch), in sra_env
+# SRA Toolkit (prefetch, fasterq-dump) + EDirect (esearch, efetch) + pigz, in sra_env
 setup_conda_sra(yes = TRUE)
 
 # sourmash, in smash_env
@@ -302,10 +310,12 @@ wgs <- wgs[order(wgs$size), ]
 to_sketch <- head(wgs, 2)
 
 res <- smash_runs(to_sketch, k = 31, scaled = 1000, method = "abund", seed = 42)
-#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
 #> [1/2] SRR41944128: sketching ...
 #> [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig
-#> [2/2] SRR41944112: downloading ...
+#> [2/2] SRR41944112: downloading (prefetch) ...
+#> [2/2] SRR41944112: extracting and compressing reads (fasterq-dump) ...
 #> [2/2] SRR41944112: sketching ...
 #> [2/2] SRR41944112: wrote data/smash/SRR41944112_k31_scale1000_seed42_abund.sig
 #> Done: 2 sketched, 0 skipped, 0 failed.
@@ -320,16 +330,17 @@ res
 
 For each run in turn,
 [`smash_runs()`](https://bjklab.github.io/sra2lab/reference/smash_runs.md)
-downloads the reads with `fasterq-dump --split-spot` (both mates of a
-pair in one file) into `working_data.fastq.gz`, sketches them with
+downloads the run with `prefetch`, extracts its reads with
+`fasterq-dump --split-spot` (both mates of a pair in one file) into
+`working_data.fastq.gz`, sketches them with
 `sourmash sketch dna -p k=31,scaled=1000,abund,seed=42`, and writes
 `data/smash/<SRR>_k31_scale1000_seed42_abund.sig`, with the signature
 named after the run. The file name records the sketch parameters, so
 sketches of the same runs with other settings
 (e.g. `method = "noabund"`) can be kept alongside. Only one run’s reads
 are on disk at a time, and `working_data.fastq.gz` is deleted at the
-end. `fasterq-dump` also needs temporary space in the working directory
-while it downloads.
+end. The download and `fasterq-dump`’s temporary files also need space
+while the reads are extracted.
 
 `k`, `scaled` and `method` each accept several values, and every
 combination gets its own signature file (and its own row in the result).
@@ -368,8 +379,8 @@ marks the outputs it is making with a hidden `.<file>.incomplete` file
 until they are written). A run that fails to download or sketch is
 reported with a warning, and the remaining runs still go ahead.
 
-`fasterq-dump` and `sourmash` print a lot of progress output;
-`smash_runs(..., quiet = TRUE)` hides it (the default is
+`prefetch`, `fasterq-dump` and `sourmash` print a lot of progress
+output; `smash_runs(..., quiet = TRUE)` hides it (the default is
 `quiet = FALSE`). If a step fails, the end of its output is kept in the
 result’s `message` column.
 
@@ -464,10 +475,12 @@ above the working directory.
 
 prof <- sylph_runs(to_sketch, database = "../gtdb-r232-c200-dbv2.syl2db",
                    threads = 6)
-#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
 #> [1/2] SRR41944128: profiling ...
 #> [1/2] SRR41944128: wrote data/sylph/SRR41944128_profiling.tsv
-#> [2/2] SRR41944112: downloading ...
+#> [2/2] SRR41944112: downloading (prefetch) ...
+#> [2/2] SRR41944112: extracting and compressing reads (fasterq-dump) ...
 #> [2/2] SRR41944112: profiling ...
 #> [2/2] SRR41944112: wrote data/sylph/SRR41944112_profiling.tsv
 #> Done: 2 profiled, 0 skipped, 0 failed.
@@ -503,7 +516,8 @@ looks for `../KOs_sketched_scaled_1000.sig.zip`.
 
 ko <- funprofiler_runs(to_sketch, database = "../KOs_sketched_scaled_1000.sig.zip",
                        k = 11, scaled = 1000)
-#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
 #> [1/2] SRR41944128: profiling (k=11, scaled=1000) ...
 #> [1/2] SRR41944128: wrote data/funprofiler/SRR41944128_k11_scale1000_ko_profiles.csv
 #> ...
@@ -598,7 +612,8 @@ found) only once:
 
 # sourmash signatures and sylph profiles from one download per run
 res <- multiprocess_runs(to_sketch, process_path = c("smash", "sylph"))
-#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
 #> [1/2] SRR41944128: sketching ...
 #> [1/2] SRR41944128: profiling ...
 #> [1/2] SRR41944128: wrote data/smash/SRR41944128_k31_scale1000_seed42_abund.sig, data/sylph/SRR41944128_profiling.tsv
@@ -670,7 +685,8 @@ setup_conda_rgi(yes = TRUE)             # once
 document_conda_rgi(write_yml = TRUE)    # methods/rgi_env.yml
 
 res <- rgi_runs(to_sketch)              # card_db = "../localDB"
-#> [1/2] SRR41944128: downloading ...
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
 #> [1/2] SRR41944128: mapping reads to CARD (kma) ...
 #> [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt
 #> ...

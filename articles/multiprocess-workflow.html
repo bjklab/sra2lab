@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,9 +127,9 @@ without any reference data.</strong>
 </li>
 <li>
 <strong>Internet access</strong> to NCBI, and enough disk space in
-the analysis directory for one run’s reads, the temporary files
-<code>fasterq-dump</code> writes while downloading, and the
-results.</li>
+the analysis directory for one run’s download, its reads, the temporary
+files <code>fasterq-dump</code> writes while extracting them (several
+times the download’s size), and the results.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -333,23 +333,25 @@ the databases:</p>
 <span>  rgi_card_db <span class="op">=</span> <span class="st">"../localDB"</span>,</span>
 <span>  threads <span class="op">=</span> <span class="fl">6</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/8] SRR41520897: downloading ...</span></span>
+<span><span class="co">#&gt; [1/8] SRR41520897: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: profiling ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: profiling (k=11, scaled=1000) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: mapping reads to CARD (kma) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: wrote data/sylph/SRR41520897_profiling.tsv, data/funprofiler/SRR41520897_k11_scale1000_ko_profiles.csv, data/rgi/SRR41520897_kma.gene_mapping_data.txt</span></span>
-<span><span class="co">#&gt; [2/8] SRR41520919: downloading ...</span></span>
+<span><span class="co">#&gt; [2/8] SRR41520919: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; ...</span></span>
 <span><span class="co">#&gt; [8/8] SRR41520884: wrote data/sylph/SRR41520884_profiling.tsv, data/funprofiler/SRR41520884_k11_scale1000_ko_profiles.csv, data/rgi/SRR41520884_kma.gene_mapping_data.txt</span></span>
 <span><span class="co">#&gt; Done: 16 profiled, 8 mapped, 0 skipped, 0 failed.</span></span></code></pre></div>
-<p>For each run, <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> downloads the reads
-with <code>fasterq-dump</code>, then profiles them with sylph, profiles
-their KOs with fmh-funprofiler, maps them to CARD with
-<code>rgi bwt</code>, and writes each tool’s results to its own
-directory under <code>data/</code>. In the progress messages, the first
-“profiling” line is sylph and the second, with <code>k</code> and
-<code>scaled</code>, is fmh-funprofiler; the “wrote” line lists each
-pathway’s main output:</p>
+<p>For each run, <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> downloads the run with
+<code>prefetch</code>, extracts its reads with
+<code>fasterq-dump</code>, then profiles them with sylph, profiles their
+KOs with fmh-funprofiler, maps them to CARD with <code>rgi bwt</code>,
+and writes each tool’s results to its own directory under
+<code>data/</code>. In the progress messages, the first “profiling” line
+is sylph and the second, with <code>k</code> and <code>scaled</code>, is
+fmh-funprofiler; the “wrote” line lists each pathway’s main output:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -386,8 +388,9 @@ connection and on NCBI.</p>
 <p><code>quiet = TRUE</code> hides the tools’ own progress output,
 including <code>fasterq-dump</code>’s, which keeps the console readable
 on a long job. It also hides the first sign of a slow or failing
-download: a large run can show nothing after “downloading …” for many
-minutes. For a first run, or on an unreliable connection, leave
+download: a large run can show nothing after “downloading (prefetch) …”
+or “extracting and compressing reads (fasterq-dump) …” for many minutes.
+For a first run, or on an unreliable connection, leave
 <code>quiet</code> at its default (<code>FALSE</code>). Either way, a
 run that fails is reported straight away, with a line such as
 <code>[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...</code>;
@@ -412,7 +415,8 @@ all four pathways, in a fresh <code>data/</code> directory:</p>
 <span>  rgi_card_db <span class="op">=</span> <span class="st">"../localDB"</span>,</span>
 <span>  threads <span class="op">=</span> <span class="fl">6</span>, parallel <span class="op">=</span> <span class="cn">TRUE</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/1] SRR41520878: downloading ...</span></span>
+<span><span class="co">#&gt; [1/1] SRR41520878: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/1] SRR41520878: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/1] SRR41520878 [smash]: sketching ...</span></span>
 <span><span class="co">#&gt; [1/1] SRR41520878 [sylph]: profiling ...</span></span>
 <span><span class="co">#&gt; [1/1] SRR41520878 [funprofiler]: profiling (k=11, scaled=1000) ...</span></span>
@@ -549,7 +553,11 @@ run’s other pathways still go ahead. Either way the remaining runs carry
 on, and a later call retries only the missing outputs.</p></li>
 <li><p><strong>Storage.</strong> Only one run’s reads are on disk at a
 time, as <code>working_data.fastq.gz</code>, which is deleted at the
-end.</p></li>
+end. Use <code>working_file = "working_data.fastq"</code> to skip
+compressing the reads, which is faster if there is disk space for
+several times as much. On WSL2, keep the analysis directory in the Linux
+file system (under <code>~</code>), not on a Windows drive under
+<code>/mnt/</code>, which is much slower.</p></li>
 </ul>
 <p><code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> does the same for paired-end reads
 already on disk, found by specimen ID; see

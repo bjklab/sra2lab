@@ -53,8 +53,9 @@ You need:
   vignette uses CARD 4.0.2. The loaded data and its indexes take about
   80 MB.
 - **Internet access** to NCBI and CARD, and enough disk space in the
-  analysis directory for one run’s reads, the temporary files
-  `fasterq-dump` writes while downloading, and RGI’s outputs (step 5).
+  analysis directory for one run’s download, its reads and the temporary
+  files `fasterq-dump` writes while extracting them, and RGI’s outputs
+  (step 5).
 
 ## 1. Set up an analysis directory
 
@@ -265,16 +266,19 @@ version of it) to
 
 [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
 takes the run table (it needs only the `run_accession` column) and, for
-each run, downloads the reads with `fasterq-dump`, maps them to CARD
-with `rgi bwt`, and writes RGI’s results to `data/rgi/`:
+each run, downloads the run with `prefetch`, extracts its reads with
+`fasterq-dump`, maps them to CARD with `rgi bwt`, and writes RGI’s
+results to `data/rgi/`:
 
 ``` r
 
 res <- rgi_runs(to_map, card_db = "../localDB", threads = 6, quiet = TRUE)
-#> [1/8] SRR41520897: downloading ...
+#> [1/8] SRR41520897: downloading (prefetch) ...
+#> [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...
 #> [1/8] SRR41520897: mapping reads to CARD (kma) ...
 #> [1/8] SRR41520897: wrote data/rgi/SRR41520897_kma.gene_mapping_data.txt
-#> [2/8] SRR41520919: downloading ...
+#> [2/8] SRR41520919: downloading (prefetch) ...
+#> [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...
 #> ...
 #> [8/8] SRR41520884: wrote data/rgi/SRR41520884_kma.gene_mapping_data.txt
 #> Done: 8 mapped, 0 skipped, 0 failed.
@@ -297,8 +301,9 @@ speed depends on your connection and on NCBI.
 `quiet = TRUE` hides the tools’ own progress output, including
 `fasterq-dump`’s, which keeps the console readable on a long job. It
 also hides the first sign of a slow or failing download: a large run can
-show nothing after “downloading …” for many minutes. For a first run, or
-on an unreliable connection, leave `quiet` at its default (`FALSE`).
+show nothing after “downloading (prefetch) …” or “extracting and
+compressing reads (fasterq-dump) …” for many minutes. For a first run,
+or on an unreliable connection, leave `quiet` at its default (`FALSE`).
 Either way, a run that fails is reported straight away, with a line such
 as
 `[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
@@ -347,7 +352,11 @@ As with the other `*_runs()` functions:
   warning and marked `"failed"` in the result, with the reason in
   `message`; the other runs still go ahead.
 - **Storage.** Only one run’s reads are on disk at a time, as
-  `working_data.fastq.gz`, which is deleted at the end.
+  `working_data.fastq.gz`, which is deleted at the end. Use
+  `working_file = "working_data.fastq"` to skip compressing the reads,
+  which is faster if there is disk space for several times as much. On
+  WSL2, keep the analysis directory in the Linux file system (under
+  `~`), not on a Windows drive under `/mnt/`, which is much slower.
 
 ## 6. Combine the results
 

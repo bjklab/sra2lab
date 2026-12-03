@@ -62,16 +62,19 @@ funprofiler_runs(
 
 - working_file:
 
-  Path of the temporary reads file.
+  Path of the temporary reads file. If it ends in \`.gz\` (the default),
+  the reads are compressed; otherwise (e.g. \`"working_data.fastq"\`),
+  they are written as plain FASTQ, which is faster but takes several
+  times the disk space.
 
 - threads:
 
-  Number of threads for \`fasterq-dump\`.
+  Number of threads for \`fasterq-dump\` and \`pigz\`.
 
 - quiet:
 
-  If \`TRUE\`, hide the console output of \`fasterq-dump\` and
-  \`funcprofiler\`. Defaults to \`FALSE\`.
+  If \`TRUE\`, hide the console output of \`prefetch\`, \`fasterq-dump\`
+  and \`funcprofiler\`. Defaults to \`FALSE\`.
 
 - overwrite:
 
@@ -99,10 +102,11 @@ failed, otherwise \`NA\`).
 
 The runs are processed in order with \[purrr::pmap()\]. For each run:
 
-1.  The reads are downloaded with \`fasterq-dump –split-spot
-    –skip-technical –stdout\` (in \`sra_env\`) and compressed into a
-    single file, \`working_file\`, as in \[smash_runs()\].
-    \`working_file\` is overwritten for each run.
+1.  The run is downloaded with \`prefetch\` and its reads are extracted
+    with \`fasterq-dump –split-spot –skip-technical –stdout\` (in
+    \`sra_env\`) into a single file, \`working_file\`, compressed if it
+    ends in \`.gz\`, as in \[smash_runs()\]. \`working_file\` is
+    overwritten for each run.
 
 2.  For each combination of \`k\` and \`scaled\`, \`working_file\` is
     profiled with \`funcprofiler \<working_file\> \<database\> \<k\>
@@ -138,11 +142,15 @@ and silently compare a smaller \`scaled\` at the database's value.
 Several values of \`k\` or \`scaled\` give one profile per combination;
 each combination is a separate \`funcprofiler\` run over the reads.
 
-\`fasterq-dump\` and \`funcprofiler\` print progress to the console as
-they run. With \`quiet = TRUE\` that output is hidden; if a step fails,
-its last lines are included in the failure message. The one-line
-progress messages from \`funprofiler_runs()\` itself are shown either
-way, and can be hidden with \[suppressMessages()\].
+See \[smash_runs()\] for the disk space the download needs, and for
+skipping compression with a plain \`working_file\` such as
+\`"working_data.fastq"\`.
+
+\`prefetch\`, \`fasterq-dump\` and \`funcprofiler\` print progress to
+the console as they run. With \`quiet = TRUE\` that output is hidden; if
+a step fails, its last lines are included in the failure message. The
+one-line progress messages from \`funprofiler_runs()\` itself are shown
+either way, and can be hidden with \[suppressMessages()\].
 
 A run that fails to download or profile is reported with a warning and
 recorded in the result; the remaining runs are still processed. Each

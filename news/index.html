@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,19 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.0" id="sra2lab-030">sra2lab 0.3.0<a class="anchor" aria-label="anchor" href="#sra2lab-030"></a></h2>
+<div class="section level3">
+<h3 id="minor-improvements-0-3-0">Minor improvements<a class="anchor" aria-label="anchor" href="#minor-improvements-0-3-0"></a></h3>
+<ul><li>The <code>*_runs()</code> functions and <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> now download each run in two steps, each with its own progress message: <code>prefetch</code> downloads the run (“downloading (prefetch) …”), and <code>fasterq-dump</code> then extracts its reads from the local copy (“extracting and compressing reads (fasterq-dump) …”). Previously a single “downloading …” covered both, so a long extraction looked like a stalled download. <code>prefetch</code> is run with no size limit (<code>--max-size u</code>). The downloaded run and <code>fasterq-dump</code>’s temporary files are kept in a folder next to <code>working_file</code> (e.g. <code>working_data_sra</code>), which is deleted once the reads are extracted, rather than in the working directory.</li>
+<li>The reads are now compressed with <code>pigz -1</code> on <code>threads</code> threads, which is much faster than the single-threaded <code>gzip</code> used before; if pigz is not installed in <code>sra_env</code>, <code>gzip -1</code> is used. <code><a href="../reference/setup_conda.html">setup_conda_sra()</a></code> now installs pigz; add it to an existing <code>sra_env</code> with <code>conda install -n sra_env -c conda-forge pigz</code>.</li>
+<li>A <code>working_file</code> that does not end in <code>.gz</code> (e.g. <code>working_file = "working_data.fastq"</code>) now skips compression altogether, which is faster still but takes several times the disk space. The default is still <code>"working_data.fastq.gz"</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-3-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-0"></a></h3>
+<ul><li>The <code>*_runs()</code> help pages, the vignettes and the README describe the two download steps, the disk space they need, plain-FASTQ working files, and keeping the analysis directory in the Linux file system on WSL2.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.6" id="sra2lab-026">sra2lab 0.2.6<a class="anchor" aria-label="anchor" href="#sra2lab-026"></a></h2>
 <div class="section level3">

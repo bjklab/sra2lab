@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,8 +102,9 @@ default; see <code><a href="../reference/conda_bin.html">?conda_bin</a></code> i
 protein k-mer sizes 7, 11 and 15 at scaled = 1000.</li>
 <li>
 <strong>Internet access</strong> to NCBI, and enough disk space in
-the analysis directory for one run’s reads plus the temporary files
-<code>fasterq-dump</code> writes while downloading.</li>
+the analysis directory for one run’s download, its reads, and the
+temporary files <code>fasterq-dump</code> writes while extracting them
+(several times the download’s size).</li>
 </ul>
 </div>
 <div class="section level2">
@@ -231,17 +232,20 @@ itself (or any filtered version of it) to
 </h2>
 <p><code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code> takes the run table (it needs only
 the <code>run_accession</code> column) and, for each run, downloads the
-reads with <code>fasterq-dump</code>, runs <code>funcprofiler</code> on
-them against the KO sketch, and writes
+run with <code>prefetch</code>, extracts its reads with
+<code>fasterq-dump</code>, runs <code>funcprofiler</code> on them
+against the KO sketch, and writes
 <code>data/funprofiler/&lt;SRR&gt;_k&lt;k&gt;_scale&lt;scaled&gt;_ko_profiles.csv</code>:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/funprofiler_runs.html">funprofiler_runs</a></span><span class="op">(</span><span class="va">to_profile</span>,</span>
 <span>                        database <span class="op">=</span> <span class="st">"../KOs_sketched_scaled_1000.sig.zip"</span>,</span>
 <span>                        k <span class="op">=</span> <span class="fl">11</span>, scaled <span class="op">=</span> <span class="fl">1000</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1/8] SRR41520897: downloading ...</span></span>
+<span><span class="co">#&gt; [1/8] SRR41520897: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: profiling (k=11, scaled=1000) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: wrote data/funprofiler/SRR41520897_k11_scale1000_ko_profiles.csv</span></span>
-<span><span class="co">#&gt; [2/8] SRR41520919: downloading ...</span></span>
+<span><span class="co">#&gt; [2/8] SRR41520919: downloading (prefetch) ...</span></span>
+<span><span class="co">#&gt; [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; ...</span></span>
 <span><span class="co">#&gt; [8/8] SRR41520884: wrote data/funprofiler/SRR41520884_k11_scale1000_ko_profiles.csv</span></span>
 <span><span class="co">#&gt; Done: 8 profiled, 0 skipped, 0 failed.</span></span>
@@ -256,8 +260,9 @@ them against the KO sketch, and writes
 <p><code>quiet = TRUE</code> hides the tools’ own progress output,
 including <code>fasterq-dump</code>’s, which keeps the console readable
 on a long job. It also hides the first sign of a slow or failing
-download: a large run can show nothing after “downloading …” for many
-minutes. For a first run, or on an unreliable connection, leave
+download: a large run can show nothing after “downloading (prefetch) …”
+or “extracting and compressing reads (fasterq-dump) …” for many minutes.
+For a first run, or on an unreliable connection, leave
 <code>quiet</code> at its default (<code>FALSE</code>). Either way, a
 run that fails is reported straight away, with a line such as
 <code>[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...</code>;

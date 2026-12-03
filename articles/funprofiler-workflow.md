@@ -38,8 +38,9 @@ You need:
   `KOs_sketched_scaled_1000.sig.zip` (about 100 MB), which has protein
   k-mer sizes 7, 11 and 15 at scaled = 1000.
 - **Internet access** to NCBI, and enough disk space in the analysis
-  directory for one run’s reads plus the temporary files `fasterq-dump`
-  writes while downloading.
+  directory for one run’s download, its reads, and the temporary files
+  `fasterq-dump` writes while extracting them (several times the
+  download’s size).
 
 ## 1. Set up an analysis directory
 
@@ -188,19 +189,21 @@ filtered version of it) to
 
 [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
 takes the run table (it needs only the `run_accession` column) and, for
-each run, downloads the reads with `fasterq-dump`, runs `funcprofiler`
-on them against the KO sketch, and writes
-`data/funprofiler/<SRR>_k<k>_scale<scaled>_ko_profiles.csv`:
+each run, downloads the run with `prefetch`, extracts its reads with
+`fasterq-dump`, runs `funcprofiler` on them against the KO sketch, and
+writes `data/funprofiler/<SRR>_k<k>_scale<scaled>_ko_profiles.csv`:
 
 ``` r
 
 res <- funprofiler_runs(to_profile,
                         database = "../KOs_sketched_scaled_1000.sig.zip",
                         k = 11, scaled = 1000, quiet = TRUE)
-#> [1/8] SRR41520897: downloading ...
+#> [1/8] SRR41520897: downloading (prefetch) ...
+#> [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...
 #> [1/8] SRR41520897: profiling (k=11, scaled=1000) ...
 #> [1/8] SRR41520897: wrote data/funprofiler/SRR41520897_k11_scale1000_ko_profiles.csv
-#> [2/8] SRR41520919: downloading ...
+#> [2/8] SRR41520919: downloading (prefetch) ...
+#> [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...
 #> ...
 #> [8/8] SRR41520884: wrote data/funprofiler/SRR41520884_k11_scale1000_ko_profiles.csv
 #> Done: 8 profiled, 0 skipped, 0 failed.
@@ -217,8 +220,9 @@ res
 `quiet = TRUE` hides the tools’ own progress output, including
 `fasterq-dump`’s, which keeps the console readable on a long job. It
 also hides the first sign of a slow or failing download: a large run can
-show nothing after “downloading …” for many minutes. For a first run, or
-on an unreliable connection, leave `quiet` at its default (`FALSE`).
+show nothing after “downloading (prefetch) …” or “extracting and
+compressing reads (fasterq-dump) …” for many minutes. For a first run,
+or on an unreliable connection, leave `quiet` at its default (`FALSE`).
 Either way, a run that fails is reported straight away, with a line such
 as
 `[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;

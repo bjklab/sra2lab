@@ -33,8 +33,9 @@ You need:
   vignette uses the GTDB r232 two-stage database,
   `gtdb-r232-c200-dbv2.syl2db` (about 20 GB).
 - **Internet access** to NCBI, and enough disk space in the analysis
-  directory for one run’s reads plus the temporary files `fasterq-dump`
-  writes while downloading.
+  directory for one run’s download, its reads, and the temporary files
+  `fasterq-dump` writes while extracting them (several times the
+  download’s size).
 
 ## 1. Set up an analysis directory
 
@@ -186,19 +187,22 @@ filtered version of it) to
 
 [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md)
 takes the run table (it needs only the `run_accession` column) and, for
-each run, downloads the reads with `fasterq-dump`, sketches them with
-`sylph sketch`, profiles the sketch against the database with
-`sylph profile`, and writes `data/sylph/<SRR>_profiling.tsv`:
+each run, downloads the run with `prefetch`, extracts its reads with
+`fasterq-dump`, sketches them with `sylph sketch`, profiles the sketch
+against the database with `sylph profile`, and writes
+`data/sylph/<SRR>_profiling.tsv`:
 
 ``` r
 
 res <- sylph_runs(to_profile,
                   database = "../gtdb-r232-c200-dbv2.syl2db",
                   threads = 6, quiet = TRUE)
-#> [1/8] SRR41520897: downloading ...
+#> [1/8] SRR41520897: downloading (prefetch) ...
+#> [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...
 #> [1/8] SRR41520897: profiling ...
 #> [1/8] SRR41520897: wrote data/sylph/SRR41520897_profiling.tsv
-#> [2/8] SRR41520919: downloading ...
+#> [2/8] SRR41520919: downloading (prefetch) ...
+#> [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...
 #> ...
 #> [8/8] SRR41520884: wrote data/sylph/SRR41520884_profiling.tsv
 #> Done: 8 profiled, 0 skipped, 0 failed.
@@ -221,8 +225,9 @@ database. Download speed depends on your connection and on NCBI.
 `quiet = TRUE` hides the tools’ own progress output, including
 `fasterq-dump`’s, which keeps the console readable on a long job. It
 also hides the first sign of a slow or failing download: a large run can
-show nothing after “downloading …” for many minutes. For a first run, or
-on an unreliable connection, leave `quiet` at its default (`FALSE`).
+show nothing after “downloading (prefetch) …” or “extracting and
+compressing reads (fasterq-dump) …” for many minutes. For a first run,
+or on an unreliable connection, leave `quiet` at its default (`FALSE`).
 Either way, a run that fails is reported straight away, with a line such
 as
 `[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
@@ -238,7 +243,11 @@ A few things make long jobs easier:
   a warning and marked `"failed"` in the result, with the reason in
   `message`; the other runs still go ahead.
 - **Storage.** Only one run’s reads are on disk at a time, as
-  `working_data.fastq.gz`, which is deleted at the end.
+  `working_data.fastq.gz`, which is deleted at the end. Use
+  `working_file = "working_data.fastq"` to skip compressing the reads,
+  which is faster if there is disk space for several times as much. On
+  WSL2, keep the analysis directory in the Linux file system (under
+  `~`), not on a Windows drive under `/mnt/`, which is much slower.
 
 ## 5. Combine the profiles
 
