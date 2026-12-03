@@ -70,3 +70,4 @@ articles:
       - funprofiler-workflow
       - rgi-workflow
       - multiprocess-workflow
+      - parallel-local

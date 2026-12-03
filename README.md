@@ -46,6 +46,14 @@ vignette("rgi-workflow", package = "sra2lab")          # antibiotic resistance g
 vignette("multiprocess-workflow", package = "sra2lab") # all three in one pass
 ```
 
+A shorter vignette shows how to process local reads several specimens at a
+time, by running the `*_local()` functions on groups of specimens in
+parallel R sessions with furrr:
+
+```r
+vignette("parallel-local", package = "sra2lab")
+```
+
 They are built only if you install with `build_vignettes = TRUE`.
 
 ## Requirements
