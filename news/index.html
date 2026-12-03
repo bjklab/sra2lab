@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@
     <li><a class="dropdown-item" href="../articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
     <li><a class="dropdown-item" href="../articles/rgi-workflow.html">Finding antibiotic resistance genes in an SRA BioProject with RGI</a></li>
     <li><a class="dropdown-item" href="../articles/multiprocess-workflow.html">Taxonomic, functional and resistance gene profiling in one pass with multiprocess_runs()</a></li>
+    <li><a class="dropdown-item" href="../articles/parallel-local.html">Processing local reads in parallel</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -40,6 +41,13 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="sra2lab-031">sra2lab 0.3.1<a class="anchor" aria-label="anchor" href="#sra2lab-031"></a></h2>
+<div class="section level3">
+<h3 id="documentation-0-3-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-1"></a></h3>
+<ul><li>New vignette, “Processing local reads in parallel” (<code><a href="../articles/parallel-local.html">vignette("parallel-local")</a></code>): how to speed up the <code>*_local()</code> functions by splitting the specimens into groups and running each group in its own R session with <code>furrr::future_map()</code>, with what each function needs (its own <code>working_file</code> for <code><a href="../reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>, and shared-out <code>threads</code> and enough memory for <code><a href="../reference/local_reads.html">sylph_local()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>). The package’s functions are unchanged.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="sra2lab-030">sra2lab 0.3.0<a class="anchor" aria-label="anchor" href="#sra2lab-030"></a></h2>
 <div class="section level3">

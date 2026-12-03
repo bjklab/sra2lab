@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,6 +40,7 @@
     <li><a class="dropdown-item" href="articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
     <li><a class="dropdown-item" href="articles/rgi-workflow.html">Finding antibiotic resistance genes in an SRA BioProject with RGI</a></li>
     <li><a class="dropdown-item" href="articles/multiprocess-workflow.html">Taxonomic, functional and resistance gene profiling in one pass with multiprocess_runs()</a></li>
+    <li><a class="dropdown-item" href="articles/parallel-local.html">Processing local reads in parallel</a></li>
   </ul>
 </li>
       </ul>
@@ -123,6 +124,9 @@
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"funprofiler-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>  <span class="co"># functional profiling</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"rgi-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span>          <span class="co"># antibiotic resistance genes</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"multiprocess-workflow"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span> <span class="co"># all three in one pass</span></span></code></pre></div>
+<p>A shorter vignette shows how to process local reads several specimens at a time, by running the <code>*_local()</code> functions on groups of specimens in parallel R sessions with furrr:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"parallel-local"</span>, package <span class="op">=</span> <span class="st">"sra2lab"</span><span class="op">)</span></span></code></pre></div>
 <p>They are built only if you install with <code>build_vignettes = TRUE</code>.</p>
 </div>
 </div>
@@ -134,7 +138,7 @@
 <h3 id="conda-all-functions">conda (all functions)<a class="anchor" aria-label="anchor" href="#conda-all-functions"></a>
 </h3>
 <p>Every function needs <a href="https://docs.conda.io/" class="external-link">conda</a>, for example <a href="https://docs.anaconda.com/miniconda/" class="external-link">Miniconda</a>. By default the package uses <code>~/miniconda3/bin/conda</code>; if conda is installed elsewhere, point the package at it:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>sra2lab.conda <span class="op">=</span> <span class="st">"/path/to/conda"</span><span class="op">)</span></span></code></pre></div>
 <p>If conda can’t be found (via this option, <code>~/miniconda3/bin/conda</code>, the <code>CONDA_EXE</code> environment variable or the <code>PATH</code>), the functions stop with an error saying so. <code><a href="reference/conda_bin.html">conda_bin()</a></code> shows which conda will be used.</p>
 </div>
@@ -302,7 +306,7 @@
 <div class="section level3">
 <h3 id="id_1-set-up-the-conda-environments">1. Set up the conda environments<a class="anchor" aria-label="anchor" href="#id_1-set-up-the-conda-environments"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bjklab.github.io/sra2lab/">sra2lab</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># SRA Toolkit (prefetch, fasterq-dump) + EDirect (esearch, efetch) + pigz, in sra_env</span></span>
@@ -321,7 +325,7 @@
 <div class="section level3">
 <h3 id="id_2-document-the-environments">2. Document the environments<a class="anchor" aria-label="anchor" href="#id_2-document-the-environments"></a>
 </h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># print each environment's specification and save it for your methods:</span></span>
 <span><span class="co"># writes methods/sra_env.yml, methods/smash_env.yml, methods/sylph_env.yml</span></span>
 <span><span class="co"># and methods/funprofiler_env.yml</span></span>
@@ -340,7 +344,7 @@
 <div class="section level3">
 <h3 id="id_3-get-the-run-metadata-for-a-bioproject">3. Get the run metadata for a BioProject<a class="anchor" aria-label="anchor" href="#id_3-get-the-run-metadata-for-a-bioproject"></a>
 </h3>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">runs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/get_bioproject_runs.html">get_bioproject_runs</a></span><span class="op">(</span><span class="st">"PRJNA1566796"</span><span class="op">)</span></span>
 <span><span class="va">runs</span></span>
 <span><span class="co">#&gt; # A tibble: 53 × 32</span></span>
@@ -358,7 +362,7 @@
 <div class="section level3">
 <h3 id="id_4-sketch-the-runs-with-sourmash">4. Sketch the runs with sourmash<a class="anchor" aria-label="anchor" href="#id_4-sketch-the-runs-with-sourmash"></a>
 </h3>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># pick the runs to sketch, e.g. shotgun metagenomes, smallest first</span></span>
 <span><span class="va">wgs</span> <span class="op">&lt;-</span> <span class="va">runs</span><span class="op">[</span><span class="va">runs</span><span class="op">$</span><span class="va">library_strategy</span> <span class="op">==</span> <span class="st">"WGS"</span>, <span class="op">]</span></span>
 <span><span class="va">wgs</span> <span class="op">&lt;-</span> <span class="va">wgs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">wgs</span><span class="op">$</span><span class="va">size</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -383,7 +387,7 @@
 <span><span class="co">#&gt; 2 SRR41944112      31   1000 abund  data/smash/SRR41944112_k31_scale1000_seed42_abund.sig sketched &lt;NA&gt;</span></span></code></pre></div>
 <p>For each run in turn, <code><a href="reference/smash_runs.html">smash_runs()</a></code> downloads the run with <code>prefetch</code>, extracts its reads with <code>fasterq-dump --split-spot</code> (both mates of a pair in one file) into <code>working_data.fastq.gz</code>, sketches them with <code>sourmash sketch dna -p k=31,scaled=1000,abund,seed=42</code>, and writes <code>data/smash/&lt;SRR&gt;_k31_scale1000_seed42_abund.sig</code>, with the signature named after the run. The file name records the sketch parameters, so sketches of the same runs with other settings (e.g. <code>method = "noabund"</code>) can be kept alongside. Only one run’s reads are on disk at a time, and <code>working_data.fastq.gz</code> is deleted at the end. The download and <code>fasterq-dump</code>’s temporary files also need space while the reads are extracted.</p>
 <p><code>k</code>, <code>scaled</code> and <code>method</code> each accept several values, and every combination gets its own signature file (and its own row in the result). For example,</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/smash_runs.html">smash_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">21</span>, <span class="fl">31</span><span class="op">)</span>, scaled <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1000</span>, <span class="fl">100</span><span class="op">)</span>,</span>
 <span>           method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"abund"</span>, <span class="st">"noabund"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>writes 2 × 2 × 2 = 8 files per run, from <code>&lt;SRR&gt;_k21_scale1000_seed42_abund.sig</code> to <code>&lt;SRR&gt;_k31_scale100_seed42_noabund.sig</code>. The reads are still downloaded and sketched once per run, and the sketches are then split into their files. <code>seed</code> takes a single value.</p>
@@ -391,7 +395,7 @@
 <div class="section level3">
 <h3 id="id_5-check-the-results">5. Check the results<a class="anchor" aria-label="anchor" href="#id_5-check-the-results"></a>
 </h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># any runs that failed, and why</span></span>
 <span><span class="va">res</span><span class="op">[</span><span class="va">res</span><span class="op">$</span><span class="va">status</span> <span class="op">==</span> <span class="st">"failed"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"run_accession"</span>, <span class="st">"message"</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
@@ -405,7 +409,7 @@
 <h3 id="streaming-instead-of-downloading">Streaming instead of downloading<a class="anchor" aria-label="anchor" href="#streaming-instead-of-downloading"></a>
 </h3>
 <p>Each <code>*_runs()</code> function that downloads reads has a <code>*_stream()</code> twin that never saves them: <code><a href="reference/smash_stream.html">smash_stream()</a></code>, <code><a href="reference/sylph_stream.html">sylph_stream()</a></code>, <code><a href="reference/funprofiler_stream.html">funprofiler_stream()</a></code> and <code><a href="reference/rgi_stream.html">rgi_stream()</a></code> stream each run from the SRA with <code>fastq-dump -Z --split-spot --skip-technical</code> straight into the tool. They take the same arguments as their <code>*_runs()</code> twins (apart from <code>working_file</code>), write the same output files, and skip each other’s outputs. <code><a href="reference/smash_stream.html">smash_stream()</a></code> pipes the reads into <code>sourmash sketch dna</code>; the others pass them to the tool through a named pipe (FIFO), which it reads as if it were a reads file.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/smash_stream.html">smash_stream</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>run_accession <span class="op">=</span> <span class="st">"SRR41520878"</span><span class="op">)</span>,</span>
 <span>                    k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">21</span>, <span class="fl">31</span><span class="op">)</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/1] SRR41520878: streaming and sketching ...</span></span>
@@ -418,7 +422,7 @@
 <h3 id="id_6-profile-the-runs-with-sylph">6. Profile the runs with sylph<a class="anchor" aria-label="anchor" href="#id_6-profile-the-runs-with-sylph"></a>
 </h3>
 <p><code><a href="reference/sylph_runs.html">sylph_runs()</a></code> works the same way as <code><a href="reference/smash_runs.html">smash_runs()</a></code>, but profiles each run against a sylph database, such as one of the <a href="https://sylph-docs.github.io/pre%E2%80%90built-databases/" class="external-link">pre-built databases</a> (see <a href="#reference-databases-sylph-and-funprofiler">Reference databases</a>). By default it looks for <code>../gtdb-r232-c200-dbv2.syl2db</code>, one directory above the working directory.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prof</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sylph_runs.html">sylph_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, database <span class="op">=</span> <span class="st">"../gtdb-r232-c200-dbv2.syl2db"</span>,</span>
 <span>                   threads <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
@@ -440,7 +444,7 @@
 <h3 id="id_7-profile-kegg-orthologs-with-fmh-funprofiler">7. Profile KEGG Orthologs with fmh-funprofiler<a class="anchor" aria-label="anchor" href="#id_7-profile-kegg-orthologs-with-fmh-funprofiler"></a>
 </h3>
 <p><code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code> works the same way again, but gives each run a functional profile: the KEGG Orthology groups (KOs) found in its reads, with their relative abundances. It needs a KO reference sketch, such as <code>KOs_sketched_scaled_1000.sig.zip</code> from <a href="https://zenodo.org/records/10045253" class="external-link">Zenodo</a> (see <a href="#reference-databases-sylph-and-funprofiler">Reference databases</a>); by default it looks for <code>../KOs_sketched_scaled_1000.sig.zip</code>.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ko</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/funprofiler_runs.html">funprofiler_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, database <span class="op">=</span> <span class="st">"../KOs_sketched_scaled_1000.sig.zip"</span>,</span>
 <span>                       k <span class="op">=</span> <span class="fl">11</span>, scaled <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
@@ -462,7 +466,7 @@
 <h2 id="local-reads">Local reads<a class="anchor" aria-label="anchor" href="#local-reads"></a>
 </h2>
 <p><code><a href="reference/local_reads.html">smash_local()</a></code>, <code><a href="reference/local_reads.html">sylph_local()</a></code> and <code><a href="reference/local_reads.html">funprofiler_local()</a></code> work like their <code>*_runs()</code> counterparts, but on paired-end reads already on disk. They take a table with a <code>specimen_id</code> column and the directory holding the FASTQ files, find each specimen’s R1 and R2 files, and write the same outputs with the specimen ID in place of the SRR ID:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">specimens</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>specimen_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S-240926-01587"</span>, <span class="st">"S-240926-01588"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># data/smash/S-240926-01587_k31_scale1000_seed42_abund.sig, ...</span></span>
@@ -486,7 +490,7 @@
 <h2 id="several-pathways-at-once">Several pathways at once<a class="anchor" aria-label="anchor" href="#several-pathways-at-once"></a>
 </h2>
 <p><code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run any combination of the sourmash, sylph, funprofiler and RGI pathways on each sample, so each SRA run is downloaded (or each local read pair found) only once:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># sourmash signatures and sylph profiles from one download per run</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>
@@ -512,15 +516,15 @@
 </h2>
 <p><code><a href="reference/rgi_reads.html">rgi_runs()</a></code> and <code><a href="reference/rgi_reads.html">rgi_local()</a></code> find antibiotic resistance genes in reads by mapping them to the <a href="https://card.mcmaster.ca/" class="external-link">Comprehensive Antibiotic Resistance Database (CARD)</a> with <a href="https://github.com/arpcard/rgi" class="external-link">RGI</a>’s read-mapping command, <code>rgi bwt</code>.</p>
 <p>First set up the environment and load CARD’s data. RGI looks for its data in a <code>localDB</code> directory, so load it once, in the directory above your analysis directories (next to the sylph and KO databases):</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="bu">cd</span> ..                                  <span class="co"># the directory above the analysis</span></span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="fu">wget</span> https://card.mcmaster.ca/latest/data</span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="fu">tar</span> <span class="at">-xvf</span> data ./card.json</span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi card_annotation <span class="at">-i</span> card.json</span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi load <span class="at">-i</span> card.json <span class="at">--local</span> <span class="dt">\</span></span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>  <span class="at">--card_annotation</span> card_database_v4.0.2.fasta <span class="dt">\</span></span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>  <span class="at">--card_annotation_all_models</span> card_database_v4.0.2_all.fasta</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="bu">cd</span> ..                                  <span class="co"># the directory above the analysis</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">wget</span> https://card.mcmaster.ca/latest/data</span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="fu">tar</span> <span class="at">-xvf</span> data ./card.json</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi card_annotation <span class="at">-i</span> card.json</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi load <span class="at">-i</span> card.json <span class="at">--local</span> <span class="dt">\</span></span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>  <span class="at">--card_annotation</span> card_database_v4.0.2.fasta <span class="dt">\</span></span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a>  <span class="at">--card_annotation_all_models</span> card_database_v4.0.2_all.fasta</span></code></pre></div>
 <p>(<code>rgi card_annotation</code> names its files after the CARD version, here 4.0.2.) Then, from the analysis directory:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/setup_conda.html">setup_conda_rgi</a></span><span class="op">(</span>yes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>             <span class="co"># once</span></span>
 <span><span class="fu"><a href="reference/document_conda.html">document_conda_rgi</a></span><span class="op">(</span>write_yml <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>    <span class="co"># methods/rgi_env.yml</span></span>
 <span></span>

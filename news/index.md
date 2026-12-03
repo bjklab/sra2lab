@@ -1,5 +1,24 @@
 # Changelog
 
+## sra2lab 0.3.1
+
+### Documentation
+
+- New vignette, “Processing local reads in parallel”
+  ([`vignette("parallel-local")`](https://bjklab.github.io/sra2lab/articles/parallel-local.md)):
+  how to speed up the `*_local()` functions by splitting the specimens
+  into groups and running each group in its own R session with
+  `furrr::future_map()`, with what each function needs (its own
+  `working_file` for
+  [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
+  and
+  [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md),
+  and shared-out `threads` and enough memory for
+  [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
+  and
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)).
+  The package’s functions are unchanged.
+
 ## sra2lab 0.3.0
 
 ### Minor improvements

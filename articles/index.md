@@ -10,3 +10,5 @@
   RGI](https://bjklab.github.io/sra2lab/articles/rgi-workflow.md):
 - [Taxonomic, functional and resistance gene profiling in one pass with
   multiprocess_runs()](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.md):
+- [Processing local reads in
+  parallel](https://bjklab.github.io/sra2lab/articles/parallel-local.md):
