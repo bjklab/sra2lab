@@ -16,6 +16,8 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
       }
+      prefetched <- mock_prefetch_call(args)
+      if (!is.null(prefetched)) return(prefetched)
       calls$args[[length(calls$args) + 1]] <- args
       calls$stdout[[length(calls$stdout) + 1]] <- c(stdout, stderr)
       # a tool's console output, which quiet = TRUE sends to a log file
@@ -34,9 +36,9 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
       }
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
-        run <- args[n - 2]
+        run <- basename(args[n - 3])
         if (run %in% fail_download) return(1L)
-        writeLines(strrep(paste0("@", run, "\nACGT\n+\nIIII\n"), 10), args[n - 1])
+        writeLines(strrep(paste0("@", run, "\nACGT\n+\nIIII\n"), 10), args[n - 2])
         return(0L)
       }
       if ("python" %in% args) {
@@ -102,7 +104,9 @@ test_that("smash_runs() downloads, sketches and cleans up each run", {
   expect_equal(download[1:4], c("run", "--no-capture-output", "-n", "sra_env"))
   expect_match(download[7], "fasterq-dump --split-spot", fixed = TRUE)
   expect_match(download[7], "--stdout", fixed = TRUE)
-  expect_equal(download[9:11], c("SRR0000001", working, "6"))
+  expect_equal(download[9:11], c(file.path(sub("\\.fastq\\.gz$", "_sra", working), "SRR0000001"), working, "6"))
+  expect_equal(download[12], file.path(sub("\\.fastq\\.gz$", "_sra", working), "fasterq_tmp"))
+  expect_match(download[7], "| if command -v pigz", fixed = TRUE)
 
   sketch <- calls$args[[2]]
   expect_equal(sketch[1:4], c("run", "--no-capture-output", "-n", "smash_env"))

@@ -67,8 +67,9 @@ You need:
   - **CARD's reference data, loaded with RGI** into a `localDB` directory.
     **This is essential: RGI ships without any reference data.**
 - **Internet access** to NCBI, and enough disk space in the analysis
-  directory for one run's reads, the temporary files `fasterq-dump` writes
-  while downloading, and the results.
+  directory for one run's download, its reads, the temporary files
+  `fasterq-dump` writes while extracting them (several times the
+  download's size), and the results.
 
 # 1. Set up an analysis directory
 
@@ -267,23 +268,26 @@ res <- multiprocess_runs(
   rgi_card_db = "../localDB",
   threads = 6, quiet = TRUE
 )
-#> [1/8] SRR41520897: downloading ...
+#> [1/8] SRR41520897: downloading (prefetch) ...
+#> [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...
 #> [1/8] SRR41520897: profiling ...
 #> [1/8] SRR41520897: profiling (k=11, scaled=1000) ...
 #> [1/8] SRR41520897: mapping reads to CARD (kma) ...
 #> [1/8] SRR41520897: wrote data/sylph/SRR41520897_profiling.tsv, data/funprofiler/SRR41520897_k11_scale1000_ko_profiles.csv, data/rgi/SRR41520897_kma.gene_mapping_data.txt
-#> [2/8] SRR41520919: downloading ...
+#> [2/8] SRR41520919: downloading (prefetch) ...
+#> [2/8] SRR41520919: extracting and compressing reads (fasterq-dump) ...
 #> ...
 #> [8/8] SRR41520884: wrote data/sylph/SRR41520884_profiling.tsv, data/funprofiler/SRR41520884_k11_scale1000_ko_profiles.csv, data/rgi/SRR41520884_kma.gene_mapping_data.txt
 #> Done: 16 profiled, 8 mapped, 0 skipped, 0 failed.
 ```
 
-For each run, `multiprocess_runs()` downloads the reads with
-`fasterq-dump`, then profiles them with sylph, profiles their KOs with
-fmh-funprofiler, maps them to CARD with `rgi bwt`, and writes each tool's
-results to its own directory under `data/`. In the progress messages, the
-first "profiling" line is sylph and the second, with `k` and `scaled`, is
-fmh-funprofiler; the "wrote" line lists each pathway's main output:
+For each run, `multiprocess_runs()` downloads the run with `prefetch`,
+extracts its reads with `fasterq-dump`, then profiles them with sylph,
+profiles their KOs with fmh-funprofiler, maps them to CARD with `rgi bwt`,
+and writes each tool's results to its own directory under `data/`. In the
+progress messages, the first "profiling" line is sylph and the second, with
+`k` and `scaled`, is fmh-funprofiler; the "wrote" line lists each pathway's
+main output:
 
 | Pathway | Output (per run) |
 |---------|------------------|
@@ -301,12 +305,13 @@ Download speed depends on your connection and on NCBI.
 `quiet = TRUE` hides the tools' own progress output, including
 `fasterq-dump`'s, which keeps the console readable on a long job. It also
 hides the first sign of a slow or failing download: a large run can show
-nothing after "downloading ..." for many minutes. For a first run,
-or on an unreliable connection, leave `quiet` at its default (`FALSE`).
-Either way, a run that fails is reported straight away, with a line such as
-`[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`;
-the reason is kept in the result's `message` column, and running the same
-call again retries only the failed runs.
+nothing after "downloading (prefetch) ..." or "extracting and compressing
+reads (fasterq-dump) ..." for many minutes. For a first run, or on an
+unreliable connection, leave `quiet` at its default (`FALSE`). Either way, a
+run that fails is reported straight away, with a line such as `[2/8]
+SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`; the reason
+is kept in the result's `message` column, and running the same call again
+retries only the failed runs.
 
 ## Running the pathways in parallel
 
@@ -327,7 +332,8 @@ res <- multiprocess_runs(
   rgi_card_db = "../localDB",
   threads = 6, parallel = TRUE, quiet = TRUE
 )
-#> [1/1] SRR41520878: downloading ...
+#> [1/1] SRR41520878: downloading (prefetch) ...
+#> [1/1] SRR41520878: extracting and compressing reads (fasterq-dump) ...
 #> [1/1] SRR41520878 [smash]: sketching ...
 #> [1/1] SRR41520878 [sylph]: profiling ...
 #> [1/1] SRR41520878 [funprofiler]: profiling (k=11, scaled=1000) ...
@@ -465,7 +471,11 @@ table(res$process, res$status)
   still go ahead. Either way the remaining runs carry on, and a later call
   retries only the missing outputs.
 - **Storage.** Only one run's reads are on disk at a time, as
-  `working_data.fastq.gz`, which is deleted at the end.
+  `working_data.fastq.gz`, which is deleted at the end. Use
+  `working_file = "working_data.fastq"` to skip compressing the reads,
+  which is faster if there is disk space for several times as much. On
+  WSL2, keep the analysis directory in the Linux file system (under `~`),
+  not on a Windows drive under `/mnt/`, which is much slower.
 
 `multiprocess_local()` does the same for paired-end reads already on disk,
 found by specimen ID; see `?multiprocess`.

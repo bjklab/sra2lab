@@ -44,7 +44,11 @@ tool, installed from the conda-forge and bioconda channels:
   \item{`setup_conda_sra()`}{[SRA Toolkit](https://github.com/ncbi/sra-tools)
     (`sra-tools`) and [EDirect](https://www.ncbi.nlm.nih.gov/books/NBK179288/)
     (`entrez-direct`, which provides `esearch` and `efetch` for
-    [get_bioproject_runs()]), in `sra_env`.}
+    [get_bioproject_runs()]), and [pigz](https://zlib.net/pigz/), which
+    compresses the downloaded reads on several threads, in `sra_env`. To
+    add pigz to an `sra_env` made by an earlier version of sra2lab, run
+    `conda install -n sra_env -c conda-forge pigz` in a terminal; without
+    it, the reads are compressed (more slowly) with `gzip`.}
   \item{`setup_conda_sylph()`}{[sylph](https://github.com/bluenote-1577/sylph),
     in `sylph_env`, for [sylph_runs()].}
   \item{`setup_conda_sourmash()`}{[sourmash](https://github.com/sourmash-bio/sourmash),

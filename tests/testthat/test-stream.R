@@ -121,6 +121,8 @@ mock_stream <- function(env = parent.frame(),
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
       }
+      prefetched <- mock_prefetch_call(args)
+      if (!is.null(prefetched)) return(prefetched)
       if ("fileinfo" %in% args) {
         return(c('{"path_filetype": "ZipFileLinearIndex", "num_sketches": 1,',
                  paste0('"sketch_info": [{"ksize": 11, "moltype": "protein",',
@@ -166,7 +168,7 @@ mock_stream <- function(env = parent.frame(),
       }
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
-        writeLines(paste0("@", args[n - 2], "\nACGT\n+\nIIII"), args[n - 1])
+        writeLines(paste0("@", basename(args[n - 3]), "\nACGT\n+\nIIII"), args[n - 2])
         return(0L)
       }
       stop("unexpected conda call: ", paste(args, collapse = " "))

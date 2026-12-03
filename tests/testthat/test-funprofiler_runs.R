@@ -21,6 +21,8 @@ mock_funprofiler <- function(env = parent.frame(),
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
       }
+      prefetched <- mock_prefetch_call(args)
+      if (!is.null(prefetched)) return(prefetched)
       if ("fileinfo" %in% args) {
         calls$fileinfo <- c(calls$fileinfo, args[length(args)])
         if (db_status != 0) return(structure(character(), status = db_status))
@@ -39,10 +41,10 @@ mock_funprofiler <- function(env = parent.frame(),
       }
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
-        run <- args[n - 2]
+        run <- basename(args[n - 3])
         if (run %in% fail_download) return(1L)
         writeLines(strrep(paste0("@", run, "\nACGT\n+\nIIII\n"), 10),
-                   args[n - 1])
+                   args[n - 2])
         return(0L)
       }
       if (identical(args[5], "funcprofiler")) {
@@ -117,7 +119,9 @@ test_that("funprofiler_runs() downloads, profiles and cleans up each run", {
   download <- calls$args[[1]]
   expect_equal(download[1:4], c("run", "--no-capture-output", "-n", "sra_env"))
   expect_match(download[7], "fasterq-dump --split-spot", fixed = TRUE)
-  expect_equal(download[9:11], c("SRR0000001", working, "4"))
+  expect_equal(download[9:11], c(file.path(sub("\\.fastq\\.gz$", "_sra", working), "SRR0000001"), working, "4"))
+  expect_equal(download[12], file.path(sub("\\.fastq\\.gz$", "_sra", working), "fasterq_tmp"))
+  expect_match(download[7], "| if command -v pigz", fixed = TRUE)
 
   fp <- calls$args[[2]]
   expect_equal(fp[1:4], c("run", "--no-capture-output", "-n",

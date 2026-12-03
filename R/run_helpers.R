@@ -65,23 +65,53 @@ step_error <- function(step, status) {
        call. = FALSE)
 }
 
-# Download one run's reads into a single gzipped FASTQ file.
-download_run <- function(run_accession, path, threads, env_name,
-                         quiet = FALSE) {
-  # bash for `pipefail`, so a failed download is not hidden by gzip.
-  script <- paste(
-    "set -o pipefail;",
-    "fasterq-dump --split-spot --skip-technical --stdout",
-    "--threads \"$3\" \"$1\" </dev/null | gzip -c > \"$2\""
-  )
+# Download one run with `prefetch` into `dir` (no size limit), returning
+# the run's folder there, which holds its .sra (or .sralite) file and any
+# reference sequences it needs.
+prefetch_run <- function(run_accession, dir, env_name, quiet = FALSE) {
   status <- run_conda_logged(c(
     "run", "--no-capture-output", "-n", env_name,
-    "bash", "-c", script, "bash", run_accession, path, as.character(threads)
+    "prefetch", "--max-size", "u", if (!isTRUE(quiet)) "--progress",
+    "--output-directory", dir, run_accession
+  ), quiet = quiet)
+  run_dir <- file.path(dir, run_accession)
+  found <- length(list.files(run_dir, pattern = "\\.sra(lite)?$")) > 0
+  if (status != 0 || !found) step_error("prefetch", status)
+  run_dir
+}
+
+# Extract a prefetched run's reads into one FASTQ file at `path`, gzipped
+# (with `pigz -1` on `threads` threads, or `gzip -1` if pigz is missing)
+# when `path` ends in ".gz", and plain otherwise. fasterq-dump's temporary
+# files go in `temp_dir`.
+extract_reads <- function(run_dir, path, threads, env_name, temp_dir,
+                          quiet = FALSE) {
+  compress <- if (grepl("\\.gz$", path)) {
+    paste("| if command -v pigz >/dev/null 2>&1;",
+          "then pigz -1 -p \"$3\" -c; else gzip -1 -c; fi")
+  }
+  # bash for `pipefail`, so a failed extraction is not hidden by gzip.
+  script <- paste(c(
+    "set -o pipefail;",
+    "fasterq-dump --split-spot --skip-technical --stdout",
+    "--threads \"$3\" --temp \"$4\" \"$1\" </dev/null",
+    compress, "> \"$2\""
+  ), collapse = " ")
+  status <- run_conda_logged(c(
+    "run", "--no-capture-output", "-n", env_name,
+    "bash", "-c", script, "bash", run_dir, path, as.character(threads),
+    temp_dir
   ), quiet = quiet)
   if (status != 0 || !file.exists(path) || file.size(path) <= 20) {
     step_error("fasterq-dump", status)
   }
   invisible(path)
+}
+
+# Folder next to `working_file` for the prefetched run and fasterq-dump's
+# temporary files, e.g. "working_data_sra" for "working_data.fastq.gz".
+download_dir <- function(working_file) {
+  paste0(sub("(\\.f(ast)?q)?(\\.gz)?$", "", working_file), "_sra")
 }
 
 # Process samples one at a time with purrr::pmap(), skipping those whose
@@ -214,11 +244,24 @@ mark_incomplete <- function(outs) {
 output_problems <- function(x) structure(x, class = "output_problems")
 
 # get_reads() for SRA runs: download into `working_file`.
+# The run is downloaded with `prefetch`, then its reads are extracted with
+# `fasterq-dump` (and compressed if `working_file` ends in ".gz"); the
+# downloaded run and fasterq-dump's temporary files are deleted afterwards.
 sra_reads <- function(working_file, threads, sra_env, quiet) {
   function(id, label) {
-    message(label, ": downloading ...")
-    unlink(working_file)
-    download_run(id, working_file, threads, sra_env, quiet)
+    dir <- download_dir(working_file)
+    unlink(c(working_file, dir), recursive = TRUE)
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    message(label, ": downloading (prefetch) ...")
+    run_dir <- prefetch_run(id, dir, sra_env, quiet)
+    message(label, ": extracting ",
+            if (grepl("\\.gz$", working_file)) "and compressing ",
+            "reads (fasterq-dump) ...")
+    temp_dir <- file.path(dir, "fasterq_tmp")
+    dir.create(temp_dir, showWarnings = FALSE)
+    extract_reads(run_dir, working_file, threads, sra_env, temp_dir,
+                  quiet = quiet)
     working_file
   }
 }

@@ -16,11 +16,13 @@ mock_rgi <- function(env = parent.frame(), envs = c("sra_env", "rgi_env"),
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
       }
+      prefetched <- mock_prefetch_call(args)
+      if (!is.null(prefetched)) return(prefetched)
       calls$stdout[[length(calls$stdout) + 1]] <- c(stdout, stderr)
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
-        writeLines(strrep(paste0("@", args[n - 2], "\nACGT\n+\nIIII\n"), 5),
-                   args[n - 1])
+        writeLines(strrep(paste0("@", basename(args[n - 3]), "\nACGT\n+\nIIII\n"), 5),
+                   args[n - 2])
         return(0L)
       }
       if ("bwt" %in% args) {

@@ -27,13 +27,16 @@ accessions), such as the output of [get_bioproject_runs()].}
 
 \item{outdir}{Directory for the profile files. Created if needed.}
 
-\item{working_file}{Path of the temporary reads file.}
+\item{working_file}{Path of the temporary reads file. If it ends in `.gz`
+(the default), the reads are compressed; otherwise (e.g.
+`"working_data.fastq"`), they are written as plain FASTQ, which is
+faster but takes several times the disk space.}
 
-\item{threads}{Number of threads for `fasterq-dump`, `sylph sketch` and
-`sylph profile`.}
+\item{threads}{Number of threads for `fasterq-dump`, `pigz`,
+`sylph sketch` and `sylph profile`.}
 
-\item{quiet}{If `TRUE`, hide the console output of `fasterq-dump` and
-`sylph`. Defaults to `FALSE`.}
+\item{quiet}{If `TRUE`, hide the console output of `prefetch`,
+`fasterq-dump` and `sylph`. Defaults to `FALSE`.}
 
 \item{overwrite}{If `TRUE`, profile runs whose profile file already exists
 again. If `FALSE` (the default), skip them.}
@@ -59,10 +62,11 @@ counterpart of [smash_runs()].
 \details{
 The runs are processed in order with [purrr::pmap()]. For each run:
 \enumerate{
-  \item The reads are downloaded with
-    `fasterq-dump --split-spot --skip-technical --stdout` (in `sra_env`)
-    and compressed into a single file, `working_file`, as in
-    [smash_runs()]. `working_file` is overwritten for each run.
+  \item The run is downloaded with `prefetch` and its reads are
+    extracted with `fasterq-dump --split-spot --skip-technical --stdout`
+    (in `sra_env`) into a single file, `working_file`, compressed if it
+    ends in `.gz`, as in [smash_runs()]. `working_file` is overwritten for
+    each run.
   \item `working_file` is sketched with
     `sylph sketch -r <working_file> -S <run_accession>` (in `sylph_env`),
     giving a temporary `<run_accession>.sylsp` sample sketch.
@@ -79,11 +83,15 @@ the function stops early, for example on an error or interrupt.
 Both mates of a paired-end spot are written to the same file
 (`--split-spot`), and sylph sketches them as single-end reads.
 
-`fasterq-dump` and `sylph` print progress to the console as they run.
-With `quiet = TRUE` that output is hidden; if a step fails, its last lines
-are included in the failure message. The one-line progress messages from
-`sylph_runs()` itself are shown either way, and can be hidden with
-[suppressMessages()].
+See [smash_runs()] for the disk space the download needs, and for
+skipping compression with a plain `working_file` such as
+`"working_data.fastq"`.
+
+`prefetch`, `fasterq-dump` and `sylph` print progress to the console as
+they run. With `quiet = TRUE` that output is hidden; if a step fails, its
+last lines are included in the failure message. The one-line progress
+messages from `sylph_runs()` itself are shown either way, and can be
+hidden with [suppressMessages()].
 
 A run that fails to download, sketch or profile is reported with a warning
 and recorded in the result; the remaining runs are still processed.

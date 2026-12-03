@@ -30,7 +30,10 @@
 #' sequence quality setting, which belong to `rgi main` and RGI's web portal
 #' (for assembled contigs or proteins, not reads).
 #'
-#' For SRA runs, both reads of a paired-end spot are downloaded into one
+#' For SRA runs, each run is downloaded and its reads extracted into
+#' `working_file` as in [smash_runs()] (see there for the disk space needed,
+#' and for skipping compression with a plain `working_file` such as
+#' `"working_data.fastq"`). Both reads of a paired-end spot go into one
 #' interleaved file (`fasterq-dump --split-spot`), which `rgi bwt` gives to
 #' KMA as interleaved pairs (`kma -int`); Bowtie2 and BWA treat it as
 #' unpaired reads. For local reads, R1 and R2 are given to `rgi bwt` as a
@@ -87,12 +90,15 @@
 #' @param outdir Directory for the output files. Created if needed. Defaults
 #'   to `data/rgi`.
 #' @param threads Number of threads for `rgi bwt` (and, for `rgi_runs()`,
-#'   `fasterq-dump`).
-#' @param quiet If `TRUE`, hide the console output of `fasterq-dump` and
-#'   `rgi`. Defaults to `FALSE`.
+#'   `fasterq-dump` and `pigz`).
+#' @param quiet If `TRUE`, hide the console output of `prefetch`,
+#'   `fasterq-dump` and `rgi`. Defaults to `FALSE`.
 #' @param overwrite If `TRUE`, run samples whose output already exists again.
 #'   If `FALSE` (the default), skip them.
 #' @param working_file Path of the temporary reads file for `rgi_runs()`.
+#'   If it ends in `.gz` (the default), the reads are compressed; otherwise
+#'   (e.g. `"working_data.fastq"`), they are written as plain FASTQ, which is
+#'   faster but takes several times the disk space.
 #' @param rgi_env Conda environment with RGI (see [setup_conda_rgi()]).
 #'
 #' @return A tibble with one row per sample and aligner, invisibly, with

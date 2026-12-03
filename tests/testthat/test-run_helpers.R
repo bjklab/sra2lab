@@ -168,3 +168,115 @@ test_that("the summary has no retry hint when nothing failed", {
   expect_equal(trimws(msgs[length(msgs)]),
                "Done: 2 made, 0 skipped, 0 failed.")
 })
+
+# sra_reads(): prefetch, then fasterq-dump ---------------------------------
+
+# Mock run_conda() for sra_reads(): prefetch "downloads" the run (unless
+# `prefetch_status` is non-zero, or `prefetch_file` is FALSE), and
+# fasterq-dump writes a fake reads file.
+mock_sra_reads <- function(env = parent.frame(), prefetch_status = 0L,
+                           prefetch_file = TRUE) {
+  calls <- new.env()
+  calls$args <- list()
+  local_mocked_bindings(
+    run_conda = function(args, intern = FALSE, stdout = "", stderr = "") {
+      calls$args[[length(calls$args) + 1]] <- args
+      if ("prefetch" %in% args) {
+        if (prefetch_status != 0) return(prefetch_status)
+        run_dir <- file.path(args[match("--output-directory", args) + 1],
+                             args[length(args)])
+        dir.create(run_dir, recursive = TRUE)
+        if (prefetch_file) {
+          file.create(file.path(run_dir, paste0(args[length(args)], ".sra")))
+        }
+        return(0L)
+      }
+      n <- length(args)
+      calls$temp_existed <- dir.exists(args[n])
+      calls$run_dir_existed <- dir.exists(args[n - 3])
+      writeLines(strrep("@SRR1\nACGT\n+\nIIII\n", 5), args[n - 2])
+      0L
+    },
+    .env = env
+  )
+  calls
+}
+
+test_that("download_dir() names a folder next to the working file", {
+  expect_equal(download_dir("working_data.fastq.gz"), "working_data_sra")
+  expect_equal(download_dir("dir/w.fastq"), "dir/w_sra")
+  expect_equal(download_dir("dir/w.fq.gz"), "dir/w_sra")
+})
+
+test_that("sra_reads() prefetches the run, then extracts and compresses it", {
+  calls <- mock_sra_reads()
+  dir <- local_dir()
+  working <- file.path(dir, "working_data.fastq.gz")
+  dl <- file.path(dir, "working_data_sra")
+  dir.create(dl)
+  writeLines("old", file.path(dl, "leftover"))
+
+  msgs <- capture_messages(
+    out <- sra_reads(working, 4, "sra_env", quiet = FALSE)("SRR1", "[1/2] SRR1")
+  )
+  expect_equal(msgs, c(
+    "[1/2] SRR1: downloading (prefetch) ...\n",
+    "[1/2] SRR1: extracting and compressing reads (fasterq-dump) ...\n"
+  ))
+  expect_equal(out, working)
+  expect_true(file.exists(working))
+  # the prefetched run and fasterq-dump's temporary files are deleted
+  expect_false(dir.exists(dl))
+
+  expect_length(calls$args, 2)
+  expect_equal(calls$args[[1]], c(
+    "run", "--no-capture-output", "-n", "sra_env", "prefetch",
+    "--max-size", "u", "--progress", "--output-directory", dl, "SRR1"
+  ))
+  extract <- calls$args[[2]]
+  expect_equal(extract[5:6], c("bash", "-c"))
+  expect_match(extract[7], "fasterq-dump --split-spot --skip-technical --stdout",
+               fixed = TRUE)
+  expect_match(extract[7], "then pigz -1 -p \"$3\" -c; else gzip -1 -c; fi",
+               fixed = TRUE)
+  expect_equal(extract[9:12], c(file.path(dl, "SRR1"), working, "4",
+                                file.path(dl, "fasterq_tmp")))
+  expect_true(calls$temp_existed)
+  expect_true(calls$run_dir_existed)
+})
+
+test_that("sra_reads() writes plain FASTQ when the working file is not .gz", {
+  calls <- mock_sra_reads()
+  dir <- local_dir()
+  working <- file.path(dir, "working_data.fastq")
+  msgs <- capture_messages(
+    sra_reads(working, 4, "sra_env", quiet = TRUE)("SRR1", "[1/1] SRR1")
+  )
+  expect_equal(msgs[2], "[1/1] SRR1: extracting reads (fasterq-dump) ...\n")
+  # quiet: no progress bar from prefetch
+  expect_false("--progress" %in% calls$args[[1]])
+  expect_no_match(calls$args[[2]][7], "gzip|pigz")
+  expect_match(calls$args[[2]][7], "</dev/null > \"$2\"", fixed = TRUE)
+  expect_true(file.exists(working))
+  expect_false(dir.exists(file.path(dir, "working_data_sra")))
+})
+
+test_that("a failed prefetch fails the run without extracting it", {
+  calls <- mock_sra_reads(prefetch_status = 3L)
+  dir <- local_dir()
+  working <- file.path(dir, "w.fastq.gz")
+  expect_error(
+    suppressMessages(sra_reads(working, 4, "sra_env", FALSE)("SRR1", "x")),
+    "prefetch failed (exit status 3)", fixed = TRUE
+  )
+  expect_length(calls$args, 1)
+  expect_false(dir.exists(file.path(dir, "w_sra")))
+
+  # prefetch can exit 0 without downloading anything
+  calls <- mock_sra_reads(prefetch_file = FALSE)
+  expect_error(
+    suppressMessages(sra_reads(working, 4, "sra_env", FALSE)("SRR1", "x")),
+    "prefetch failed (exit status 0)", fixed = TRUE
+  )
+  expect_length(calls$args, 1)
+})

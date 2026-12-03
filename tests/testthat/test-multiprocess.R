@@ -25,6 +25,8 @@ mock_multi <- function(env = parent.frame(),
       if (identical(args[1:2], c("env", "list"))) {
         return(paste(c("base", envs), "/c"))
       }
+      prefetched <- mock_prefetch_call(args)
+      if (!is.null(prefetched)) return(prefetched)
       if ("fileinfo" %in% args) {
         return(paste0('{"sketch_info": [{"ksize": 7, "moltype": "protein", ',
                       '"scaled": 1000}, {"ksize": 11, "moltype": "protein", ',
@@ -38,11 +40,11 @@ mock_multi <- function(env = parent.frame(),
       }
       if ("fasterq-dump" %in% unlist(strsplit(args, " "))) {
         n <- length(args)
-        run <- args[n - 2]
+        run <- basename(args[n - 3])
         log("download", run)
         if (fails("download", run)) return(1L)
         writeLines(strrep(paste0("@", run, "\nACGT\n+\nIIII\n"), 5),
-                   args[n - 1])
+                   args[n - 2])
         return(0L)
       }
       if (identical(args[5:6], c("sourmash", "sketch"))) {

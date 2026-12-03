@@ -9,10 +9,11 @@
 #'
 #' The runs are processed in order with [purrr::pmap()]. For each run:
 #' \enumerate{
-#'   \item The reads are downloaded with
-#'     `fasterq-dump --split-spot --skip-technical --stdout` (in `sra_env`)
-#'     and compressed into a single file, `working_file`, as in
-#'     [smash_runs()]. `working_file` is overwritten for each run.
+#'   \item The run is downloaded with `prefetch` and its reads are
+#'     extracted with `fasterq-dump --split-spot --skip-technical --stdout`
+#'     (in `sra_env`) into a single file, `working_file`, compressed if it
+#'     ends in `.gz`, as in [smash_runs()]. `working_file` is overwritten for
+#'     each run.
 #'   \item For each combination of `k` and `scaled`, `working_file` is
 #'     profiled with
 #'     `funcprofiler <working_file> <database> <k> <scaled> <output> -t <threshold_bp>`
@@ -45,11 +46,15 @@
 #' or `scaled` give one profile per combination; each combination is a
 #' separate `funcprofiler` run over the reads.
 #'
-#' `fasterq-dump` and `funcprofiler` print progress to the console as they
-#' run. With `quiet = TRUE` that output is hidden; if a step fails, its last
-#' lines are included in the failure message. The one-line progress messages
-#' from `funprofiler_runs()` itself are shown either way, and can be hidden
-#' with [suppressMessages()].
+#' See [smash_runs()] for the disk space the download needs, and for
+#' skipping compression with a plain `working_file` such as
+#' `"working_data.fastq"`.
+#'
+#' `prefetch`, `fasterq-dump` and `funcprofiler` print progress to the
+#' console as they run. With `quiet = TRUE` that output is hidden; if a step
+#' fails, its last lines are included in the failure message. The one-line
+#' progress messages from `funprofiler_runs()` itself are shown either way,
+#' and can be hidden with [suppressMessages()].
 #'
 #' A run that fails to download or profile is reported with a warning and
 #' recorded in the result; the remaining runs are still processed.
@@ -75,9 +80,9 @@
 #'   be reported (`funcprofiler -t`). Larger values are faster but less
 #'   sensitive. Defaults to 1000, as in `funcprofiler`.
 #' @param outdir Directory for the profile files. Created if needed.
-#' @param threads Number of threads for `fasterq-dump`.
-#' @param quiet If `TRUE`, hide the console output of `fasterq-dump` and
-#'   `funcprofiler`. Defaults to `FALSE`.
+#' @param threads Number of threads for `fasterq-dump` and `pigz`.
+#' @param quiet If `TRUE`, hide the console output of `prefetch`,
+#'   `fasterq-dump` and `funcprofiler`. Defaults to `FALSE`.
 #' @param overwrite If `TRUE`, make profiles that already exist again. If
 #'   `FALSE` (the default), skip them.
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see

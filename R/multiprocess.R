@@ -25,9 +25,10 @@
 #' with the same outputs, so outputs made by either can be skipped by the
 #' other.
 #'
-#' For SRA runs, the reads are downloaded once per run into `working_file`
-#' (as in [smash_runs()]), which every pathway then reads; it is deleted at
-#' the end. For local reads, R1 and R2 are found as in [smash_local()]; the
+#' For SRA runs, each run is downloaded once with `prefetch` and its reads
+#' extracted into `working_file` with `fasterq-dump` (as in [smash_runs()],
+#' compressed if `working_file` ends in `.gz`), which every pathway then
+#' reads; it is deleted at the end. For local reads, R1 and R2 are found as in [smash_local()]; the
 #' smash, sylph and rgi pathways read the pair directly, and the funprofiler
 #' pathway joins them into `working_file` first.
 #'
@@ -98,8 +99,11 @@
 #'   single-pathway functions.
 #' @param working_file Path of the temporary reads file: the downloaded reads
 #'   for `multiprocess_runs()`, or the joined R1 and R2 for the funprofiler
-#'   pathway of `multiprocess_local()`.
-#' @param threads Number of threads for `fasterq-dump`, `sylph sketch`,
+#'   pathway of `multiprocess_local()`. For `multiprocess_runs()`, a name
+#'   ending in `.gz` (the default) compresses the reads, and a plain name
+#'   (e.g. `"working_data.fastq"`) skips compression, which is faster but
+#'   takes several times the disk space.
+#' @param threads Number of threads for `fasterq-dump`, `pigz`, `sylph sketch`,
 #'   `sylph profile` and `rgi bwt` (for each of them, so with
 #'   `parallel = TRUE`, sylph and RGI together use up to twice as many).
 #' @param parallel If `TRUE`, run each sample's pathways at the same time
