@@ -124,6 +124,10 @@ place of the run accession:
 }
 }
 \details{
+[rgi_local()], which maps local reads to CARD with RGI, and
+[multiprocess_local()], which runs several of these pathways on each
+specimen in one pass, find read files in the same way.
+
 Read files are found as in [lv2sra](https://github.com/bjklab/lv2sra):
 files in `local_files` (not its subdirectories) are recognized by their
 R1/R2 designator, `_R1` or `_R2`, optionally followed by `_001`, then
@@ -162,5 +166,7 @@ funprofiler_local(specimens, "fastq")
 }
 \seealso{
 [smash_runs()], [sylph_runs()] and [funprofiler_runs()] for SRA
-  runs.
+  runs; [rgi_local()] to find antibiotic resistance genes in local reads;
+  [multiprocess_local()] to run several pathways at once; and
+  `vignette("parallel-local")` to process several specimens at a time.
 }

@@ -46,9 +46,13 @@ reference:
       - funprofiler_stream
       - rgi_stream
   - title: Process local reads
-    desc: Do the same for paired-end reads already on disk, found by specimen ID.
+    desc: >
+      Do the same for paired-end reads already on disk, found by specimen
+      ID. For antibiotic resistance genes in local reads, see `rgi_local()`,
+      documented with `rgi_runs()`.
     contents:
       - local_reads
+      - rgi_local
   - title: Find antibiotic resistance genes
     desc: >
       Map SRA runs or local reads to the Comprehensive Antibiotic Resistance

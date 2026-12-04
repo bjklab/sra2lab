@@ -1,3 +1,11 @@
+# sra2lab 0.3.2
+
+## Documentation
+
+* The `local_reads` help page (`?smash_local`) and the pkgdown reference's
+  "Process local reads" section now point to `rgi_local()`, which is
+  documented with `rgi_runs()`, and to `multiprocess_local()`.
+
 # sra2lab 0.3.1
 
 ## Documentation
