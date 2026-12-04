@@ -1,5 +1,18 @@
 # Changelog
 
+## sra2lab 0.3.2
+
+### Documentation
+
+- The `local_reads` help page
+  ([`?smash_local`](https://bjklab.github.io/sra2lab/reference/local_reads.md))
+  and the pkgdown reference’s “Process local reads” section now point to
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+  which is documented with
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+  and to
+  [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md).
+
 ## sra2lab 0.3.1
 
 ### Documentation
