@@ -85,19 +85,19 @@ Each function runs its tools in a conda environment, which the matching
 |----------|-------|-------------|
 | `get_bioproject_runs()` | `sra_env` | `setup_conda_sra()` |
 | `smash_runs()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
+| `sylph_runs()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
+| `funprofiler_runs()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
+| `rgi_runs()` | `sra_env`, `rgi_env` | `setup_conda_sra()`, `setup_conda_rgi()` |
 | `smash_stream()` | `sra_env`, `smash_env` | `setup_conda_sra()`, `setup_conda_sourmash()` |
 | `sylph_stream()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
 | `funprofiler_stream()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
 | `rgi_stream()` | `sra_env`, `rgi_env` | `setup_conda_sra()`, `setup_conda_rgi()` |
-| `sylph_runs()` | `sra_env`, `sylph_env` | `setup_conda_sra()`, `setup_conda_sylph()` |
-| `funprofiler_runs()` | `sra_env`, `funprofiler_env` | `setup_conda_sra()`, `setup_conda_funprofiler()` |
 | `smash_local()` | `smash_env` | `setup_conda_sourmash()` |
 | `sylph_local()` | `sylph_env` | `setup_conda_sylph()` |
 | `funprofiler_local()` | `funprofiler_env` | `setup_conda_funprofiler()` |
+| `rgi_local()` | `rgi_env` | `setup_conda_rgi()` |
 | `multiprocess_runs()` | `sra_env`, plus the environment of each pathway in `process_path` | as above |
 | `multiprocess_local()` | the environment of each pathway in `process_path` | as above |
-| `rgi_runs()` | `sra_env`, `rgi_env` | `setup_conda_sra()`, `setup_conda_rgi()` |
-| `rgi_local()` | `rgi_env` | `setup_conda_rgi()` |
 
 Creating the environments downloads the tools from the conda-forge and
 bioconda channels; `setup_conda_funprofiler()` also installs fmh-funprofiler
@@ -141,7 +141,7 @@ error before downloading any reads if its database isn't found.
 - **`rgi_runs()`: CARD reference data, loaded with RGI.** RGI needs CARD's
   data annotated and loaded into a `localDB` directory. The default,
   `card_db = "../localDB"`, expects it in the directory above your working
-  directory; see [Antibiotic resistance genes with RGI](#antibiotic-resistance-genes-with-rgi)
+  directory; see [step 8](#8-find-antibiotic-resistance-genes-with-rgi)
   for how to make it. `rgi_runs()` checks that it holds the data the chosen
   options need.
 
@@ -177,8 +177,9 @@ This example sketches the smallest runs of a public human gut metagenome
 BioProject, [PRJNA1566796](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1566796)
 (53 paired-end Illumina runs of about 20–820 MB each). Run it from your project
 directory: the environment files go to `methods/`, the sourmash signatures to
-`data/smash/`, the sylph profiles to `data/sylph/` and the KO profiles to
-`data/funprofiler/`.
+`data/smash/`, the sylph profiles to `data/sylph/`, the KO profiles to
+`data/funprofiler/` and the antibiotic resistance gene results to
+`data/rgi/`.
 
 ### 1. Set up the conda environments
 
@@ -196,6 +197,9 @@ setup_conda_sylph(yes = TRUE)
 
 # fmh-funprofiler, in funprofiler_env (only needed for step 7)
 setup_conda_funprofiler(yes = TRUE)
+
+# RGI, in rgi_env (only needed for step 8)
+setup_conda_rgi(yes = TRUE)
 ```
 
 `yes = TRUE` lets conda install without asking for confirmation. If an
@@ -206,12 +210,13 @@ untouched; use `overwrite = TRUE` to remove and recreate it.
 
 ```r
 # print each environment's specification and save it for your methods:
-# writes methods/sra_env.yml, methods/smash_env.yml, methods/sylph_env.yml
-# and methods/funprofiler_env.yml
+# writes methods/sra_env.yml, methods/smash_env.yml, methods/sylph_env.yml,
+# methods/funprofiler_env.yml and methods/rgi_env.yml
 document_conda_sra(write_yml = TRUE)
 document_conda_sourmash(write_yml = TRUE)
 document_conda_sylph(write_yml = TRUE)
 document_conda_funprofiler(write_yml = TRUE)
+document_conda_rgi(write_yml = TRUE)
 ```
 
 **Why document the environments?** The `document_conda_*()` functions make
@@ -388,7 +393,7 @@ aligners (`rgi_stream()`), each run is streamed once per combination.
 `sylph_runs()` works the same way as `smash_runs()`, but profiles each run
 against a sylph database, such as one of the
 [pre-built databases](https://sylph-docs.github.io/pre%E2%80%90built-databases/)
-(see [Reference databases](#reference-databases-sylph-and-funprofiler)).
+(see [Reference databases](#reference-databases-sylph-funprofiler-and-rgi)).
 By default it looks for `../gtdb-r232-c200-dbv2.syl2db`, one directory above
 the working directory.
 
@@ -426,7 +431,7 @@ functional profile: the KEGG Orthology groups (KOs) found in its reads, with
 their relative abundances. It needs a KO reference sketch, such as
 `KOs_sketched_scaled_1000.sig.zip` from
 [Zenodo](https://zenodo.org/records/10045253) (see
-[Reference databases](#reference-databases-sylph-and-funprofiler)); by
+[Reference databases](#reference-databases-sylph-funprofiler-and-rgi)); by
 default it looks for `../KOs_sketched_scaled_1000.sig.zip`.
 
 ```r
@@ -461,10 +466,62 @@ has protein sketches for each `k` and that no `scaled` is smaller than the
 database's, and stops with an error if not (`funcprofiler` itself would just
 write empty or mis-scaled profiles).
 
+### 8. Find antibiotic resistance genes with RGI
+
+`rgi_runs()` works the same way again, but finds the antibiotic resistance
+genes in each run, by mapping its reads to the [Comprehensive Antibiotic
+Resistance Database (CARD)](https://card.mcmaster.ca/) with
+[RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`.
+
+It needs CARD's data, annotated and loaded with RGI. RGI looks for its data
+in a `localDB` directory, so load it once, in the directory above your
+analysis directories (next to the sylph and KO databases):
+
+```sh
+cd ..                                  # the directory above the analysis
+wget https://card.mcmaster.ca/latest/data
+tar -xvf data ./card.json
+conda run -n rgi_env rgi card_annotation -i card.json
+conda run -n rgi_env rgi load -i card.json --local \
+  --card_annotation card_database_v4.0.2.fasta \
+  --card_annotation_all_models card_database_v4.0.2_all.fasta
+```
+
+(`rgi card_annotation` names its files after the CARD version, here 4.0.2.)
+Then, from the analysis directory:
+
+```r
+res <- rgi_runs(to_sketch)              # card_db = "../localDB"
+#> [1/2] SRR41944128: downloading (prefetch) ...
+#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
+#> [1/2] SRR41944128: mapping reads to CARD (kma) ...
+#> [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt
+#> ...
+
+genes <- read.delim(res$gene_mapping[1], check.names = FALSE)
+```
+
+For each run, `rgi_runs()` writes `rgi bwt`'s results to `data/rgi/`, named
+`<SRR>_<aligner>[_wildcard][_other_models].<output>`. The main result is
+`gene_mapping_data.txt` (reads mapped to each resistance gene), alongside
+allele-level results and mapping statistics. The options are those of
+`rgi bwt`: `aligner` (`"kma"`, RGI's recommendation, or `"bowtie2"` or
+`"bwa"`), `include_wildcard` (also map to CARD's Resistomes & Variants
+data, which must be loaded too) and `include_other_models` (also map to
+CARD's variant, rRNA, knockout and overexpression models). The read
+alignments (BAM) are deleted unless `keep_bam = TRUE`; RGI suggests them for
+normalized abundance, since `rgi bwt` reports raw read counts.
+
+RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, and
+the sequence quality setting (the options of [RGI's web
+portal](https://card.mcmaster.ca/analyze/rgi)) belong to `rgi main`, which
+analyses assembled contigs or proteins rather than reads, so they don't apply
+here.
+
 ## Local reads
 
-`smash_local()`, `sylph_local()` and `funprofiler_local()` work like their
-`*_runs()` counterparts, but on paired-end reads already on disk. They take a
+`smash_local()`, `sylph_local()`, `funprofiler_local()` and `rgi_local()`
+work like their `*_runs()` counterparts, but on paired-end reads already on disk. They take a
 table with a `specimen_id` column and the directory holding the FASTQ files,
 find each specimen's R1 and R2 files, and write the same outputs with the
 specimen ID in place of the SRR ID:
@@ -486,6 +543,9 @@ prof <- sylph_local(specimens, local_files = "fastq")
 
 # data/funprofiler/S-240926-01587_k11_scale1000_ko_profiles.csv, ...
 ko <- funprofiler_local(specimens, local_files = "fastq")
+
+# data/rgi/S-240926-01587_kma.gene_mapping_data.txt, ...
+res <- rgi_local(specimens, local_files = "fastq")
 ```
 
 Read files are matched to specimens as in
@@ -499,9 +559,10 @@ and `-` and `_` are not interchangeable.
 
 Downstream, `smash_local()` sketches R1 and R2 together into one signature
 named after the specimen; `sylph_local()` sketches them as a read pair
-(`sylph sketch -1 R1 -2 R2`); and `funprofiler_local()` joins them into
+(`sylph sketch -1 R1 -2 R2`); `funprofiler_local()` joins them into
 `working_data.fastq.gz` (deleted afterwards) because `funcprofiler` takes one
-reads file. Specimens without both read files are reported and recorded as
+reads file; and `rgi_local()` gives them to `rgi bwt` as a read pair
+(`-1 R1 -2 R2`). Specimens without both read files are reported and recorded as
 `"failed"`; the rest still go ahead. The local read files are never changed.
 
 ## Several pathways at once
@@ -536,7 +597,7 @@ same files as `smash_runs()`, `sylph_runs()`, `funprofiler_runs()` and
 `rgi_runs()` (or the `*_local()` functions), so outputs made one way are
 skipped the other. The default `process_path` is the first three; add
 `"rgi"` to map reads to CARD as well (which needs CARD's data loaded, see
-[Antibiotic resistance genes with RGI](#antibiotic-resistance-genes-with-rgi)).
+[step 8](#8-find-antibiotic-resistance-genes-with-rgi)).
 Arguments that differ between tools carry the pathway's name: `smash_k`,
 `smash_scaled`, `smash_method` and `seed` for sourmash; `sylph_database` for
 sylph; `funprofiler_database`, `funprofiler_k`, `funprofiler_scaled` and
@@ -547,61 +608,6 @@ RGI; and `smash_outdir`, `sylph_outdir`, `funprofiler_outdir` and
 `process` column naming the pathway. If one pathway fails for a
 sample, the others still run; if the download fails, all of that sample's
 outputs fail.
-
-## Antibiotic resistance genes with RGI
-
-`rgi_runs()` and `rgi_local()` find antibiotic resistance genes in reads by
-mapping them to the [Comprehensive Antibiotic Resistance Database
-(CARD)](https://card.mcmaster.ca/) with [RGI](https://github.com/arpcard/rgi)'s
-read-mapping command, `rgi bwt`.
-
-First set up the environment and load CARD's data. RGI looks for its data in
-a `localDB` directory, so load it once, in the directory above your analysis
-directories (next to the sylph and KO databases):
-
-```sh
-cd ..                                  # the directory above the analysis
-wget https://card.mcmaster.ca/latest/data
-tar -xvf data ./card.json
-conda run -n rgi_env rgi card_annotation -i card.json
-conda run -n rgi_env rgi load -i card.json --local \
-  --card_annotation card_database_v4.0.2.fasta \
-  --card_annotation_all_models card_database_v4.0.2_all.fasta
-```
-
-(`rgi card_annotation` names its files after the CARD version, here 4.0.2.)
-Then, from the analysis directory:
-
-```r
-setup_conda_rgi(yes = TRUE)             # once
-document_conda_rgi(write_yml = TRUE)    # methods/rgi_env.yml
-
-res <- rgi_runs(to_sketch)              # card_db = "../localDB"
-#> [1/2] SRR41944128: downloading (prefetch) ...
-#> [1/2] SRR41944128: extracting and compressing reads (fasterq-dump) ...
-#> [1/2] SRR41944128: mapping reads to CARD (kma) ...
-#> [1/2] SRR41944128: wrote data/rgi/SRR41944128_kma.gene_mapping_data.txt
-#> ...
-
-genes <- read.delim(res$gene_mapping[1], check.names = FALSE)
-```
-
-For each run, `rgi_runs()` writes `rgi bwt`'s results to `data/rgi/`, named
-`<SRR>_<aligner>[_wildcard][_other_models].<output>`. The main result is
-`gene_mapping_data.txt` (reads mapped to each resistance gene), alongside
-allele-level results and mapping statistics. The options are those of
-`rgi bwt`: `aligner` (`"kma"`, RGI's recommendation, or `"bowtie2"` or
-`"bwa"`), `include_wildcard` (also map to CARD's Resistomes & Variants
-data, which must be loaded too) and `include_other_models` (also map to
-CARD's variant, rRNA, knockout and overexpression models). The read
-alignments (BAM) are deleted unless `keep_bam = TRUE`; RGI suggests them for
-normalized abundance, since `rgi bwt` reports raw read counts.
-
-RGI's Perfect/Strict/Loose criteria, the nudge of Loose hits to Strict, and
-the sequence quality setting (the options of [RGI's web
-portal](https://card.mcmaster.ca/analyze/rgi)) belong to `rgi main`, which
-analyses assembled contigs or proteins rather than reads, so they don't apply
-here.
 
 ## Notes
 

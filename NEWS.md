@@ -1,3 +1,12 @@
+# sra2lab 0.3.4
+
+## Documentation
+
+* The README (the pkgdown home page) now covers RGI alongside the other
+  tools: `rgi_runs()` is step 8 of the example workflow, `rgi_local()` is in
+  "Local reads", RGI is set up and documented in steps 1 and 2, and the
+  separate RGI section after "Several pathways at once" is gone.
+
 # sra2lab 0.3.3
 
 ## Documentation
