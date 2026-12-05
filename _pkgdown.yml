@@ -30,11 +30,13 @@ reference:
     desc: >
       Download each SRA run in turn and sketch it with sourmash, profile its
       taxa with sylph, or profile its KEGG Orthology groups with
-      fmh-funprofiler.
+      fmh-funprofiler, or find antibiotic resistance genes by mapping its
+      reads to CARD with RGI.
     contents:
       - smash_runs
       - sylph_runs
       - funprofiler_runs
+      - rgi_runs
   - title: Stream SRA runs
     desc: >
       Sketch, profile or find resistance genes in SRA runs without saving
@@ -48,17 +50,10 @@ reference:
   - title: Process local reads
     desc: >
       Do the same for paired-end reads already on disk, found by specimen
-      ID. For antibiotic resistance genes in local reads, see `rgi_local()`,
-      documented with `rgi_runs()`.
+      ID, including antibiotic resistance genes with `rgi_local()`.
     contents:
       - local_reads
       - rgi_local
-  - title: Find antibiotic resistance genes
-    desc: >
-      Map SRA runs or local reads to the Comprehensive Antibiotic Resistance
-      Database (CARD) with RGI.
-    contents:
-      - rgi_reads
   - title: Run several pathways at once
     desc: >
       Run any combination of the sourmash, sylph, funprofiler and RGI

@@ -1,16 +1,15 @@
-#' Find antibiotic resistance genes in SRA runs or local reads with RGI
+#' Find antibiotic resistance genes in SRA runs with RGI
 #'
-#' `rgi_runs()` and `rgi_local()` map each sample's reads to the
-#' Comprehensive Antibiotic Resistance Database (CARD) with
-#' [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
-#' one sample at a time. `rgi_runs()` downloads each SRA run in `runs` (as in
-#' [smash_runs()]) and deletes the reads before moving on; `rgi_local()` finds
-#' each specimen's R1 and R2 files in `local_files` (as in [smash_local()]).
+#' `rgi_runs()` maps each SRA run's reads to the Comprehensive Antibiotic
+#' Resistance Database (CARD) with [RGI](https://github.com/arpcard/rgi)'s
+#' read-mapping command, `rgi bwt`, one run at a time. It downloads each run
+#' in `runs` (as in [smash_runs()]) and deletes the reads before moving on.
+#' [rgi_local()] does the same for paired-end reads already on disk.
 #'
-#' For each sample and aligner, `rgi bwt` (in `rgi_env`) aligns the reads to
+#' For each run and aligner, `rgi bwt` (in `rgi_env`) aligns the reads to
 #' CARD's reference sequences and writes, to `outdir`, files named
-#' `<id>_<aligner>[_wildcard][_other_models].<output>`, where `<id>` is the run
-#' accession or specimen ID, e.g. `data/rgi/SRR123456_kma.gene_mapping_data.txt`:
+#' `<run>_<aligner>[_wildcard][_other_models].<output>`, e.g.
+#' `data/rgi/SRR123456_kma.gene_mapping_data.txt`:
 #' \describe{
 #'   \item{`gene_mapping_data.txt`}{read mapping results at gene level (the
 #'     main result: reads mapped to each AMR gene family and gene).}
@@ -30,20 +29,19 @@
 #' sequence quality setting, which belong to `rgi main` and RGI's web portal
 #' (for assembled contigs or proteins, not reads).
 #'
-#' For SRA runs, each run is downloaded and its reads extracted into
+#' Each run is downloaded and its reads extracted into
 #' `working_file` as in [smash_runs()] (see there for the disk space needed,
 #' and for skipping compression with a plain `working_file` such as
 #' `"working_data.fastq"`). Both reads of a paired-end spot go into one
 #' interleaved file (`fasterq-dump --split-spot`), which `rgi bwt` gives to
 #' KMA as interleaved pairs (`kma -int`); Bowtie2 and BWA treat it as
-#' unpaired reads. For local reads, R1 and R2 are given to `rgi bwt` as a
-#' pair (`-1`, `-2`).
+#' unpaired reads.
 #'
 #' @section CARD reference data:
 #' `rgi bwt` needs CARD's reference data, annotated and loaded with RGI,
 #' before it can run. `card_db` is the `localDB` directory made by
 #' `rgi load --local`; RGI always looks for `localDB` in its working
-#' directory, so the functions run RGI from `card_db`'s parent directory. To
+#' directory, so the function runs RGI from `card_db`'s parent directory. To
 #' make one beside your other databases, one level above the analysis
 #' directory (the default, `../localDB`), run this there (see RGI's
 #' [rgi bwt documentation](https://github.com/arpcard/rgi/blob/master/docs/rgi_bwt.rst)):
@@ -62,17 +60,15 @@
 #' Variants (WildCARD) data loaded, as that documentation describes. With `card_db = NULL`, RGI uses the data loaded into `rgi_env`
 #' itself (`rgi load` without `--local`).
 #'
-#' Before downloading anything, both functions check that `card_db` has the
+#' Before downloading anything, `rgi_runs()` checks that `card_db` has the
 #' data that `include_wildcard` and `include_other_models` need. As with the
-#' other `*_runs()` and `*_local()` functions, samples whose output already
-#' exists are skipped unless `overwrite = TRUE` (outputs left unfinished by
-#' an interrupted, killed or crashed R session are made again), a sample that
-#' fails is
-#' reported with a warning and recorded as `"failed"`, and `quiet = TRUE`
-#' hides the tools' console output.
+#' other `*_runs()` functions, runs whose output already exists are skipped
+#' unless `overwrite = TRUE` (outputs left unfinished by an interrupted,
+#' killed or crashed R session are made again), a run that fails is reported
+#' with a warning and recorded as `"failed"`, and `quiet = TRUE` hides the
+#' tools' console output.
 #'
 #' @inheritParams smash_runs
-#' @inheritParams local_reads
 #' @param card_db The `localDB` directory of CARD data loaded with
 #'   `rgi load --local` (see "CARD reference data"), or `NULL` to use the
 #'   data loaded into `rgi_env`. Defaults to `"../localDB"`.
@@ -89,27 +85,26 @@
 #'   index. If `FALSE` (the default), they are deleted to save space.
 #' @param outdir Directory for the output files. Created if needed. Defaults
 #'   to `data/rgi`.
-#' @param threads Number of threads for `rgi bwt` (and, for `rgi_runs()`,
-#'   `fasterq-dump` and `pigz`).
+#' @param threads Number of threads for `rgi bwt`, `fasterq-dump` and
+#'   `pigz`.
 #' @param quiet If `TRUE`, hide the console output of `prefetch`,
 #'   `fasterq-dump` and `rgi`. Defaults to `FALSE`.
 #' @param overwrite If `TRUE`, run samples whose output already exists again.
 #'   If `FALSE` (the default), skip them.
-#' @param working_file Path of the temporary reads file for `rgi_runs()`.
+#' @param working_file Path of the temporary reads file.
 #'   If it ends in `.gz` (the default), the reads are compressed; otherwise
 #'   (e.g. `"working_data.fastq"`), they are written as plain FASTQ, which is
 #'   faster but takes several times the disk space.
 #' @param rgi_env Conda environment with RGI (see [setup_conda_rgi()]).
 #'
-#' @return A tibble with one row per sample and aligner, invisibly, with
-#'   columns `run_accession` (`rgi_runs()`) or `specimen_id` (`rgi_local()`),
-#'   `aligner`, `include_wildcard`, `include_other_models`, `gene_mapping`
+#' @return A tibble with one row per run and aligner, invisibly, with
+#'   columns `run_accession`, `aligner`, `include_wildcard`, `include_other_models`, `gene_mapping`
 #'   (path to the `gene_mapping_data.txt` file, `NA` if it failed; the other
 #'   outputs share its prefix), `status` (`"mapped"`, `"skipped"` or
 #'   `"failed"`) and `message` (why it failed, otherwise `NA`).
-#' @seealso [setup_conda_rgi()] to create the environment, and
-#'   [get_bioproject_runs()] to list the runs in a BioProject.
-#' @name rgi_reads
+#' @seealso [rgi_local()] for local reads, [setup_conda_rgi()] to create the
+#'   environment, and [get_bioproject_runs()] to list the runs in a
+#'   BioProject.
 #' @examples
 #' \dontrun{
 #' runs <- get_bioproject_runs("PRJNA123456")
@@ -117,19 +112,12 @@
 #' # data/rgi/SRR123456_kma.gene_mapping_data.txt, ...
 #' res <- rgi_runs(runs[runs$library_strategy == "WGS", ])
 #'
-#' # local read pairs, keeping the alignments
-#' specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
-#' res <- rgi_local(specimens, "fastq", keep_bam = TRUE)
-#'
 #' # combine the gene-level results
 #' genes <- do.call(rbind, lapply(seq_len(nrow(res)), function(i) {
 #'   g <- utils::read.delim(res$gene_mapping[i], check.names = FALSE)
-#'   if (nrow(g)) cbind(specimen_id = res$specimen_id[i], g)
+#'   if (nrow(g)) cbind(run_accession = res$run_accession[i], g)
 #' }))
 #' }
-NULL
-
-#' @rdname rgi_reads
 #' @export
 rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
                      include_wildcard = FALSE, include_other_models = FALSE,
@@ -158,7 +146,52 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
   invisible(result)
 }
 
-#' @rdname rgi_reads
+#' Find antibiotic resistance genes in local reads with RGI
+#'
+#' `rgi_local()` maps each specimen's paired-end reads to the Comprehensive
+#' Antibiotic Resistance Database (CARD) with
+#' [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
+#' one specimen at a time. It finds each specimen's R1 and R2 files in
+#' `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
+#' pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+#' files, how to read the results, and the CARD data needed.
+#'
+#' For each specimen and aligner, the outputs are written to `outdir` as
+#' `<specimen_id>_<aligner>[_wildcard][_other_models].<output>`, e.g.
+#' `data/rgi/S-01_kma.gene_mapping_data.txt`. Before mapping anything,
+#' `rgi_local()` checks that `card_db` has the data that `include_wildcard`
+#' and `include_other_models` need. Specimens whose output already exists are
+#' skipped unless `overwrite = TRUE`, a specimen that fails is reported with a
+#' warning and recorded as `"failed"`, and `quiet = TRUE` hides RGI's console
+#' output.
+#'
+#' @inheritSection rgi_runs CARD reference data
+#' @inheritParams rgi_runs
+#' @inheritParams local_reads
+#' @param threads Number of threads for `rgi bwt`.
+#' @param quiet If `TRUE`, hide the console output of `rgi`. Defaults to
+#'   `FALSE`.
+#'
+#' @return A tibble with one row per specimen and aligner, invisibly, with
+#'   columns `specimen_id`, `aligner`, `include_wildcard`,
+#'   `include_other_models`, `gene_mapping` (path to the
+#'   `gene_mapping_data.txt` file, `NA` if it failed; the other outputs share
+#'   its prefix), `status` (`"mapped"`, `"skipped"` or `"failed"`) and
+#'   `message` (why it failed, otherwise `NA`).
+#' @seealso [rgi_runs()] for SRA runs, [local_reads] for the other local
+#'   pathways, and [setup_conda_rgi()] to create the environment.
+#' @examples
+#' \dontrun{
+#' # local read pairs, keeping the alignments
+#' specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
+#' res <- rgi_local(specimens, "fastq", keep_bam = TRUE)
+#'
+#' # combine the gene-level results
+#' genes <- do.call(rbind, lapply(seq_len(nrow(res)), function(i) {
+#'   g <- utils::read.delim(res$gene_mapping[i], check.names = FALSE)
+#'   if (nrow(g)) cbind(specimen_id = res$specimen_id[i], g)
+#' }))
+#' }
 #' @export
 rgi_local <- function(specimens, local_files, card_db = "../localDB",
                       aligner = "kma", include_wildcard = FALSE,
