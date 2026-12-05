@@ -4,7 +4,7 @@ This vignette walks through a complete antibiotic resistance gene
 workflow with *sra2lab*: setting up an analysis directory, the conda
 environments and CARD’s reference data, listing the SRA runs of a
 BioProject, mapping them to CARD with
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md),
 and combining and inspecting the results in R.
 
 The example BioProject is
@@ -22,12 +22,12 @@ finds antibiotic resistance genes using the [Comprehensive Antibiotic
 Resistance Database (CARD)](https://card.mcmaster.ca/). Its read-mapping
 command, `rgi bwt`, aligns a metagenome’s reads to CARD’s reference
 sequences and reports how many reads map to each resistance gene.
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 downloads each SRA run in turn, maps it, and deletes the reads before
 moving on, so only one run’s reads are on disk at a time.
 
 > **Read-level results only.**
-> [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+> [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 > gives *read-level* results: `rgi bwt` aligns each read to CARD with
 > KMA, a k-mer-based aligner, and counts the reads that map to each
 > gene. It does not assemble reads into contigs or run `rgi main`, the
@@ -48,7 +48,7 @@ You need:
   if yours is elsewhere.
 - **CARD’s reference data**, downloaded from CARD and loaded with RGI
   (step 3). **This is essential: RGI ships without it, and
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   stops before downloading any reads if it can’t find it.** This
   vignette uses CARD 4.0.2. The loaded data and its indexes take about
   80 MB.
@@ -64,7 +64,7 @@ paths relative to the working directory: run metadata and results go
 under `data/`, and environment specifications under `methods/`. RGI
 always looks for its data in a directory called `localDB`, and by
 default
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 uses the one *above* the working directory, so a layout like this keeps
 one copy of CARD’s data for many analyses:
 
@@ -91,7 +91,7 @@ setwd(analysis_dir)
 
 ## 2. Set up and document the conda environments
 
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 uses two environments: `sra_env` (the SRA Toolkit, to download reads,
 and EDirect, to query NCBI) and `rgi_env` (RGI, with the KMA, Bowtie2
 and BWA aligners and the Jellyfish k-mer counter it needs). Each only
@@ -138,12 +138,12 @@ and recreate the environment later with
 
 **Don’t skip this step.** RGI is installed without any reference data,
 so before
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 can map anything you need to download CARD’s data and load it with RGI.
 It only needs doing once per computer (and again whenever you want a
 newer CARD release), in the directory *above* your analysis directories,
 where
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 looks for it by default.
 
 In a terminal:
@@ -183,7 +183,7 @@ conda run -n rgi_env rgi database --version --local
 ```
 
 If `localDB` is missing, or isn’t where `card_db` points,
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 stops straight away, before downloading anything:
 
 ``` r
@@ -260,11 +260,11 @@ to_map[, c("run_accession", "isolation_source", "host_subject_id", "size")]
 
 To map the whole BioProject instead, pass `runs` itself (or any filtered
 version of it) to
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md).
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md).
 
 ## 5. Map the runs to CARD with RGI
 
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 takes the run table (it needs only the `run_accession` column) and, for
 each run, downloads the run with `prefetch`, extracts its reads with
 `fasterq-dump`, maps them to CARD with `rgi bwt`, and writes RGI’s
@@ -341,7 +341,7 @@ and the sequence quality setting (offered by CARD’s [RGI web
 portal](https://card.mcmaster.ca/analyze/rgi)) belong to `rgi main`,
 which analyses assembled contigs or proteins, so they don’t apply to
 `rgi bwt` or to
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md).
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md).
 
 As with the other `*_runs()` functions:
 
@@ -668,9 +668,9 @@ RGI can find resistance genes in metagenomes in two ways ([RGI
 documentation](https://github.com/arpcard/rgi)):
 
 - **Read level (`rgi bwt`, used by
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   and
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)).**
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)).**
   Each read is aligned to CARD’s reference sequences with KMA, a
   k-mer-based aligner (or Bowtie2 or BWA), and reads are counted per
   gene. This is sensitive, works at low sequencing depth, and gives
@@ -694,11 +694,11 @@ shows a fuller approach: after quality filtering and removing host
 and contig assembly (SPAdes) followed by `rgi main`, and combines the
 two, also predicting each gene’s pathogen of origin. To follow that
 approach, use
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 results for screening and abundance, and confirm genes of interest with
 assembly and `rgi main`, for example in CZ ID or with your own assembly
 pipeline. Note also that
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 maps all reads, without quality filtering or host read removal, so host
 reads count toward each run’s total in the RPKM calculation above.
 
@@ -707,7 +707,7 @@ reads count toward each run’s total in the RPKM calculation above.
 - Map the rest of the BioProject with `rgi_runs(runs)`; already mapped
   runs are skipped.
 - Map reads you already have on disk with
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md),
   which finds each specimen’s R1 and R2 files by specimen ID and gives
   them to RGI as pairs.
 - Get taxonomic or functional profiles from the same downloads with

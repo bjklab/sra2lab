@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +71,7 @@
     
 <p>The <code>*_local()</code> functions (<code><a href="../reference/local_reads.html">smash_local()</a></code>,
 <code><a href="../reference/local_reads.html">sylph_local()</a></code>, <code><a href="../reference/local_reads.html">funprofiler_local()</a></code>,
-<code><a href="../reference/rgi_reads.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>) process
+<code><a href="../reference/rgi_local.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>) process
 one specimen at a time. sylph and RGI can use several processors for
 each specimen (<code>threads</code>), but <code>sourmash sketch</code>
 and <code>funcprofiler</code> use about one each, so
@@ -171,7 +171,7 @@ they can share <code>outdir</code>. What else each function needs:</p>
 memory.</td>
 </tr>
 <tr class="even">
-<td><code><a href="../reference/rgi_reads.html">rgi_local()</a></code></td>
+<td><code><a href="../reference/rgi_local.html">rgi_local()</a></code></td>
 <td>Split <code>threads</code> between the groups, and check
 memory.</td>
 </tr>
@@ -233,7 +233,7 @@ groups, or run these functions as a single call.</p>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/list_c.html" class="external-link">list_rbind</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">plan</span><span class="op">(</span><span class="va">sequential</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/rgi_reads.html">rgi_local()</a></code> is the same, with
+<p><code><a href="../reference/rgi_local.html">rgi_local()</a></code> is the same, with
 <code>card_db = normalizePath("../localDB")</code>.</p>
 </div>
 <div class="section level3">

@@ -1,5 +1,19 @@
 # Changelog
 
+## sra2lab 0.3.3
+
+### Documentation
+
+- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
+  and
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
+  now have their own help pages. In the pkgdown reference,
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
+  is listed under “Process SRA runs” and
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
+  under “Process local reads”, replacing the separate “Find antibiotic
+  resistance genes” section.
+
 ## sra2lab 0.3.2
 
 ### Documentation
@@ -7,10 +21,8 @@
 - The `local_reads` help page
   ([`?smash_local`](https://bjklab.github.io/sra2lab/reference/local_reads.md))
   and the pkgdown reference’s “Process local reads” section now point to
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
-  which is documented with
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
-  and to
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
+  and
   [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md).
 
 ## sra2lab 0.3.1
@@ -29,7 +41,7 @@
   and shared-out `threads` and enough memory for
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   and
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)).
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)).
   The package’s functions are unchanged.
 
 ## sra2lab 0.3.0
@@ -129,7 +141,7 @@
   [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md),
   [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
   and
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md),
   but stream each run’s reads with
   `fastq-dump -Z --split-spot --skip-technical` straight into the tool,
   so no reads are written to disk.
@@ -180,11 +192,11 @@
   [`vignette("rgi-workflow")`](https://bjklab.github.io/sra2lab/articles/rgi-workflow.md),
   walks through finding antibiotic resistance genes in BioProject
   PRJNA1556220 with
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md):
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md):
   downloading and loading the CARD database (an essential step), mapping
   reads, and normalising, filtering and plotting the results, which ship
   with the package. It explains that
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   gives read-level (k-mer-based alignment) results only, not the
   contig-based results of `rgi main`, and points to the RGI
   documentation, CARD’s RGI web portal and CZ ID’s AMR pipeline.
@@ -219,9 +231,9 @@
   Resistance Gene Identifier (RGI), including the Jellyfish k-mer
   counter (`kmer-jellyfish`) that RGI needs.
 
-- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   and
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
   find antibiotic resistance genes by mapping reads to the Comprehensive
   Antibiotic Resistance Database (CARD) with `rgi bwt`, writing to
   `data/rgi/`. They check before downloading anything that the CARD data

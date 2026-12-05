@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,7 +98,7 @@
       </dl></div><div class="section level2">
       <h2 id="process-sra-runs">Process SRA runs<a class="anchor" aria-label="anchor" href="#process-sra-runs"></a></h2>
 
-      <div class="section-desc"><p>Download each SRA run in turn and sketch it with sourmash, profile its taxa with sylph, or profile its KEGG Orthology groups with fmh-funprofiler.</p></div>
+      <div class="section-desc"><p>Download each SRA run in turn and sketch it with sourmash, profile its taxa with sylph, or profile its KEGG Orthology groups with fmh-funprofiler, or find antibiotic resistance genes by mapping its reads to CARD with RGI.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -125,6 +125,13 @@
 
         </dt>
         <dd>Functionally profile SRA runs with fmh-funprofiler, one run at a time</dd>
+
+        <dt>
+
+          <code><a href="rgi_runs.html">rgi_runs()</a></code>
+
+        </dt>
+        <dd>Find antibiotic resistance genes in SRA runs with RGI</dd>
       </dl></div><div class="section level2">
       <h2 id="stream-sra-runs">Stream SRA runs<a class="anchor" aria-label="anchor" href="#stream-sra-runs"></a></h2>
 
@@ -165,7 +172,7 @@
       </dl></div><div class="section level2">
       <h2 id="process-local-reads">Process local reads<a class="anchor" aria-label="anchor" href="#process-local-reads"></a></h2>
 
-      <div class="section-desc"><p>Do the same for paired-end reads already on disk, found by specimen ID. For antibiotic resistance genes in local reads, see <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>, documented with <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>.</p></div>
+      <div class="section-desc"><p>Do the same for paired-end reads already on disk, found by specimen ID, including antibiotic resistance genes with <code><a href="../reference/rgi_local.html">rgi_local()</a></code>.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -181,26 +188,10 @@
 
         <dt>
 
-          <code><a href="rgi_reads.html">rgi_runs()</a></code> <code><a href="rgi_reads.html">rgi_local()</a></code>
+          <code><a href="rgi_local.html">rgi_local()</a></code>
 
         </dt>
-        <dd>Find antibiotic resistance genes in SRA runs or local reads with RGI</dd>
-      </dl></div><div class="section level2">
-      <h2 id="find-antibiotic-resistance-genes">Find antibiotic resistance genes<a class="anchor" aria-label="anchor" href="#find-antibiotic-resistance-genes"></a></h2>
-
-      <div class="section-desc"><p>Map SRA runs or local reads to the Comprehensive Antibiotic Resistance Database (CARD) with RGI.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="rgi_reads.html">rgi_runs()</a></code> <code><a href="rgi_reads.html">rgi_local()</a></code>
-
-        </dt>
-        <dd>Find antibiotic resistance genes in SRA runs or local reads with RGI</dd>
+        <dd>Find antibiotic resistance genes in local reads with RGI</dd>
       </dl></div><div class="section level2">
       <h2 id="run-several-pathways-at-once">Run several pathways at once<a class="anchor" aria-label="anchor" href="#run-several-pathways-at-once"></a></h2>
 

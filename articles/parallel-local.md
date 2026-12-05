@@ -4,7 +4,7 @@ The `*_local()` functions
 ([`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
 [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
 [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
-[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
 and
 [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md))
 process one specimen at a time. sylph and RGI can use several processors
@@ -104,7 +104,7 @@ can share `outdir`. What else each function needs:
 | [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md) | Nothing else: use it as above. |
 | [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md) | Give each group its own `working_file`. |
 | [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md) | Split `threads` between the groups, and check memory. |
-| [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md) | Split `threads` between the groups, and check memory. |
+| [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md) | Split `threads` between the groups, and check memory. |
 | [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md) | Its own `working_file` for each group, split `threads`, and keep `parallel = FALSE`. |
 
 ### `funprofiler_local()`: one working file per group
@@ -162,7 +162,7 @@ res <- future_map(specimen_list, \(x) sra2lab::sylph_local(
 plan(sequential)
 ```
 
-[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
 is the same, with `card_db = normalizePath("../localDB")`.
 
 ### `multiprocess_local()`

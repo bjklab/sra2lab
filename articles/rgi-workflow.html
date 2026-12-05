@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,7 @@
 <p>This vignette walks through a complete antibiotic resistance gene
 workflow with <em>sra2lab</em>: setting up an analysis directory, the
 conda environments and CARD’s reference data, listing the SRA runs of a
-BioProject, mapping them to CARD with <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>, and
+BioProject, mapping them to CARD with <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>, and
 combining and inspecting the results in R.</p>
 <p>The example BioProject is <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220" class="external-link">PRJNA1556220</a>,
 “Microbiome changes in the peri-heart transplant setting”: 67 paired-end
@@ -85,11 +85,11 @@ the results can be compared.</p>
 Identifier (RGI)</a> finds antibiotic resistance genes using the <a href="https://card.mcmaster.ca/" class="external-link">Comprehensive Antibiotic Resistance
 Database (CARD)</a>. Its read-mapping command, <code>rgi bwt</code>,
 aligns a metagenome’s reads to CARD’s reference sequences and reports
-how many reads map to each resistance gene. <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>
+how many reads map to each resistance gene. <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>
 downloads each SRA run in turn, maps it, and deletes the reads before
 moving on, so only one run’s reads are on disk at a time.</p>
 <blockquote>
-<p><strong>Read-level results only.</strong> <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>
+<p><strong>Read-level results only.</strong> <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>
 gives <em>read-level</em> results: <code>rgi bwt</code> aligns each read
 to CARD with KMA, a k-mer-based aligner, and counts the reads that map
 to each gene. It does not assemble reads into contigs or run
@@ -110,7 +110,7 @@ default; see <code><a href="../reference/conda_bin.html">?conda_bin</a></code> i
 <li>
 <strong>CARD’s reference data</strong>, downloaded from CARD and
 loaded with RGI (step 3). <strong>This is essential: RGI ships without
-it, and <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> stops before downloading any reads if it
+it, and <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> stops before downloading any reads if it
 can’t find it.</strong> This vignette uses CARD 4.0.2. The loaded data
 and its indexes take about 80 MB.</li>
 <li>
@@ -128,7 +128,7 @@ write to paths relative to the working directory: run metadata and
 results go under <code>data/</code>, and environment specifications
 under <code>methods/</code>. RGI always looks for its data in a
 directory called <code>localDB</code>, and by default
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> uses the one <em>above</em> the working
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> uses the one <em>above</em> the working
 directory, so a layout like this keeps one copy of CARD’s data for many
 analyses:</p>
 <pre><code>~/projects/
@@ -151,7 +151,7 @@ create an RStudio project there, which does the same):</p>
 <div class="section level2">
 <h2 id="set-up-and-document-the-conda-environments">2. Set up and document the conda environments<a class="anchor" aria-label="anchor" href="#set-up-and-document-the-conda-environments"></a>
 </h2>
-<p><code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> uses two environments: <code>sra_env</code>
+<p><code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> uses two environments: <code>sra_env</code>
 (the SRA Toolkit, to download reads, and EDirect, to query NCBI) and
 <code>rgi_env</code> (RGI, with the KMA, Bowtie2 and BWA aligners and
 the Jellyfish k-mer counter it needs). Each only needs to be created
@@ -190,11 +190,11 @@ versions and recreate the environment later with
 <h2 id="download-and-load-the-card-database-essential">3. Download and load the CARD database (essential)<a class="anchor" aria-label="anchor" href="#download-and-load-the-card-database-essential"></a>
 </h2>
 <p><strong>Don’t skip this step.</strong> RGI is installed without any
-reference data, so before <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> can map anything you
+reference data, so before <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> can map anything you
 need to download CARD’s data and load it with RGI. It only needs doing
 once per computer (and again whenever you want a newer CARD release), in
 the directory <em>above</em> your analysis directories, where
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> looks for it by default.</p>
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> looks for it by default.</p>
 <p>In a terminal:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="bu">cd</span> ~/projects                              <span class="co"># the directory above the analysis</span></span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
@@ -225,10 +225,10 @@ CARD version as well as the RGI version:</p>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="ex">conda</span> run <span class="at">-n</span> rgi_env rgi database <span class="at">--version</span> <span class="at">--local</span></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; 4.0.2</span></span></code></pre></div>
 <p>If <code>localDB</code> is missing, or isn’t where
-<code>card_db</code> points, <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> stops straight
+<code>card_db</code> points, <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> stops straight
 away, before downloading anything:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/rgi_reads.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_map</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/rgi_runs.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_map</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Error: CARD database not found: ../localDB. Load CARD with `rgi load --local` (see ?rgi_runs).</span></span></code></pre></div>
 <p>It also checks that <code>localDB</code> has the data the chosen
 options need. The <code>--card_annotation_all_models</code> file is only
@@ -287,18 +287,18 @@ type:</p>
 <span><span class="co">#&gt; 7   SRR41520894       Stool Swab         GOL_018  489008698</span></span>
 <span><span class="co">#&gt; 8   SRR41520884       Stool Swab         GOL_003  493557313</span></span></code></pre></div>
 <p>To map the whole BioProject instead, pass <code>runs</code> itself
-(or any filtered version of it) to <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>.</p>
+(or any filtered version of it) to <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="map-the-runs-to-card-with-rgi">5. Map the runs to CARD with RGI<a class="anchor" aria-label="anchor" href="#map-the-runs-to-card-with-rgi"></a>
 </h2>
-<p><code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> takes the run table (it needs only the
+<p><code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> takes the run table (it needs only the
 <code>run_accession</code> column) and, for each run, downloads the run
 with <code>prefetch</code>, extracts its reads with
 <code>fasterq-dump</code>, maps them to CARD with <code>rgi bwt</code>,
 and writes RGI’s results to <code>data/rgi/</code>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rgi_reads.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_map</span>, card_db <span class="op">=</span> <span class="st">"../localDB"</span>, threads <span class="op">=</span> <span class="fl">6</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rgi_runs.html">rgi_runs</a></span><span class="op">(</span><span class="va">to_map</span>, card_db <span class="op">=</span> <span class="st">"../localDB"</span>, threads <span class="op">=</span> <span class="fl">6</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: downloading (prefetch) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: extracting and compressing reads (fasterq-dump) ...</span></span>
 <span><span class="co">#&gt; [1/8] SRR41520897: mapping reads to CARD (kma) ...</span></span>
@@ -393,7 +393,7 @@ them with care.</li>
 Strict, and the sequence quality setting (offered by CARD’s <a href="https://card.mcmaster.ca/analyze/rgi" class="external-link">RGI web portal</a>) belong
 to <code>rgi main</code>, which analyses assembled contigs or proteins,
 so they don’t apply to <code>rgi bwt</code> or to
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>.</p>
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>.</p>
 <p>As with the other <code>*_runs()</code> functions:</p>
 <ul>
 <li>
@@ -730,7 +730,7 @@ ordination:</p>
 <ul>
 <li>
 <strong>Read level (<code>rgi bwt</code>, used by
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>).</strong> Each
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> and <code><a href="../reference/rgi_local.html">rgi_local()</a></code>).</strong> Each
 read is aligned to CARD’s reference sequences with KMA, a k-mer-based
 aligner (or Bowtie2 or BWA), and reads are counted per gene. This is
 sensitive, works at low sequencing depth, and gives abundances, but each
@@ -754,10 +754,10 @@ filtering and removing host (human) reads, it runs both read-level
 alignment (<code>rgi bwt</code>, with KMA) and contig assembly (SPAdes)
 followed by <code>rgi main</code>, and combines the two, also predicting
 each gene’s pathogen of origin. To follow that approach, use
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> results for screening and abundance, and confirm
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> results for screening and abundance, and confirm
 genes of interest with assembly and <code>rgi main</code>, for example
 in CZ ID or with your own assembly pipeline. Note also that
-<code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> maps all reads, without quality filtering or
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> maps all reads, without quality filtering or
 host read removal, so host reads count toward each run’s total in the
 RPKM calculation above.</p>
 </div>
@@ -767,7 +767,7 @@ RPKM calculation above.</p>
 <ul>
 <li>Map the rest of the BioProject with <code>rgi_runs(runs)</code>;
 already mapped runs are skipped.</li>
-<li>Map reads you already have on disk with <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>,
+<li>Map reads you already have on disk with <code><a href="../reference/rgi_local.html">rgi_local()</a></code>,
 which finds each specimen’s R1 and R2 files by specimen ID and gives
 them to RGI as pairs.</li>
 <li>Get taxonomic or functional profiles from the same downloads with

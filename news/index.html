@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,17 +42,25 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.3" id="sra2lab-033">sra2lab 0.3.3<a class="anchor" aria-label="anchor" href="#sra2lab-033"></a></h2>
+<div class="section level3">
+<h3 id="documentation-0-3-3">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-3"></a></h3>
+<ul><li>
+<code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> and <code><a href="../reference/rgi_local.html">rgi_local()</a></code> now have their own help pages. In the pkgdown reference, <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> is listed under “Process SRA runs” and <code><a href="../reference/rgi_local.html">rgi_local()</a></code> under “Process local reads”, replacing the separate “Find antibiotic resistance genes” section.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.2" id="sra2lab-032">sra2lab 0.3.2<a class="anchor" aria-label="anchor" href="#sra2lab-032"></a></h2>
 <div class="section level3">
 <h3 id="documentation-0-3-2">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-2"></a></h3>
-<ul><li>The <code>local_reads</code> help page (<code><a href="../reference/local_reads.html">?smash_local</a></code>) and the pkgdown reference’s “Process local reads” section now point to <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>, which is documented with <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>, and to <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>.</li>
+<ul><li>The <code>local_reads</code> help page (<code><a href="../reference/local_reads.html">?smash_local</a></code>) and the pkgdown reference’s “Process local reads” section now point to <code><a href="../reference/rgi_local.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>.</li>
 </ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.1" id="sra2lab-031">sra2lab 0.3.1<a class="anchor" aria-label="anchor" href="#sra2lab-031"></a></h2>
 <div class="section level3">
 <h3 id="documentation-0-3-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-3-1"></a></h3>
-<ul><li>New vignette, “Processing local reads in parallel” (<code><a href="../articles/parallel-local.html">vignette("parallel-local")</a></code>): how to speed up the <code>*_local()</code> functions by splitting the specimens into groups and running each group in its own R session with <code>furrr::future_map()</code>, with what each function needs (its own <code>working_file</code> for <code><a href="../reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>, and shared-out <code>threads</code> and enough memory for <code><a href="../reference/local_reads.html">sylph_local()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_local()</a></code>). The package’s functions are unchanged.</li>
+<ul><li>New vignette, “Processing local reads in parallel” (<code><a href="../articles/parallel-local.html">vignette("parallel-local")</a></code>): how to speed up the <code>*_local()</code> functions by splitting the specimens into groups and running each group in its own R session with <code>furrr::future_map()</code>, with what each function needs (its own <code>working_file</code> for <code><a href="../reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>, and shared-out <code>threads</code> and enough memory for <code><a href="../reference/local_reads.html">sylph_local()</a></code> and <code><a href="../reference/rgi_local.html">rgi_local()</a></code>). The package’s functions are unchanged.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -97,7 +105,7 @@
 <div class="section level3">
 <h3 id="new-features-0-2-4">New features<a class="anchor" aria-label="anchor" href="#new-features-0-2-4"></a></h3>
 <ul><li>
-<code><a href="../reference/smash_stream.html">smash_stream()</a></code>, <code><a href="../reference/sylph_stream.html">sylph_stream()</a></code>, <code><a href="../reference/funprofiler_stream.html">funprofiler_stream()</a></code> and <code><a href="../reference/rgi_stream.html">rgi_stream()</a></code> work like <code><a href="../reference/smash_runs.html">smash_runs()</a></code>, <code><a href="../reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>, but stream each run’s reads with <code>fastq-dump -Z --split-spot --skip-technical</code> straight into the tool, so no reads are written to disk. <code><a href="../reference/smash_stream.html">smash_stream()</a></code> pipes them into <code>sourmash sketch dna</code>; the others pass them through a named pipe (FIFO). They take the same arguments (apart from <code>working_file</code>), write the same output files, and skip outputs made by their <code>*_runs()</code> twins, and the other way round. A stream that fails or is cut off fails the run, rather than leaving an output made from part of its reads. Their documentation notes that they need a steady internet connection, and are more likely to fail than the <code>*_runs()</code> functions on an unreliable one.</li>
+<code><a href="../reference/smash_stream.html">smash_stream()</a></code>, <code><a href="../reference/sylph_stream.html">sylph_stream()</a></code>, <code><a href="../reference/funprofiler_stream.html">funprofiler_stream()</a></code> and <code><a href="../reference/rgi_stream.html">rgi_stream()</a></code> work like <code><a href="../reference/smash_runs.html">smash_runs()</a></code>, <code><a href="../reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code> and <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>, but stream each run’s reads with <code>fastq-dump -Z --split-spot --skip-technical</code> straight into the tool, so no reads are written to disk. <code><a href="../reference/smash_stream.html">smash_stream()</a></code> pipes them into <code>sourmash sketch dna</code>; the others pass them through a named pipe (FIFO). They take the same arguments (apart from <code>working_file</code>), write the same output files, and skip outputs made by their <code>*_runs()</code> twins, and the other way round. A stream that fails or is cut off fails the run, rather than leaving an output made from part of its reads. Their documentation notes that they need a steady internet connection, and are more likely to fail than the <code>*_runs()</code> functions on an unreliable one.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -119,7 +127,7 @@
 <h2 class="pkg-version" data-toc-text="0.2.1" id="sra2lab-021">sra2lab 0.2.1<a class="anchor" aria-label="anchor" href="#sra2lab-021"></a></h2>
 <div class="section level3">
 <h3 id="documentation-0-2-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-1"></a></h3>
-<ul><li><p>A third vignette, <code><a href="../articles/rgi-workflow.html">vignette("rgi-workflow")</a></code>, walks through finding antibiotic resistance genes in BioProject PRJNA1556220 with <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>: downloading and loading the CARD database (an essential step), mapping reads, and normalising, filtering and plotting the results, which ship with the package. It explains that <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> gives read-level (k-mer-based alignment) results only, not the contig-based results of <code>rgi main</code>, and points to the RGI documentation, CARD’s RGI web portal and CZ ID’s AMR pipeline.</p></li>
+<ul><li><p>A third vignette, <code><a href="../articles/rgi-workflow.html">vignette("rgi-workflow")</a></code>, walks through finding antibiotic resistance genes in BioProject PRJNA1556220 with <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>: downloading and loading the CARD database (an essential step), mapping reads, and normalising, filtering and plotting the results, which ship with the package. It explains that <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> gives read-level (k-mer-based alignment) results only, not the contig-based results of <code>rgi main</code>, and points to the RGI documentation, CARD’s RGI web portal and CZ ID’s AMR pipeline.</p></li>
 <li><p>The README and pkgdown site list the new vignette.</p></li>
 </ul></div>
 </div>
@@ -130,7 +138,7 @@
 <ul><li><p><code><a href="../reference/local_reads.html">smash_local()</a></code>, <code><a href="../reference/local_reads.html">sylph_local()</a></code> and <code><a href="../reference/local_reads.html">funprofiler_local()</a></code> sketch and profile paired-end reads already on disk. They take a table of specimen IDs and a directory of FASTQ files, find each specimen’s R1 and R2 files (as lv2sra does), and write the same outputs as the <code>*_runs()</code> functions, named by specimen ID.</p></li>
 <li><p><code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> run any combination of the sourmash, sylph, funprofiler and RGI pathways (<code>process_path</code>) on each SRA run or read pair, from a single download. Their outputs are the same files the single-pathway functions write, so either can skip the other’s outputs.</p></li>
 <li><p><code><a href="../reference/setup_conda.html">setup_conda_rgi()</a></code> and <code><a href="../reference/document_conda.html">document_conda_rgi()</a></code> create and document a conda environment (<code>rgi_env</code>) for the CARD Resistance Gene Identifier (RGI), including the Jellyfish k-mer counter (<code>kmer-jellyfish</code>) that RGI needs.</p></li>
-<li><p><code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> and <code><a href="../reference/rgi_reads.html">rgi_local()</a></code> find antibiotic resistance genes by mapping reads to the Comprehensive Antibiotic Resistance Database (CARD) with <code>rgi bwt</code>, writing to <code>data/rgi/</code>. They check before downloading anything that the CARD data loaded in <code>card_db</code> (default <code>../localDB</code>) supports the chosen options, and delete the BAM alignments unless <code>keep_bam = TRUE</code>.</p></li>
+<li><p><code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> and <code><a href="../reference/rgi_local.html">rgi_local()</a></code> find antibiotic resistance genes by mapping reads to the Comprehensive Antibiotic Resistance Database (CARD) with <code>rgi bwt</code>, writing to <code>data/rgi/</code>. They check before downloading anything that the CARD data loaded in <code>card_db</code> (default <code>../localDB</code>) supports the chosen options, and delete the BAM alignments unless <code>keep_bam = TRUE</code>.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-0-2-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-0"></a></h3>

@@ -37,7 +37,8 @@ List the SRA runs in a BioProject, with their BioSample metadata.
 
 Download each SRA run in turn and sketch it with sourmash, profile its
 taxa with sylph, or profile its KEGG Orthology groups with
-fmh-funprofiler.
+fmh-funprofiler, or find antibiotic resistance genes by mapping its
+reads to CARD with RGI.
 
 - [`smash_runs()`](https://bjklab.github.io/sra2lab/reference/smash_runs.md)
   : Sketch SRA runs with sourmash, one run at a time
@@ -46,6 +47,8 @@ fmh-funprofiler.
 - [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
   : Functionally profile SRA runs with fmh-funprofiler, one run at a
   time
+- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
+  : Find antibiotic resistance genes in SRA runs with RGI
 
 ## Stream SRA runs
 
@@ -65,28 +68,16 @@ internet connection.
 
 ## Process local reads
 
-Do the same for paired-end reads already on disk, found by specimen ID.
-For antibiotic resistance genes in local reads, see
-[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
-documented with
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md).
+Do the same for paired-end reads already on disk, found by specimen ID,
+including antibiotic resistance genes with
+[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md).
 
 - [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   : Sketch, profile or functionally profile local paired-end reads
-- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
-  : Find antibiotic resistance genes in SRA runs or local reads with RGI
-
-## Find antibiotic resistance genes
-
-Map SRA runs or local reads to the Comprehensive Antibiotic Resistance
-Database (CARD) with RGI.
-
-- [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
-  : Find antibiotic resistance genes in SRA runs or local reads with RGI
+- [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
+  : Find antibiotic resistance genes in local reads with RGI
 
 ## Run several pathways at once
 

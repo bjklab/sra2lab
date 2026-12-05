@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,7 @@ in more detail.</p>
 <h2 id="why-one-pass">Why one pass?<a class="anchor" aria-label="anchor" href="#why-one-pass"></a>
 </h2>
 <p>Running <code><a href="../reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code>
-and <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code> one after another downloads every run three
+and <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code> one after another downloads every run three
 times. Downloading usually takes far longer than the analyses
 themselves, so <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> downloads each run once,
 runs every chosen pathway on it, and deletes the reads before moving on.
@@ -772,7 +772,7 @@ analysis (below) can link genes to the genomes that carry them.</p>
 <div class="section level2">
 <h2 id="a-note-on-the-rgi-results">A note on the RGI results<a class="anchor" aria-label="anchor" href="#a-note-on-the-rgi-results"></a>
 </h2>
-<p><code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code>, like <code><a href="../reference/rgi_reads.html">rgi_runs()</a></code>, gives
+<p><code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code>, like <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>, gives
 <em>read-level</em> resistance gene results: <code>rgi bwt</code> aligns
 each read to CARD with KMA, a k-mer-based aligner, and counts reads per
 gene. It does not assemble contigs or run <code>rgi main</code>, the

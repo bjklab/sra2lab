@@ -11,7 +11,7 @@ or profiles their KEGG Orthology (KO) content with fmh-funprofiler
 ([`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)),
 or finds their antibiotic resistance genes with the CARD Resistance Gene
 Identifier
-([`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)),
+([`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)),
 one run at a time, so a whole BioProject can be processed without
 storing all of its reads locally.
 [`smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.md),
@@ -25,7 +25,7 @@ straight into the tool.
 [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
 [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
 and
-[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
 do the same for paired-end reads you already have on disk, found by
 specimen ID, and
 [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
@@ -119,8 +119,8 @@ Each function runs its tools in a conda environment, which the matching
 | [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md) | `funprofiler_env` | [`setup_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 | [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md) | `sra_env`, plus the environment of each pathway in `process_path` | as above |
 | [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md) | the environment of each pathway in `process_path` | as above |
-| [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md) | `sra_env`, `rgi_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
-| [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md) | `rgi_env` | [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md) | `sra_env`, `rgi_env` | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md), [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
+| [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md) | `rgi_env` | [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) |
 
 Creating the environments downloads the tools from the conda-forge and
 bioconda channels;
@@ -134,7 +134,7 @@ is missing.
 [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md),
 [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
 and
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 (and their `*_local()` versions) each need a reference database, which
 must be downloaded separately. None is installed by the package. Each
 function stops with an error before downloading any reads if its
@@ -174,13 +174,13 @@ database isn’t found.
   checks that the database has each requested `k` and that `scaled` is
   not smaller than the database’s.
 
-- **[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md):
+- **[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md):
   CARD reference data, loaded with RGI.** RGI needs CARD’s data
   annotated and loaded into a `localDB` directory. The default,
   `card_db = "../localDB"`, expects it in the directory above your
   working directory; see [Antibiotic resistance genes with
   RGI](#antibiotic-resistance-genes-with-rgi) for how to make it.
-  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+  [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   checks that it holds the data the chosen options need.
 
 To use a database somewhere else, or a different one, pass its path as
@@ -445,7 +445,7 @@ and
 [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)’s.
 [`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)
 found the same 133 genes as
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md),
 with the same total read count and the same completely mapped reads for
 every gene, but 39 genes had 1–3 more reads with flanking sequence. That
 is ordinary run-to-run variation in `rgi bwt`, not streaming: mapping
@@ -645,7 +645,7 @@ the same files as
 [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md),
 [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
 and
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 (or the `*_local()` functions), so outputs made one way are skipped the
 other. The default `process_path` is the first three; add `"rgi"` to map
 reads to CARD as well (which needs CARD’s data loaded, see [Antibiotic
@@ -663,9 +663,9 @@ outputs fail.
 
 ## Antibiotic resistance genes with RGI
 
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 and
-[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
 find antibiotic resistance genes in reads by mapping them to the
 [Comprehensive Antibiotic Resistance Database
 (CARD)](https://card.mcmaster.ca/) with
@@ -704,7 +704,7 @@ genes <- read.delim(res$gene_mapping[1], check.names = FALSE)
 ```
 
 For each run,
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 writes `rgi bwt`’s results to `data/rgi/`, named
 `<SRR>_<aligner>[_wildcard][_other_models].<output>`. The main result is
 `gene_mapping_data.txt` (reads mapped to each resistance gene),
@@ -765,8 +765,8 @@ it runs:
     2024;40(Suppl 2):ii165–ii173.
     <https://doi.org/10.1093/bioinformatics/btae397>
 - **RGI and CARD**
-  ([`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
-  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)):
+  ([`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md),
+  [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)):
   - Alcock BP, Huynh W, Chalil R, et al. CARD 2023: expanded curation,
     support for machine learning, and resistome prediction at the
     Comprehensive Antibiotic Resistance Database. *Nucleic Acids

@@ -35,7 +35,7 @@ Running
 [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md),
 [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
 and
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md)
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
 one after another downloads every run three times. Downloading usually
 takes far longer than the analyses themselves, so
 [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
@@ -768,7 +768,7 @@ to the genomes that carry them.
 
 [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md),
 like
-[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_reads.md),
+[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md),
 gives *read-level* resistance gene results: `rgi bwt` aligns each read
 to CARD with KMA, a k-mer-based aligner, and counts reads per gene. It
 does not assemble contigs or run `rgi main`, the contig-based analysis
