@@ -1,5 +1,25 @@
 # Changelog
 
+## sra2lab 0.4.2
+
+- On Windows,
+  [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md),
+  [`setup_conda_sylph()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
+  and
+  [`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md)
+  now stop with an error that explains why (these tools have no Windows
+  version on conda) and links to the new Windows vignette, instead of
+  conda’s `PackagesNotFoundInChannelsError`.
+
+### Documentation
+
+- New vignette,
+  [`vignette("windows-wsl")`](https://bjklab.github.io/sra2lab/articles/windows-wsl.md),
+  for Windows users: how to set up the Windows Subsystem for Linux
+  (WSL), a Linux distribution, R and Miniconda, and how to work in WSL
+  from Positron or VS Code. The README now says that *sra2lab* needs WSL
+  on Windows.
+
 ## sra2lab 0.4.1
 
 - [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),

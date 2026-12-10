@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,6 +19,9 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
+    <li><a class="dropdown-item" href="../articles/windows-wsl.html">Using sra2lab on Windows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
     <li><a class="dropdown-item" href="../articles/sylph-workflow.html">Taxonomic profiling of an SRA BioProject with sylph</a></li>
     <li><a class="dropdown-item" href="../articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
@@ -41,6 +44,14 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.2" id="sra2lab-042">sra2lab 0.4.2<a class="anchor" aria-label="anchor" href="#sra2lab-042"></a></h2>
+<ul><li>On Windows, <code><a href="../reference/setup_conda.html">setup_conda_sra()</a></code>, <code><a href="../reference/setup_conda.html">setup_conda_sylph()</a></code> and <code><a href="../reference/setup_conda.html">setup_conda_rgi()</a></code> now stop with an error that explains why (these tools have no Windows version on conda) and links to the new Windows vignette, instead of conda’s <code>PackagesNotFoundInChannelsError</code>.</li>
+</ul><div class="section level3">
+<h3 id="documentation-0-4-2">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-4-2"></a></h3>
+<ul><li>New vignette, <code><a href="../articles/windows-wsl.html">vignette("windows-wsl")</a></code>, for Windows users: how to set up the Windows Subsystem for Linux (WSL), a Linux distribution, R and Miniconda, and how to work in WSL from Positron or VS Code. The README now says that <em>sra2lab</em> needs WSL on Windows.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.1" id="sra2lab-041">sra2lab 0.4.1<a class="anchor" aria-label="anchor" href="#sra2lab-041"></a></h2>
 <ul><li>

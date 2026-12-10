@@ -87,7 +87,7 @@ tool, installed from the conda-forge and bioconda channels:
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,6 +99,9 @@ tool, installed from the conda-forge and bioconda channels:
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
+    <li><a class="dropdown-item" href="../articles/windows-wsl.html">Using sra2lab on Windows</a></li>
+    <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
     <li><a class="dropdown-item" href="../articles/sylph-workflow.html">Taxonomic profiling of an SRA BioProject with sylph</a></li>
     <li><a class="dropdown-item" href="../articles/funprofiler-workflow.html">Functional profiling of an SRA BioProject with fmh-funprofiler</a></li>
@@ -207,6 +210,11 @@ raises an error.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The conda executable is found by [conda_bin()].</p>
+<p>The SRA Toolkit, sylph and RGI have no Windows version on conda, so on
+Windows `setup_conda_sra()`, `setup_conda_sylph()` and `setup_conda_rgi()`
+stop with an error. Use *sra2lab* in the Windows Subsystem for Linux (WSL)
+instead: see [Using sra2lab on
+Windows](https://bjklab.github.io/sra2lab/articles/windows-wsl.html).</p>
 <p>Before creating anything, each function checks (with `conda env list`)
 whether an environment named `env_name` already exists. If it does, the
 function stops with an error and leaves that environment untouched, unless

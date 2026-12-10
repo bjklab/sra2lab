@@ -1,5 +1,10 @@
 # Articles
 
+### Getting started
+
+- [Using sra2lab on
+  Windows](https://bjklab.github.io/sra2lab/articles/windows-wsl.md):
+
 ### Workflows
 
 - [Taxonomic profiling of an SRA BioProject with
