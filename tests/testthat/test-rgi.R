@@ -142,6 +142,21 @@ test_that("rgi_local() maps each specimen's R1 and R2 as a pair", {
   expect_setequal(list.files(fastq), files)
 })
 
+test_that("rgi_local() passes on read_labels", {
+  calls <- mock_rgi()
+  fastq <- tempfile("fastq")
+  dir.create(fastq)
+  files <- c("S-1_1.fastq", "S-1_2.fastq")
+  for (f in files) writeLines(paste0("@", f), file.path(fastq, f))
+  res <- suppressMessages(rgi_local(
+    tibble::tibble(specimen_id = "S-1"), fastq, card_db = local_card_db(),
+    outdir = tempfile(), read_labels = c("_1", "_2")
+  ))
+  expect_equal(res$status, "mapped")
+  expect_equal(calls$bwt[[1]][c(3, 5)], c("-1", "-2"))
+  expect_equal(basename(calls$bwt[[1]][c(4, 6)]), files)
+})
+
 test_that("rgi_local() maps a single reads file", {
   calls <- mock_rgi()
   fastq <- tempfile("fastq")

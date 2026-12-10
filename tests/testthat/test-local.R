@@ -448,3 +448,105 @@ test_that("check_layout() validates layout and warns for KMA", {
     expect_equal(formals(f)$layout, "paired")
   }
 })
+
+# Other read labels ----------------------------------------------------------
+
+match_quietly <- function(...) {
+  suppressWarnings(suppressMessages(match_local_reads(...)))
+}
+
+test_that("read_labels finds R1 and R2 files with other labels", {
+  sets <- list(
+    list(c("_1", "_2"), c("S-1_1.fastq.gz", "S-1_2.fastq.gz")),
+    list(c("_1", "_2"), c("S-1_S7_1_001.fq", "S-1_S7_2_001.fq")),
+    list(c(".R1", ".R2"), c("S-1.R1.fq.gz", "S-1.R2.fq.gz")),
+    list(c("_forward", "_reverse"),
+         c("S-1_forward.fastq", "S-1_reverse.fastq")),
+    list(c("_1_trimmed", "_2_trimmed"),
+         c("S-1_1_trimmed.fastq.gz", "S-1_2_trimmed.fastq.gz")),
+    # one label may contain the other, or look like "_001"
+    list(c("_R", "_R2"), c("S-1_R.fastq", "S-1_R2.fastq")),
+    list(c("_001", "_002"), c("S-1_001.fastq", "S-1_002.fastq")),
+    list(c("1", "2"), c("S-1_R1_001.fastq", "S-1_R2_001.fastq")),
+    # regular expression characters are literal
+    list(c("_(1)+[a]", "_(2)+[a]"),
+         c("S-1_(1)+[a].fastq", "S-1_(2)+[a].fastq"))
+  )
+  for (s in sets) {
+    dir <- single_fastq(s[[2]])
+    expect_no_warning(suppressMessages(
+      pairs <- match_local_reads("S-1", dir, read_labels = s[[1]])
+    ))
+    expect_equal(basename(c(pairs$r1, pairs$r2)), s[[2]])
+    # the order of the labels decides which file is R1
+    pairs <- match_quietly("S-1", dir, read_labels = rev(s[[1]]))
+    expect_equal(basename(c(pairs$r2, pairs$r1)), s[[2]])
+  }
+})
+
+test_that("read_labels are literal and other labels are not used", {
+  # "." is a dot, not any character
+  dir <- single_fastq(c("S-1_1.fastq", "S-1_2.fastq"))
+  expect_true(is.na(match_quietly("S-1", dir, read_labels = c(".1", ".2"))$r1))
+  # the default does not guess, and says which labels it looked for
+  expect_warning(
+    suppressMessages(pairs <- match_local_reads("S-1", dir)),
+    "\"_R1\" and \"_R2\"; set `read_labels`"
+  )
+  expect_true(is.na(pairs$r1))
+
+  # IDs ending in _1 and _2 keep their own files
+  files <- c("S_1_1.fastq", "S_1_2.fastq", "S_2_1.fastq", "S_2_2.fastq")
+  dir <- single_fastq(c(files, "S_1_R1.fastq", "S_1_R2.fastq"))
+  pairs <- match_quietly(c("S_1", "S_2"), dir, read_labels = c("_1", "_2"))
+  expect_equal(basename(c(pairs$r1, pairs$r2)), files[c(1, 3, 2, 4)])
+})
+
+test_that("single-file layouts ignore files with the read_labels", {
+  dir <- single_fastq(c("S-1.fastq", "S-1_1.fastq", "S-1_2.fastq"))
+  expect_no_warning(suppressMessages(
+    reads <- match_local_reads("S-1", dir, "interleaved", c("_1", "_2"))
+  ))
+  expect_equal(basename(reads$r1), "S-1.fastq")
+})
+
+test_that("the local functions pass on read_labels", {
+  fastq <- single_fastq(c("S-1_1.fastq.gz", "S-1_2.fastq.gz"))
+  s1 <- specimens[1, ]
+  seen <- c("@S-1_1.fastq.gz", "@S-1_2.fastq.gz")
+  dir <- tempfile()
+  dir.create(dir)
+  db <- file.path(dir, "db")
+  writeLines("db", db)
+
+  calls <- mock_local()
+  res <- suppressMessages(smash_local(s1, fastq, outdir = file.path(dir, "a"),
+                                      read_labels = c("_1", "_2")))
+  expect_equal(res$status, "sketched")
+  res <- suppressMessages(sylph_local(s1, fastq, database = db,
+                                      outdir = file.path(dir, "b"),
+                                      read_labels = c("_1", "_2")))
+  expect_equal(res$status, "profiled")
+  res <- suppressMessages(funprofiler_local(
+    s1, fastq, database = db, outdir = file.path(dir, "c"),
+    working_file = file.path(dir, "w.fastq.gz"), read_labels = c("_1", "_2")
+  ))
+  expect_equal(res$status, "profiled")
+  expect_equal(calls$seen, list(seen, seen, paste(seen, collapse = "|")))
+})
+
+test_that("read_labels are validated", {
+  for (bad in list("_1", c("_1", "_1"), c("_1", NA), c("", "_2"), 1:2, NULL,
+                   c("a/1", "a/2"), c("_1", "_2", "_3"))) {
+    expect_error(check_read_labels(bad), "two different strings")
+  }
+  expect_error(check_read_labels(c("_1.fastq.gz", "_2.fastq.gz")),
+               "must not include the FASTQ file ending")
+  expect_silent(check_read_labels(c("_1", "_2")))
+  fastq <- local_fastq(illumina)
+  for (f in list(smash_local, sylph_local, funprofiler_local, rgi_local,
+                 multiprocess_local)) {
+    expect_equal(eval(formals(f)$read_labels), c("_R1", "_R2"))
+    expect_error(f(specimens, fastq, read_labels = "_1"), "`read_labels` must")
+  }
+})

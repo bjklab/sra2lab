@@ -406,24 +406,49 @@ check_layout <- function(layout, aligner = NULL) {
   invisible(layout)
 }
 
+# Check the `read_labels` that mark R1 and R2 files.
+check_read_labels <- function(read_labels) {
+  if (!is.character(read_labels) || length(read_labels) != 2 ||
+      anyNA(read_labels) || any(!nzchar(read_labels)) ||
+      any(grepl("[/\\\\]", read_labels)) ||
+      read_labels[[1]] == read_labels[[2]]) {
+    stop("`read_labels` must be two different strings, the labels of R1 and ",
+         "R2 files, e.g. c(\"_R1\", \"_R2\") or c(\"_1\", \"_2\").",
+         call. = FALSE)
+  }
+  if (any(grepl("\\.f(ast)?q(\\.gz)?$", read_labels))) {
+    stop("`read_labels` must not include the FASTQ file ending, e.g. ",
+         "c(\"_1\", \"_2\"), not c(\"_1.fastq.gz\", \"_2.fastq.gz\").",
+         call. = FALSE)
+  }
+  invisible(read_labels)
+}
+
 # Find each specimen's paired read files in `local_files`, as lv2sra does:
-# files are recognized by their R1/R2 designator (e.g.
+# files are recognized by their read label ("_R1" or "_R2" by default, e.g.
 # S-01_S294_R1_001.fastq.gz), and a file belongs to a specimen when the text
-# before "_R1"/"_R2" is the specimen ID, alone or followed by "_" and
+# before the label is the specimen ID, alone or followed by "_" and
 # anything else, so specimen S-1 does not claim the files of S-10. Each file
 # stem goes to its longest matching ID. Returns a data frame with columns
 # specimen_id, r1 and r2 (full paths, NA if not found).
 #
 # With any other `layout`, each specimen has one reads file, matched in the
-# same way by its name without the FASTQ ending; files with an R1/R2
-# designator are ignored. Its path is in r1, and r2 is always NA.
-match_local_reads <- function(ids, local_files, layout = "paired") {
+# same way by its name without the FASTQ ending; files with either of the
+# `read_labels` are ignored. Its path is in r1, and r2 is always NA.
+match_local_reads <- function(ids, local_files, layout = "paired",
+                              read_labels = c("_R1", "_R2")) {
   paired <- layout == "paired"
-  pair_pattern <- "_R[12](_001)?\\.f(ast)?q(\\.gz)?$"
-  pattern <- if (paired) pair_pattern else "\\.f(ast)?q(\\.gz)?$"
+  ending <- "\\.f(ast)?q(\\.gz)?$"
+  # the labels are literal text, not regular expressions
+  labels <- gsub("([][{}()+*^$|?.\\\\])", "\\\\\\1", read_labels)
+  pair_pattern <- paste0("(", labels[[1]], "|", labels[[2]], ")(_001)?",
+                         ending)
+  pattern <- if (paired) pair_pattern else ending
   fq_files <- list.files(local_files, pattern = pattern)
   if (paired) {
-    fq_read <- sub("^.*_R([12])(_001)?\\.f(ast)?q(\\.gz)?$", "\\1", fq_files)
+    label_end <- substring(fq_files, regexpr(pair_pattern, fq_files))
+    is_r1 <- grepl(paste0("^", labels[[1]], "(_001)?", ending), label_end)
+    fq_read <- ifelse(is_r1, "1", "2")
   } else {
     fq_files <- fq_files[!grepl(pair_pattern, fq_files)]
     fq_read <- rep("1", length(fq_files))
@@ -481,7 +506,12 @@ match_local_reads <- function(ids, local_files, layout = "paired") {
             if (paired) "an R1 and/or R2 file" else "a reads file", " in ",
             local_files, " and will be marked failed: ",
             paste(utils::head(ids[incomplete], 10), collapse = ", "),
-            if (sum(incomplete) > 10) ", ..." else "", call. = FALSE)
+            if (sum(incomplete) > 10) ", ..." else "",
+            if (paired) paste0(". R1 and R2 files were looked for by the ",
+                               "labels \"", read_labels[[1]], "\" and \"",
+                               read_labels[[2]],
+                               "\"; set `read_labels` if yours differ."),
+            call. = FALSE)
   }
   pairs
 }

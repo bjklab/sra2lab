@@ -411,6 +411,27 @@ test_that("multiprocess_local() runs rgi on the read pair", {
   expect_equal(calls$rgi_args[c(3, 5)], c("-1", "-2"))
 })
 
+test_that("multiprocess_local() passes on read_labels", {
+  calls <- mock_multi()
+  dir <- local_multi_dir()
+  fastq <- file.path(dir, "fastq")
+  dir.create(fastq)
+  for (read in 1:2) {
+    con <- gzfile(file.path(fastq, paste0("S-1_", read, ".fastq.gz")), "w")
+    writeLines(paste0("@S-1/", read), con)
+    close(con)
+  }
+  res <- suppressMessages(do.call(
+    multiprocess_local,
+    c(list(tibble::tibble(specimen_id = "S-1"), fastq,
+           process_path = c("rgi", "funprofiler"),
+           read_labels = c("_1", "_2")), multi_args(dir))
+  ))
+  expect_equal(res$status, c("mapped", "profiled"))
+  expect_equal(calls$seen[[1]], c("@S-1/1", "@S-1/2"))
+  expect_equal(calls$seen[[2]], "@S-1/1|@S-1/2")
+})
+
 test_that("multiprocess_local() runs every pathway on a single file", {
   for (parallel in c(FALSE, .Platform$OS.type == "unix")) {
     mock_multi()

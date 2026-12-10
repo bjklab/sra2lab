@@ -693,6 +693,7 @@ contig level; see `vignette("rgi-workflow")` for more.
   `smash_scaled` and `smash_method`), for comparing samples or searching
   them against other databases.
 - Process reads you already have on disk with `multiprocess_local()`.
+  If the files aren't labelled `_R1` and `_R2`, set `read_labels`, e.g. to `c("_1", "_2")`.
 - For more on each kind of result, see `vignette("sylph-workflow")`,
   `vignette("funprofiler-workflow")` and `vignette("rgi-workflow")`.
 

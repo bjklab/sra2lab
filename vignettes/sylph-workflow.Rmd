@@ -369,7 +369,8 @@ dim(species_matrix)
   profiled runs are skipped.
 - Profile reads you already have on disk with `sylph_local()`, which finds
   each specimen's R1 and R2 files by specimen ID (or one combined file,
-  with `layout`).
+  with `layout`). If the files aren't labelled `_R1` and `_R2`, set
+  `read_labels`, e.g. to `c("_1", "_2")`.
 - Get sourmash signatures or functional profiles from the same downloads with
   `multiprocess_runs()`; see `vignette("funprofiler-workflow", package =
   "sra2lab")` for functional profiling.

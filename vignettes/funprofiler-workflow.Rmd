@@ -418,7 +418,8 @@ SasG. The gut-enriched KOs include the SusC/SusD starch-binding proteins of
   profiled runs are skipped.
 - Profile reads you already have on disk with `funprofiler_local()`, which
   finds each specimen's R1 and R2 files by specimen ID (or one combined
-  file, with `layout`).
+  file, with `layout`). If the files aren't labelled `_R1` and `_R2`, set
+  `read_labels`, e.g. to `c("_1", "_2")`.
 - Get taxonomic profiles or sourmash signatures from the same downloads with
   `multiprocess_runs()`, e.g.
   `multiprocess_runs(runs, process_path = c("sylph", "funprofiler"))`.

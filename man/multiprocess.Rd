@@ -70,7 +70,8 @@ multiprocess_local(
   sylph_env = "sylph_env",
   funprofiler_env = "funprofiler_env",
   rgi_env = "rgi_env",
-  layout = "paired"
+  layout = "paired",
+  read_labels = c("_R1", "_R2")
 )
 }
 \arguments{
@@ -141,6 +142,11 @@ in the output file names, so they must be unique and must not contain
 default), in separate R1 and R2 files; `"interleaved"`, in one file with
 R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 or single-end reads. See [smash_local()].}
+
+\item{read_labels}{The text that marks R1 and R2 files, in that order, at
+the end of their names (before any `_001` and the `.fastq` or `.fq`
+ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See [smash_local()].}
 }
 \value{
 A tibble with one row per sample and output file, invisibly, with
@@ -185,7 +191,8 @@ extracted into `working_file` with `fasterq-dump` (as in [smash_runs()],
 compressed if `working_file` ends in `.gz`), which every pathway then
 reads; it is deleted at the end. For local reads, R1 and R2 are found as in [smash_local()]; the
 smash, sylph and rgi pathways read the pair directly, and the funprofiler
-pathway joins them into `working_file` first. If each specimen's reads
+pathway joins them into `working_file` first. If the files are not
+labelled `_R1` and `_R2`, set `read_labels`, e.g. to `c("_1", "_2")`. If each specimen's reads
 are already combined in one file, set `layout` (see [smash_local()], and
 [rgi_local()] for what it means for RGI).
 

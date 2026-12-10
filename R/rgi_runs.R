@@ -153,7 +153,8 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
 #' [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 #' one specimen at a time. It finds each specimen's R1 and R2 files in
 #' `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
-#' pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+#' pair (`-1`, `-2`). If the files are not labelled `_R1` and `_R2`, set
+#' `read_labels`, e.g. to `c("_1", "_2")`. It works like [rgi_runs()], which describes the output
 #' files, how to read the results, and the CARD data needed.
 #'
 #' For each specimen and aligner, the outputs are written to `outdir` as
@@ -190,6 +191,10 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
 #' @inheritSection rgi_runs CARD reference data
 #' @inheritParams rgi_runs
 #' @inheritParams local_reads
+#' @param read_labels The text that marks R1 and R2 files, in that order, at
+#'   the end of their names (before any `_001` and the `.fastq` or `.fq`
+#'   ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+#'   such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See [smash_local()].
 #' @param threads Number of threads for `rgi bwt`.
 #' @param quiet If `TRUE`, hide the console output of `rgi`. Defaults to
 #'   `FALSE`.
@@ -208,6 +213,9 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
 #' specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
 #' res <- rgi_local(specimens, "fastq", keep_bam = TRUE)
 #'
+#' # files named fastq/S-01_1.fastq.gz, fastq/S-01_2.fastq.gz, ...
+#' res <- rgi_local(specimens, "fastq", read_labels = c("_1", "_2"))
+#'
 #' # combine the gene-level results
 #' genes <- do.call(rbind, lapply(seq_len(nrow(res)), function(i) {
 #'   g <- utils::read.delim(res$gene_mapping[i], check.names = FALSE)
@@ -220,16 +228,18 @@ rgi_local <- function(specimens, local_files, card_db = "../localDB",
                       include_other_models = FALSE, keep_bam = FALSE,
                       outdir = file.path("data", "rgi"), threads = 6,
                       quiet = FALSE, overwrite = FALSE, rgi_env = "rgi_env",
-                      layout = "paired") {
+                      layout = "paired",
+                      read_labels = c("_R1", "_R2")) {
   check_rgi_args(aligner, include_wildcard, include_other_models, keep_bam)
   check_flag(quiet, "quiet")
   check_layout(layout, aligner)
+  check_read_labels(read_labels)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_card_db(card_db, include_wildcard, include_other_models)
   check_env(rgi_env, "setup_conda_rgi()")
-  pairs <- match_local_reads(ids, local_files, layout)
+  pairs <- match_local_reads(ids, local_files, layout, read_labels)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   combos <- rgi_combos(aligner, include_wildcard, include_other_models)

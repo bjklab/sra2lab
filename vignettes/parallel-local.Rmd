@@ -74,7 +74,9 @@ plan(sequential)   # close the R sessions
 
 `specimens` is the usual table with a `specimen_id` column. Each group runs
 in its own R session, and `list_rbind()` joins the four results into one
-table, with the same columns as a single `smash_local()` call.
+table, with the same columns as a single `smash_local()` call. If your files
+aren't labelled `_R1` and `_R2`, add `read_labels` to the call, e.g.
+`read_labels = c("_1", "_2")`.
 
 Dealing the specimens out in turn (`%% 4`), rather than in four blocks
 (`dplyr::ntile()`), tends to give each group a similar mix of large and

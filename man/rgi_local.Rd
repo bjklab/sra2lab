@@ -17,7 +17,8 @@ rgi_local(
   quiet = FALSE,
   overwrite = FALSE,
   rgi_env = "rgi_env",
-  layout = "paired"
+  layout = "paired",
+  read_labels = c("_R1", "_R2")
 )
 }
 \arguments{
@@ -63,6 +64,11 @@ If `FALSE` (the default), skip them.}
 default), in separate R1 and R2 files; `"interleaved"`, in one file with
 R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 or single-end reads. See "One reads file per specimen".}
+
+\item{read_labels}{The text that marks R1 and R2 files, in that order, at
+the end of their names (before any `_001` and the `.fastq` or `.fq`
+ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See [smash_local()].}
 }
 \value{
 A tibble with one row per specimen and aligner, invisibly, with
@@ -78,7 +84,8 @@ Antibiotic Resistance Database (CARD) with
 [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 one specimen at a time. It finds each specimen's R1 and R2 files in
 `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
-pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+pair (`-1`, `-2`). If the files are not labelled `_R1` and `_R2`, set
+`read_labels`, e.g. to `c("_1", "_2")`. It works like [rgi_runs()], which describes the output
 files, how to read the results, and the CARD data needed.
 }
 \details{
@@ -153,6 +160,9 @@ tools' console output.
 # local read pairs, keeping the alignments
 specimens <- tibble::tibble(specimen_id = c("S-01", "S-02"))
 res <- rgi_local(specimens, "fastq", keep_bam = TRUE)
+
+# files named fastq/S-01_1.fastq.gz, fastq/S-01_2.fastq.gz, ...
+res <- rgi_local(specimens, "fastq", read_labels = c("_1", "_2"))
 
 # combine the gene-level results
 genes <- do.call(rbind, lapply(seq_len(nrow(res)), function(i) {

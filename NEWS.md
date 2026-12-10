@@ -1,3 +1,13 @@
+# sra2lab 0.4.1
+
+* `smash_local()`, `sylph_local()`, `funprofiler_local()`, `rgi_local()` and
+  `multiprocess_local()` can now use R1 and R2 files with labels other than
+  `_R1` and `_R2`, with the new `read_labels` argument. For example, use
+  `read_labels = c("_1", "_2")` for `S-01_1.fastq.gz` and
+  `S-01_2.fastq.gz`. The default, `c("_R1", "_R2")`, works as before.
+* The warning about specimens without R1 and R2 files now says which labels
+  were looked for.
+
 # sra2lab 0.4.0
 
 * `smash_local()`, `sylph_local()`, `funprofiler_local()`, `rgi_local()` and

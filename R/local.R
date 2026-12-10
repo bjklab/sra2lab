@@ -28,10 +28,12 @@
 #'
 #' Read files are found as in [lv2sra](https://github.com/bjklab/lv2sra):
 #' files in `local_files` (not its subdirectories) are recognized by their
-#' R1/R2 designator, `_R1` or `_R2`, optionally followed by `_001`, then
+#' read label, `_R1` or `_R2`, optionally followed by `_001`, then
 #' `.fastq` or `.fq`, optionally gzipped (e.g.
-#' `S-240926-01587_S294_R1_001.fastq.gz` or `S-01_R2.fq`). A file belongs to
-#' a specimen when the text before `_R1`/`_R2` is the specimen ID, alone or
+#' `S-240926-01587_S294_R1_001.fastq.gz` or `S-01_R2.fq`). If your files use
+#' other labels, such as `_1` and `_2`, set `read_labels` (see "Other read
+#' labels"). A file belongs to a specimen when the text before the read label
+#' is the specimen ID, alone or
 #' followed by `_` and anything else (`_S294`, `_S572_L001`). The `_` keeps
 #' specimen `S-1` from claiming the files of `S-10`, and a file goes to the
 #' longest specimen ID it matches. Matching is case-sensitive and
@@ -48,6 +50,26 @@
 #' fails is reported with a warning, and `quiet = TRUE` hides the tools' console output. The local
 #' read files are never changed or deleted.
 #'
+#' @section Other read labels:
+#' `read_labels` gives the text that marks R1 and R2 files, in that order.
+#' The default, `c("_R1", "_R2")`, is Illumina's. For example:
+#' \tabular{ll}{
+#'   **Files** \tab **`read_labels`** \cr
+#'   `S-01_R1.fastq.gz`, `S-01_R2.fastq.gz` \tab `c("_R1", "_R2")` (default) \cr
+#'   `S-01_1.fastq.gz`, `S-01_2.fastq.gz` \tab `c("_1", "_2")` \cr
+#'   `S-01.R1.fq.gz`, `S-01.R2.fq.gz` \tab `c(".R1", ".R2")` \cr
+#'   `S-01_forward.fastq`, `S-01_reverse.fastq` \tab `c("_forward", "_reverse")`
+#' }
+#' Include the separator (`_` or `.`) in each label. Labels are matched
+#' exactly, including case, and are not regular expressions, so `.` means a
+#' dot. A label must come at the end of the file name, just before the
+#' `.fastq` or `.fq` ending or before `_001` and that ending: for
+#' `S-01_1_trimmed.fastq.gz`, use `c("_1_trimmed", "_2_trimmed")`.
+#'
+#' One pair of labels applies to every specimen in the call, and files with
+#' other labels are not used. Labels are never guessed, because a specimen ID
+#' can itself end in `_1` or `_2`.
+#'
 #' @section One reads file per specimen:
 #' By default (`layout = "paired"`), each specimen needs separate R1 and R2
 #' files. Two other layouts take one file per specimen instead:
@@ -61,9 +83,10 @@
 #' The file is matched to its specimen as above, by its name without the
 #' `.fastq` or `.fq` (and `.gz`) ending: `S-01.fastq.gz` and
 #' `S-01_merged.fq` both belong to `S-01`, but `S-01.merged.fq` does not. One
-#' layout applies to every specimen in the call. Files with an `_R1` or `_R2`
-#' designator are ignored, so separate and combined files can share a
-#' directory. If a specimen matches more than one file, only one is used
+#' layout applies to every specimen in the call. Files with either of the
+#' `read_labels` are ignored, so separate and combined files can share a
+#' directory. Do not use these layouts for separate R1 and R2 files with
+#' labels other than `read_labels`: only one of the two would be used. If a specimen matches more than one file, only one is used
 #' (preferring an exact match), with a warning.
 #'
 #' The layout is not checked against the file's contents. It matters only to
@@ -98,6 +121,11 @@
 #'   default), in separate R1 and R2 files; `"interleaved"`, in one file with
 #'   R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 #'   or single-end reads. See "One reads file per specimen".
+#' @param read_labels The text that marks R1 and R2 files, in that order, at
+#'   the end of their names (before any `_001` and the `.fastq` or `.fq`
+#'   ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+#'   such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See "Other read
+#'   labels".
 #' @param sylph_env Conda environment with sylph (see [setup_conda_sylph()]).
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see
 #'   [setup_conda_funprofiler()]).
@@ -132,6 +160,9 @@
 #' # data/funprofiler/S-01_k11_scale1000_ko_profiles.csv, ...
 #' funprofiler_local(specimens, "fastq")
 #'
+#' # files named fastq/S-01_1.fastq.gz, fastq/S-01_2.fastq.gz, ...
+#' smash_local(specimens, "fastq", read_labels = c("_1", "_2"))
+#'
 #' # one interleaved file per specimen: fastq/S-01.fastq.gz, ...
 #' smash_local(specimens, "fastq", layout = "interleaved")
 #' }
@@ -143,14 +174,16 @@ smash_local <- function(specimens, local_files, k = 31, scaled = 1000,
                         method = "abund", seed = 42,
                         outdir = file.path("data", "smash"),
                         quiet = FALSE, overwrite = FALSE,
-                        smash_env = "smash_env", layout = "paired") {
+                        smash_env = "smash_env", layout = "paired",
+                        read_labels = c("_R1", "_R2")) {
   check_sketch_args(k, scaled, method, seed)
   check_flag(quiet, "quiet")
   check_layout(layout)
+  check_read_labels(read_labels)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_env(smash_env, "setup_conda_sourmash()")
-  pairs <- match_local_reads(ids, local_files, layout)
+  pairs <- match_local_reads(ids, local_files, layout, read_labels)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   combos <- sketch_combos(k, scaled, method)
@@ -170,15 +203,17 @@ sylph_local <- function(specimens, local_files,
                         database = "../gtdb-r232-c200-dbv2.syl2db",
                         outdir = file.path("data", "sylph"),
                         threads = 6, quiet = FALSE, overwrite = FALSE,
-                        sylph_env = "sylph_env", layout = "paired") {
+                        sylph_env = "sylph_env", layout = "paired",
+                        read_labels = c("_R1", "_R2")) {
   check_flag(quiet, "quiet")
   check_layout(layout)
+  check_read_labels(read_labels)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_database(database, "sylph database")
   check_env(sylph_env, "setup_conda_sylph()")
-  pairs <- match_local_reads(ids, local_files, layout)
+  pairs <- match_local_reads(ids, local_files, layout, read_labels)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   result <- process_samples(
@@ -200,16 +235,18 @@ funprofiler_local <- function(specimens, local_files,
                               working_file = "working_data.fastq.gz",
                               quiet = FALSE, overwrite = FALSE,
                               funprofiler_env = "funprofiler_env",
-                              layout = "paired") {
+                              layout = "paired",
+                              read_labels = c("_R1", "_R2")) {
   check_flag(quiet, "quiet")
   check_layout(layout)
+  check_read_labels(read_labels)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_ko_args(k, scaled, threshold_bp)
   check_database(database, "KO database")
   check_env(funprofiler_env, "setup_conda_funprofiler()")
   check_ko_database(database, k, scaled, funprofiler_env)
-  pairs <- match_local_reads(ids, local_files, layout)
+  pairs <- match_local_reads(ids, local_files, layout, read_labels)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   plain_file <- sub("\\.gz$", "", working_file)

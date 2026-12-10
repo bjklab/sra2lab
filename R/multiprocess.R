@@ -30,7 +30,8 @@
 #' compressed if `working_file` ends in `.gz`), which every pathway then
 #' reads; it is deleted at the end. For local reads, R1 and R2 are found as in [smash_local()]; the
 #' smash, sylph and rgi pathways read the pair directly, and the funprofiler
-#' pathway joins them into `working_file` first. If each specimen's reads
+#' pathway joins them into `working_file` first. If the files are not
+#' labelled `_R1` and `_R2`, set `read_labels`, e.g. to `c("_1", "_2")`. If each specimen's reads
 #' are already combined in one file, set `layout` (see [smash_local()], and
 #' [rgi_local()] for what it means for RGI).
 #'
@@ -122,6 +123,10 @@
 #'   default), in separate R1 and R2 files; `"interleaved"`, in one file with
 #'   R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 #'   or single-end reads. See [smash_local()].
+#' @param read_labels The text that marks R1 and R2 files, in that order, at
+#'   the end of their names (before any `_001` and the `.fastq` or `.fq`
+#'   ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+#'   such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See [smash_local()].
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see
 #'   [setup_conda_funprofiler()]).
 #' @param rgi_env Conda environment with RGI (see [setup_conda_rgi()]).
@@ -243,17 +248,19 @@ multiprocess_local <- function(specimens, local_files,
                                smash_env = "smash_env",
                                sylph_env = "sylph_env",
                                funprofiler_env = "funprofiler_env",
-                               rgi_env = "rgi_env", layout = "paired") {
+                               rgi_env = "rgi_env", layout = "paired",
+                               read_labels = c("_R1", "_R2")) {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
   parallel <- check_parallel(parallel)
   check_layout(layout, if ("rgi" %in% process_path) rgi_aligner)
+  check_read_labels(read_labels)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   opts <- mget(pathway_args)
   check_pathways(process_path, opts)
-  pairs <- match_local_reads(ids, local_files, layout)
+  pairs <- match_local_reads(ids, local_files, layout, read_labels)
 
   plain_file <- sub("\\.gz$", "", working_file)
   gz_file <- paste0(plain_file, ".gz")
