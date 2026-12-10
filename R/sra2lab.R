@@ -33,6 +33,12 @@
 #'
 #' The conda executable is found by [conda_bin()].
 #'
+#' The SRA Toolkit, sylph and RGI have no Windows version on conda, so on
+#' Windows `setup_conda_sra()`, `setup_conda_sylph()` and `setup_conda_rgi()`
+#' stop with an error. Use *sra2lab* in the Windows Subsystem for Linux (WSL)
+#' instead: see [Using sra2lab on
+#' Windows](https://bjklab.github.io/sra2lab/articles/windows-wsl.html).
+#'
 #' Before creating anything, each function checks (with `conda env list`)
 #' whether an environment named `env_name` already exists. If it does, the
 #' function stops with an error and leaves that environment untouched, unless
@@ -77,6 +83,7 @@ NULL
 #' @export
 setup_conda_sra <- function(env_name = "sra_env", yes = FALSE,
                             overwrite = FALSE) {
+  stop_on_windows("setup_conda_sra()", "the SRA Toolkit")
   conda_create(env_name, c("sra-tools", "entrez-direct", "pigz"),
                yes = yes, overwrite = overwrite)
 }
@@ -85,6 +92,7 @@ setup_conda_sra <- function(env_name = "sra_env", yes = FALSE,
 #' @export
 setup_conda_sylph <- function(env_name = "sylph_env", yes = FALSE,
                               overwrite = FALSE) {
+  stop_on_windows("setup_conda_sylph()", "sylph")
   conda_create(env_name, "sylph", yes = yes, overwrite = overwrite)
 }
 
@@ -120,6 +128,7 @@ setup_conda_funprofiler <- function(env_name = "funprofiler_env", yes = FALSE,
 #' @export
 setup_conda_rgi <- function(env_name = "rgi_env", yes = FALSE,
                             overwrite = FALSE) {
+  stop_on_windows("setup_conda_rgi()", "RGI")
   # per https://github.com/arpcard/rgi (conda_env.yml); kmer-jellyfish is the
   # Jellyfish k-mer counter (bioconda's "jellyfish" is old, and has no builds
   # for some platforms)
@@ -238,6 +247,23 @@ conda_bin <- function(default = "~/miniconda3/bin/conda") {
 # Internal helpers ---------------------------------------------------------
 
 conda_channels <- c("conda-forge", "bioconda")
+
+is_windows <- function() .Platform$OS.type == "windows"
+
+# Stop before calling conda if `tool` has no Windows build on bioconda, since
+# conda's own error (PackagesNotFoundInChannelsError) does not say why. R
+# inside WSL is R for Linux, so it is not stopped.
+stop_on_windows <- function(fun, tool) {
+  if (is_windows()) {
+    stop("`", fun, "` can't run on Windows, because ", tool, " has no ",
+         "Windows version on conda.\n",
+         "Use sra2lab in the Windows Subsystem for Linux (WSL) instead, with ",
+         "R and conda installed there too. To set it up, see:\n",
+         "https://bjklab.github.io/sra2lab/articles/windows-wsl.html",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
 
 # `stdout` / `stderr`: "" prints to the console, TRUE captures the output as
 # a character vector, and a file path writes it to that file.

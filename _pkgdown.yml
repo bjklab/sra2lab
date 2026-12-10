@@ -62,6 +62,10 @@ reference:
       - multiprocess
 
 articles:
+  - title: Getting started
+    navbar: Getting started
+    contents:
+      - windows-wsl
   - title: Workflows
     navbar: Workflows
     contents:

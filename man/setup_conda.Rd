@@ -72,6 +72,12 @@ tool, installed from the conda-forge and bioconda channels:
 \details{
 The conda executable is found by [conda_bin()].
 
+The SRA Toolkit, sylph and RGI have no Windows version on conda, so on
+Windows `setup_conda_sra()`, `setup_conda_sylph()` and `setup_conda_rgi()`
+stop with an error. Use *sra2lab* in the Windows Subsystem for Linux (WSL)
+instead: see [Using sra2lab on
+Windows](https://bjklab.github.io/sra2lab/articles/windows-wsl.html).
+
 Before creating anything, each function checks (with `conda env list`)
 whether an environment named `env_name` already exists. If it does, the
 function stops with an error and leaves that environment untouched, unless

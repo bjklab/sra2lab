@@ -32,6 +32,12 @@ pathways on each run or read pair in one pass.
 devtools::install_github("bjklab/sra2lab", build_vignettes = TRUE)
 ```
 
+*sra2lab* runs on macOS and Linux. **On Windows**, use it inside the Windows
+Subsystem for Linux (WSL), because several of its tools have no Windows
+version on conda. [Using sra2lab on
+Windows](https://bjklab.github.io/sra2lab/articles/windows-wsl.html) explains
+how to set up WSL, R and conda, and how to work from Positron or VS Code.
+
 ### Vignettes
 
 Four vignettes walk through complete workflows on a public BioProject
@@ -52,6 +58,12 @@ parallel R sessions with furrr:
 
 ```r
 vignette("parallel-local", package = "sra2lab")
+```
+
+Another covers setting up a Windows PC:
+
+```r
+vignette("windows-wsl", package = "sra2lab")
 ```
 
 They are built only if you install with `build_vignettes = TRUE`.

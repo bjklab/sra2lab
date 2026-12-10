@@ -1,7 +1,7 @@
 Package: sra2lab
 Type: Package
 Title: Conda Environments for SRA Download and Metagenomic Profiling
-Version: 0.4.1
+Version: 0.4.2
 Authors@R:
     person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
            role = c("aut", "cre"))

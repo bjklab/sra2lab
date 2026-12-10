@@ -77,6 +77,22 @@ test_that("setup_conda_rgi() installs rgi with the Jellyfish k-mer counter", {
                c("card", "--yes"))
 })
 
+test_that("setup functions without a Windows build stop on Windows", {
+  calls <- capture_conda_calls(env_list = fake_env_list)
+  local_mocked_bindings(is_windows = function() TRUE)
+  expect_error(setup_conda_sra(), "SRA Toolkit has no Windows version")
+  expect_error(setup_conda_rgi(), "articles/windows-wsl.html", fixed = TRUE)
+  # an existing environment is not removed first
+  expect_error(setup_conda_sylph(yes = TRUE, overwrite = TRUE),
+               "`setup_conda_sylph()` can't run on Windows", fixed = TRUE)
+  expect_length(calls$args, 0)
+
+  # sourmash and fmh-funprofiler's dependencies do install on Windows
+  setup_conda_sourmash(env_name = "a")
+  setup_conda_funprofiler(env_name = "b")
+  expect_length(calls$args, 3)
+})
+
 test_that("setup_conda_rgi() stops if rgi_env already exists", {
   capture_conda_calls(env_list = c(fake_env_list,
                                    "rgi_env  /home/user/miniconda3/envs/rgi_env"))
