@@ -709,12 +709,13 @@ reads count toward each run’s total in the RPKM calculation above.
 - Map reads you already have on disk with
   [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md),
   which finds each specimen’s R1 and R2 files by specimen ID and gives
-  them to RGI as pairs. If they are already combined in one file, set
-  `layout`: `"interleaved"` if R1 and R2 alternate, or `"single"` if the
-  reads were merged or concatenated. RGI always gives KMA a single file
-  as interleaved pairs, so with merged or concatenated reads,
-  neighbouring reads are wrongly treated as pairs, which can change a
-  few genes’ results.
+  them to RGI as pairs. If the files aren’t labelled `_R1` and `_R2`,
+  set `read_labels`, e.g. to `c("_1", "_2")`. If they are already
+  combined in one file, set `layout`: `"interleaved"` if R1 and R2
+  alternate, or `"single"` if the reads were merged or concatenated. RGI
+  always gives KMA a single file as interleaved pairs, so with merged or
+  concatenated reads, neighbouring reads are wrongly treated as pairs,
+  which can change a few genes’ results.
   [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
   warns about this with `layout = "single"`, but it can’t tell if such a
   file is labelled `"interleaved"` by mistake. Use the original R1 and

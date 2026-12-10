@@ -61,7 +61,7 @@ set `layout` (see &quot;One reads file per specimen&quot;). With separate files:
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,8 @@ set `layout` (see "One reads file per specimen"). With separate files:</p><dl><d
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  smash_env <span class="op">=</span> <span class="st">"smash_env"</span>,</span>
-<span>  layout <span class="op">=</span> <span class="st">"paired"</span></span>
+<span>  layout <span class="op">=</span> <span class="st">"paired"</span>,</span>
+<span>  read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_R1"</span>, <span class="st">"_R2"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">sylph_local</span><span class="op">(</span></span>
@@ -149,7 +150,8 @@ set `layout` (see "One reads file per specimen"). With separate files:</p><dl><d
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  sylph_env <span class="op">=</span> <span class="st">"sylph_env"</span>,</span>
-<span>  layout <span class="op">=</span> <span class="st">"paired"</span></span>
+<span>  layout <span class="op">=</span> <span class="st">"paired"</span>,</span>
+<span>  read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_R1"</span>, <span class="st">"_R2"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">funprofiler_local</span><span class="op">(</span></span>
@@ -164,7 +166,8 @@ set `layout` (see "One reads file per specimen"). With separate files:</p><dl><d
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  funprofiler_env <span class="op">=</span> <span class="st">"funprofiler_env"</span>,</span>
-<span>  layout <span class="op">=</span> <span class="st">"paired"</span></span>
+<span>  layout <span class="op">=</span> <span class="st">"paired"</span>,</span>
+<span>  read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_R1"</span>, <span class="st">"_R2"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -229,6 +232,14 @@ R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 or single-end reads. See "One reads file per specimen".</p></dd>
 
 
+<dt id="arg-read-labels">read_labels<a class="anchor" aria-label="anchor" href="#arg-read-labels"></a></dt>
+<dd><p>The text that marks R1 and R2 files, in that order, at
+the end of their names (before any `_001` and the `.fastq` or `.fq`
+ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See "Other read
+labels".</p></dd>
+
+
 <dt id="arg-database">database<a class="anchor" aria-label="anchor" href="#arg-database"></a></dt>
 <dd><p>For `sylph_local()`, a sylph database, as in
 [sylph_runs()]; for `funprofiler_local()`, a KO reference sketch, as in
@@ -274,10 +285,12 @@ file R1 and R2 are joined into. If the read files are not gzipped, the
 specimen in one pass, find read files in the same way.</p>
 <p>Read files are found as in [lv2sra](https://github.com/bjklab/lv2sra):
 files in `local_files` (not its subdirectories) are recognized by their
-R1/R2 designator, `_R1` or `_R2`, optionally followed by `_001`, then
+read label, `_R1` or `_R2`, optionally followed by `_001`, then
 `.fastq` or `.fq`, optionally gzipped (e.g.
-`S-240926-01587_S294_R1_001.fastq.gz` or `S-01_R2.fq`). A file belongs to
-a specimen when the text before `_R1`/`_R2` is the specimen ID, alone or
+`S-240926-01587_S294_R1_001.fastq.gz` or `S-01_R2.fq`). If your files use
+other labels, such as `_1` and `_2`, set `read_labels` (see "Other read
+labels"). A file belongs to a specimen when the text before the read label
+is the specimen ID, alone or
 followed by `_` and anything else (`_S294`, `_S572_L001`). The `_` keeps
 specimen `S-1` from claiming the files of `S-10`, and a file goes to the
 longest specimen ID it matches. Matching is case-sensitive and
@@ -292,6 +305,20 @@ skipped unless `overwrite = TRUE` (outputs left unfinished by an
 interrupted, killed or crashed R session are made again), a specimen that
 fails is reported with a warning, and `quiet = TRUE` hides the tools' console output. The local
 read files are never changed or deleted.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="other-read-labels">Other read labels<a class="anchor" aria-label="anchor" href="#other-read-labels"></a></h2>
+
+
+<p>`read_labels` gives the text that marks R1 and R2 files, in that order.
+The default, `c("_R1", "_R2")`, is Illumina's. For example:</p><table class="table table"><tr><td>**Files**</td><td>**`read_labels`**</td></tr><tr><td>`S-01_R1.fastq.gz`, `S-01_R2.fastq.gz`</td><td>`c("_R1", "_R2")` (default)</td></tr><tr><td>`S-01_1.fastq.gz`, `S-01_2.fastq.gz`</td><td>`c("_1", "_2")`</td></tr><tr><td>`S-01.R1.fq.gz`, `S-01.R2.fq.gz`</td><td>`c(".R1", ".R2")`</td></tr><tr><td>`S-01_forward.fastq`, `S-01_reverse.fastq`</td><td>`c("_forward", "_reverse")`</td></tr></table><p>Include the separator (`_` or `.`) in each label. Labels are matched
+exactly, including case, and are not regular expressions, so `.` means a
+dot. A label must come at the end of the file name, just before the
+`.fastq` or `.fq` ending or before `_001` and that ending: for
+`S-01_1_trimmed.fastq.gz`, use `c("_1_trimmed", "_2_trimmed")`.</p>
+<p>One pair of labels applies to every specimen in the call, and files with
+other labels are not used. Labels are never guessed, because a specimen ID
+can itself end in `_1` or `_2`.</p>
     </div>
     <div class="section level2">
     <h2 id="one-reads-file-per-specimen">One reads file per specimen<a class="anchor" aria-label="anchor" href="#one-reads-file-per-specimen"></a></h2>
@@ -311,9 +338,10 @@ files. Two other layouts take one file per specimen instead:</p><dl><dt>`"interl
 </dl><p>The file is matched to its specimen as above, by its name without the
 `.fastq` or `.fq` (and `.gz`) ending: `S-01.fastq.gz` and
 `S-01_merged.fq` both belong to `S-01`, but `S-01.merged.fq` does not. One
-layout applies to every specimen in the call. Files with an `_R1` or `_R2`
-designator are ignored, so separate and combined files can share a
-directory. If a specimen matches more than one file, only one is used
+layout applies to every specimen in the call. Files with either of the
+`read_labels` are ignored, so separate and combined files can share a
+directory. Do not use these layouts for separate R1 and R2 files with
+labels other than `read_labels`: only one of the two would be used. If a specimen matches more than one file, only one is used
 (preferring an exact match), with a warning.</p>
 <p>The layout is not checked against the file's contents. It matters only to
 RGI (see [rgi_local()]): sourmash and `funcprofiler` do not use pairing,
@@ -345,6 +373,9 @@ links `working_file` to the reads file rather than copying it.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># data/funprofiler/S-01_k11_scale1000_ko_profiles.csv, ...</span></span></span>
 <span class="r-in"><span><span class="fu">funprofiler_local</span><span class="op">(</span><span class="va">specimens</span>, <span class="st">"fastq"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># files named fastq/S-01_1.fastq.gz, fastq/S-01_2.fastq.gz, ...</span></span></span>
+<span class="r-in"><span><span class="fu">smash_local</span><span class="op">(</span><span class="va">specimens</span>, <span class="st">"fastq"</span>, read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_1"</span>, <span class="st">"_2"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># one interleaved file per specimen: fastq/S-01.fastq.gz, ...</span></span></span>
 <span class="r-in"><span><span class="fu">smash_local</span><span class="op">(</span><span class="va">specimens</span>, <span class="st">"fastq"</span>, layout <span class="op">=</span> <span class="st">"interleaved"</span><span class="op">)</span></span></span>

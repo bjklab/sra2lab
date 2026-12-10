@@ -658,12 +658,14 @@ res <- rgi_local(specimens, local_files = "fastq")
 
 Read files are matched to specimens as in
 [lv2sra](https://github.com/bjklab/lv2sra). They are recognized by their
-`_R1`/`_R2` designator (optionally followed by `_001`, then `.fastq` or
-`.fq`, optionally gzipped), and a file belongs to a specimen when the
-text before `_R1`/`_R2` is the specimen ID, alone or followed by `_` and
-anything else. So `S-240926-01587_S294_R1_001.fastq.gz` belongs to
-`S-240926-01587`, but `S-10_R1.fastq.gz` does not belong to `S-1`.
-Matching is case-sensitive, and `-` and `_` are not interchangeable.
+`_R1`/`_R2` read labels (or others, see [Other read
+labels](#other-read-labels); optionally followed by `_001`, then
+`.fastq` or `.fq`, optionally gzipped), and a file belongs to a specimen
+when the text before the read label is the specimen ID, alone or
+followed by `_` and anything else. So
+`S-240926-01587_S294_R1_001.fastq.gz` belongs to `S-240926-01587`, but
+`S-10_R1.fastq.gz` does not belong to `S-1`. Matching is case-sensitive,
+and `-` and `_` are not interchangeable.
 
 Downstream,
 [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
@@ -677,6 +679,25 @@ joins them into `working_data.fastq.gz` (deleted afterwards) because
 gives them to `rgi bwt` as a read pair (`-1 R1 -2 R2`). Specimens
 without both read files are reported and recorded as `"failed"`; the
 rest still go ahead. The local read files are never changed.
+
+### Other read labels
+
+If your files mark R1 and R2 some other way, set `read_labels` to the
+two labels, R1 first. The default is `c("_R1", "_R2")`. It works in all
+of the `*_local()` functions, including
+[`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md):
+
+``` r
+
+# S-240926-01587_1.fastq.gz and S-240926-01587_2.fastq.gz
+sigs <- smash_local(specimens, local_files = "fastq",
+                    read_labels = c("_1", "_2"))
+```
+
+Labels are matched exactly, at the end of the file name (before any
+`_001` and the `.fastq` or `.fq` ending). Include the separator, as in
+`c(".R1", ".R2")`. One pair of labels applies to every specimen in the
+call.
 
 ### One reads file per specimen
 
@@ -694,8 +715,8 @@ sigs <- smash_local(specimens, local_files = "fastq", layout = "interleaved")
 sigs <- smash_local(specimens, local_files = "fastq", layout = "single")
 ```
 
-Files are matched to specimens in the same way, and files with an `_R1`
-or `_R2` designator are ignored. The choice between the two matters for
+Files are matched to specimens in the same way, and files with either of
+the `read_labels` are ignored. The choice between the two matters for
 RGI, which always gives a single file to KMA as interleaved pairs: with
 `layout = "single"`,
 [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)

@@ -78,7 +78,8 @@ runs in its own R session, and
 [`list_rbind()`](https://purrr.tidyverse.org/reference/list_c.html)
 joins the four results into one table, with the same columns as a single
 [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
-call.
+call. If your files aren’t labelled `_R1` and `_R2`, add `read_labels`
+to the call, e.g. `read_labels = c("_1", "_2")`.
 
 Dealing the specimens out in turn (`%% 4`), rather than in four blocks
 (`dplyr::ntile()`), tends to give each group a similar mix of large and

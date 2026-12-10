@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,12 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.1" id="sra2lab-041">sra2lab 0.4.1<a class="anchor" aria-label="anchor" href="#sra2lab-041"></a></h2>
+<ul><li>
+<code><a href="../reference/local_reads.html">smash_local()</a></code>, <code><a href="../reference/local_reads.html">sylph_local()</a></code>, <code><a href="../reference/local_reads.html">funprofiler_local()</a></code>, <code><a href="../reference/rgi_local.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> can now use R1 and R2 files with labels other than <code>_R1</code> and <code>_R2</code>, with the new <code>read_labels</code> argument. For example, use <code>read_labels = c("_1", "_2")</code> for <code>S-01_1.fastq.gz</code> and <code>S-01_2.fastq.gz</code>. The default, <code>c("_R1", "_R2")</code>, works as before.</li>
+<li>The warning about specimens without R1 and R2 files now says which labels were looked for.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="sra2lab-040">sra2lab 0.4.0<a class="anchor" aria-label="anchor" href="#sra2lab-040"></a></h2>
 <ul><li>

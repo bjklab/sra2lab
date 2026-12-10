@@ -4,13 +4,15 @@ Antibiotic Resistance Database (CARD) with
 [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 one specimen at a time. It finds each specimen's R1 and R2 files in
 `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
-pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+pair (`-1`, `-2`). If the files are not labelled `_R1` and `_R2`, set
+`read_labels`, e.g. to `c(&quot;_1&quot;, &quot;_2&quot;)`. It works like [rgi_runs()], which describes the output
 files, how to read the results, and the CARD data needed."><meta property="og:description" content="`rgi_local()` maps each specimen's reads to the Comprehensive
 Antibiotic Resistance Database (CARD) with
 [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 one specimen at a time. It finds each specimen's R1 and R2 files in
 `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
-pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+pair (`-1`, `-2`). If the files are not labelled `_R1` and `_R2`, set
+`read_labels`, e.g. to `c(&quot;_1&quot;, &quot;_2&quot;)`. It works like [rgi_runs()], which describes the output
 files, how to read the results, and the CARD data needed."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -19,7 +21,7 @@ files, how to read the results, and the CARD data needed."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,7 +62,8 @@ Antibiotic Resistance Database (CARD) with
 [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 one specimen at a time. It finds each specimen's R1 and R2 files in
 `local_files` (as in [smash_local()]) and gives them to `rgi bwt` as a
-pair (`-1`, `-2`). It works like [rgi_runs()], which describes the output
+pair (`-1`, `-2`). If the files are not labelled `_R1` and `_R2`, set
+`read_labels`, e.g. to `c("_1", "_2")`. It works like [rgi_runs()], which describes the output
 files, how to read the results, and the CARD data needed.</p>
     </div>
 
@@ -79,7 +82,8 @@ files, how to read the results, and the CARD data needed.</p>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  rgi_env <span class="op">=</span> <span class="st">"rgi_env"</span>,</span>
-<span>  layout <span class="op">=</span> <span class="st">"paired"</span></span>
+<span>  layout <span class="op">=</span> <span class="st">"paired"</span>,</span>
+<span>  read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_R1"</span>, <span class="st">"_R2"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -154,6 +158,13 @@ If `FALSE` (the default), skip them.</p></dd>
 default), in separate R1 and R2 files; `"interleaved"`, in one file with
 R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
 or single-end reads. See "One reads file per specimen".</p></dd>
+
+
+<dt id="arg-read-labels">read_labels<a class="anchor" aria-label="anchor" href="#arg-read-labels"></a></dt>
+<dd><p>The text that marks R1 and R2 files, in that order, at
+the end of their names (before any `_001` and the `.fastq` or `.fq`
+ending). Defaults to `c("_R1", "_R2")`; use `c("_1", "_2")` for files
+such as `S-01_1.fastq.gz` and `S-01_2.fastq.gz`. See [smash_local()].</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -242,6 +253,9 @@ tools' console output.</p>
 <span class="r-in"><span><span class="co"># local read pairs, keeping the alignments</span></span></span>
 <span class="r-in"><span><span class="va">specimens</span> <span class="op">&lt;-</span> <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>specimen_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S-01"</span>, <span class="st">"S-02"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">rgi_local</span><span class="op">(</span><span class="va">specimens</span>, <span class="st">"fastq"</span>, keep_bam <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># files named fastq/S-01_1.fastq.gz, fastq/S-01_2.fastq.gz, ...</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">rgi_local</span><span class="op">(</span><span class="va">specimens</span>, <span class="st">"fastq"</span>, read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_1"</span>, <span class="st">"_2"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># combine the gene-level results</span></span></span>
 <span class="r-in"><span><span class="va">genes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span></span>

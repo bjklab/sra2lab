@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -794,7 +794,9 @@ abundance, and confirm genes of interest at the contig level; see
 <code>smash_scaled</code> and <code>smash_method</code>), for comparing
 samples or searching them against other databases.</li>
 <li>Process reads you already have on disk with
-<code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>.</li>
+<code><a href="../reference/multiprocess.html">multiprocess_local()</a></code>. If the files aren’t labelled
+<code>_R1</code> and <code>_R2</code>, set <code>read_labels</code>,
+e.g. to <code>c("_1", "_2")</code>.</li>
 <li>For more on each kind of result, see
 <code><a href="../articles/sylph-workflow.html">vignette("sylph-workflow")</a></code>,
 <code><a href="../articles/funprofiler-workflow.html">vignette("funprofiler-workflow")</a></code> and

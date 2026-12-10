@@ -790,6 +790,8 @@ for more.
   them against other databases.
 - Process reads you already have on disk with
   [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md).
+  If the files aren’t labelled `_R1` and `_R2`, set `read_labels`,
+  e.g. to `c("_1", "_2")`.
 - For more on each kind of result, see
   [`vignette("sylph-workflow")`](https://bjklab.github.io/sra2lab/articles/sylph-workflow.md),
   [`vignette("funprofiler-workflow")`](https://bjklab.github.io/sra2lab/articles/funprofiler-workflow.md)

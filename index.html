@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -515,26 +515,36 @@
 <span></span>
 <span><span class="co"># data/rgi/S-240926-01587_kma.gene_mapping_data.txt, ...</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/rgi_local.html">rgi_local</a></span><span class="op">(</span><span class="va">specimens</span>, local_files <span class="op">=</span> <span class="st">"fastq"</span><span class="op">)</span></span></code></pre></div>
-<p>Read files are matched to specimens as in <a href="https://github.com/bjklab/lv2sra" class="external-link">lv2sra</a>. They are recognized by their <code>_R1</code>/<code>_R2</code> designator (optionally followed by <code>_001</code>, then <code>.fastq</code> or <code>.fq</code>, optionally gzipped), and a file belongs to a specimen when the text before <code>_R1</code>/<code>_R2</code> is the specimen ID, alone or followed by <code>_</code> and anything else. So <code>S-240926-01587_S294_R1_001.fastq.gz</code> belongs to <code>S-240926-01587</code>, but <code>S-10_R1.fastq.gz</code> does not belong to <code>S-1</code>. Matching is case-sensitive, and <code>-</code> and <code>_</code> are not interchangeable.</p>
+<p>Read files are matched to specimens as in <a href="https://github.com/bjklab/lv2sra" class="external-link">lv2sra</a>. They are recognized by their <code>_R1</code>/<code>_R2</code> read labels (or others, see <a href="#other-read-labels">Other read labels</a>; optionally followed by <code>_001</code>, then <code>.fastq</code> or <code>.fq</code>, optionally gzipped), and a file belongs to a specimen when the text before the read label is the specimen ID, alone or followed by <code>_</code> and anything else. So <code>S-240926-01587_S294_R1_001.fastq.gz</code> belongs to <code>S-240926-01587</code>, but <code>S-10_R1.fastq.gz</code> does not belong to <code>S-1</code>. Matching is case-sensitive, and <code>-</code> and <code>_</code> are not interchangeable.</p>
 <p>Downstream, <code><a href="reference/local_reads.html">smash_local()</a></code> sketches R1 and R2 together into one signature named after the specimen; <code><a href="reference/local_reads.html">sylph_local()</a></code> sketches them as a read pair (<code>sylph sketch -1 R1 -2 R2</code>); <code><a href="reference/local_reads.html">funprofiler_local()</a></code> joins them into <code>working_data.fastq.gz</code> (deleted afterwards) because <code>funcprofiler</code> takes one reads file; and <code><a href="reference/rgi_local.html">rgi_local()</a></code> gives them to <code>rgi bwt</code> as a read pair (<code>-1 R1 -2 R2</code>). Specimens without both read files are reported and recorded as <code>"failed"</code>; the rest still go ahead. The local read files are never changed.</p>
+<div class="section level3">
+<h3 id="other-read-labels">Other read labels<a class="anchor" aria-label="anchor" href="#other-read-labels"></a>
+</h3>
+<p>If your files mark R1 and R2 some other way, set <code>read_labels</code> to the two labels, R1 first. The default is <code>c("_R1", "_R2")</code>. It works in all of the <code>*_local()</code> functions, including <code><a href="reference/multiprocess.html">multiprocess_local()</a></code>:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># S-240926-01587_1.fastq.gz and S-240926-01587_2.fastq.gz</span></span>
+<span><span class="va">sigs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/local_reads.html">smash_local</a></span><span class="op">(</span><span class="va">specimens</span>, local_files <span class="op">=</span> <span class="st">"fastq"</span>,</span>
+<span>                    read_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_1"</span>, <span class="st">"_2"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Labels are matched exactly, at the end of the file name (before any <code>_001</code> and the <code>.fastq</code> or <code>.fq</code> ending). Include the separator, as in <code>c(".R1", ".R2")</code>. One pair of labels applies to every specimen in the call.</p>
+</div>
 <div class="section level3">
 <h3 id="one-reads-file-per-specimen">One reads file per specimen<a class="anchor" aria-label="anchor" href="#one-reads-file-per-specimen"></a>
 </h3>
 <p>If each specimen’s R1 and R2 are already combined in one file, such as <code>S-240926-01587.fastq.gz</code>, set <code>layout</code>. It works in all of the <code>*_local()</code> functions, including <code><a href="reference/multiprocess.html">multiprocess_local()</a></code>:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># R1 and R2 alternate in the file</span></span>
 <span><span class="va">sigs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/local_reads.html">smash_local</a></span><span class="op">(</span><span class="va">specimens</span>, local_files <span class="op">=</span> <span class="st">"fastq"</span>, layout <span class="op">=</span> <span class="st">"interleaved"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># merged (e.g. with FLASH or BBMerge), concatenated or single-end reads</span></span>
 <span><span class="va">sigs</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/local_reads.html">smash_local</a></span><span class="op">(</span><span class="va">specimens</span>, local_files <span class="op">=</span> <span class="st">"fastq"</span>, layout <span class="op">=</span> <span class="st">"single"</span><span class="op">)</span></span></code></pre></div>
-<p>Files are matched to specimens in the same way, and files with an <code>_R1</code> or <code>_R2</code> designator are ignored. The choice between the two matters for RGI, which always gives a single file to KMA as interleaved pairs: with <code>layout = "single"</code>, <code><a href="reference/rgi_local.html">rgi_local()</a></code> warns that this can change a few genes’ results (see <code><a href="reference/rgi_local.html">?rgi_local</a></code>).</p>
+<p>Files are matched to specimens in the same way, and files with either of the <code>read_labels</code> are ignored. The choice between the two matters for RGI, which always gives a single file to KMA as interleaved pairs: with <code>layout = "single"</code>, <code><a href="reference/rgi_local.html">rgi_local()</a></code> warns that this can change a few genes’ results (see <code><a href="reference/rgi_local.html">?rgi_local</a></code>).</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="several-pathways-at-once">Several pathways at once<a class="anchor" aria-label="anchor" href="#several-pathways-at-once"></a>
 </h2>
 <p><code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run any combination of the sourmash, sylph, funprofiler and RGI pathways on each sample, so each SRA run is downloaded (or each local read pair found) only once:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># sourmash signatures and sylph profiles from one download per run</span></span>
 <span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/multiprocess.html">multiprocess_runs</a></span><span class="op">(</span><span class="va">to_sketch</span>, process_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"smash"</span>, <span class="st">"sylph"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1/2] SRR41944128: downloading (prefetch) ...</span></span>

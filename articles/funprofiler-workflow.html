@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -519,8 +519,9 @@ beta-glucosidase).</p>
 skipped.</li>
 <li>Profile reads you already have on disk with
 <code><a href="../reference/local_reads.html">funprofiler_local()</a></code>, which finds each specimen’s R1 and R2
-files by specimen ID (or one combined file, with
-<code>layout</code>).</li>
+files by specimen ID (or one combined file, with <code>layout</code>).
+If the files aren’t labelled <code>_R1</code> and <code>_R2</code>, set
+<code>read_labels</code>, e.g. to <code>c("_1", "_2")</code>.</li>
 <li>Get taxonomic profiles or sourmash signatures from the same
 downloads with <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code>, e.g.
 <code>multiprocess_runs(runs, process_path = c("sylph", "funprofiler"))</code>.</li>

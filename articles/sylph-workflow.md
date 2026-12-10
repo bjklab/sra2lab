@@ -490,7 +490,8 @@ dim(species_matrix)
 - Profile reads you already have on disk with
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
   which finds each specimen’s R1 and R2 files by specimen ID (or one
-  combined file, with `layout`).
+  combined file, with `layout`). If the files aren’t labelled `_R1` and
+  `_R2`, set `read_labels`, e.g. to `c("_1", "_2")`.
 - Get sourmash signatures or functional profiles from the same downloads
   with
   [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md);
