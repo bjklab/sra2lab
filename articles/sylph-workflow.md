@@ -489,7 +489,8 @@ dim(species_matrix)
   profiled runs are skipped.
 - Profile reads you already have on disk with
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md),
-  which finds each specimen’s R1 and R2 files by specimen ID.
+  which finds each specimen’s R1 and R2 files by specimen ID (or one
+  combined file, with `layout`).
 - Get sourmash signatures or functional profiles from the same downloads
   with
   [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md);

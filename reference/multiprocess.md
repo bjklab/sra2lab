@@ -1,4 +1,4 @@
-# Run several processing pathways on each SRA run or local read pair
+# Run several processing pathways on each SRA run or local specimen
 
 \`multiprocess_runs()\` and \`multiprocess_local()\` combine
 \[smash_runs()\], \[sylph_runs()\], \[funprofiler_runs()\] and
@@ -100,7 +100,8 @@ multiprocess_local(
   smash_env = "smash_env",
   sylph_env = "sylph_env",
   funprofiler_env = "funprofiler_env",
-  rgi_env = "rgi_env"
+  rgi_env = "rgi_env",
+  layout = "paired"
 )
 ```
 
@@ -201,7 +202,14 @@ multiprocess_local(
 
 - local_files:
 
-  Directory holding the specimens' paired FASTQ files.
+  Directory holding the specimens' FASTQ files.
+
+- layout:
+
+  How each specimen's reads are stored: \`"paired"\` (the default), in
+  separate R1 and R2 files; \`"interleaved"\`, in one file with R1 and
+  R2 alternating; or \`"single"\`, in one file of merged, concatenated
+  or single-end reads. See \[smash_local()\].
 
 ## Value
 
@@ -223,7 +231,9 @@ reads extracted into \`working_file\` with \`fasterq-dump\` (as in
 every pathway then reads; it is deleted at the end. For local reads, R1
 and R2 are found as in \[smash_local()\]; the smash, sylph and rgi
 pathways read the pair directly, and the funprofiler pathway joins them
-into \`working_file\` first.
+into \`working_file\` first. If each specimen's reads are already
+combined in one file, set \`layout\` (see \[smash_local()\], and
+\[rgi_local()\] for what it means for RGI).
 
 Arguments that mean different things for different tools are prefixed
 with the pathway's name: \`smash_k\` and \`smash_scaled\` are DNA k-mer

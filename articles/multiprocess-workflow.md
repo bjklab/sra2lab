@@ -525,8 +525,7 @@ table(res$process, res$status)
   `~`), not on a Windows drive under `/mnt/`, which is much slower.
 
 [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
-does the same for paired-end reads already on disk, found by specimen
-ID; see
+does the same for reads already on disk, found by specimen ID; see
 [`?multiprocess`](https://bjklab.github.io/sra2lab/reference/multiprocess.md).
 
 ## 6. Read the results

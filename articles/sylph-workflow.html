@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -537,7 +537,7 @@ ordination:</p>
 <code>sylph_runs(runs)</code>; already profiled runs are skipped.</li>
 <li>Profile reads you already have on disk with
 <code><a href="../reference/local_reads.html">sylph_local()</a></code>, which finds each specimen’s R1 and R2 files
-by specimen ID.</li>
+by specimen ID (or one combined file, with <code>layout</code>).</li>
 <li>Get sourmash signatures or functional profiles from the same
 downloads with <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code>; see
 <code><a href="../articles/funprofiler-workflow.html">vignette("funprofiler-workflow", package = "sra2lab")</a></code> for

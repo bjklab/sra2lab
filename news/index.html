@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,6 +41,15 @@
       <small>Source: <a href="https://github.com/bjklab/sra2lab/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="sra2lab-040">sra2lab 0.4.0<a class="anchor" aria-label="anchor" href="#sra2lab-040"></a></h2>
+<ul><li>
+<code><a href="../reference/local_reads.html">smash_local()</a></code>, <code><a href="../reference/local_reads.html">sylph_local()</a></code>, <code><a href="../reference/local_reads.html">funprofiler_local()</a></code>, <code><a href="../reference/rgi_local.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> can now process specimens whose reads are already in one file, with the new <code>layout</code> argument: <code>"interleaved"</code> if R1 and R2 alternate, or <code>"single"</code> for merged, concatenated or single-end reads. The default, <code>"paired"</code>, still uses separate R1 and R2 files.</li>
+<li>
+<code><a href="../reference/rgi_local.html">rgi_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> warn when <code>layout = "single"</code> is used with KMA, because <code>rgi bwt</code> always gives KMA a single file as interleaved pairs.</li>
+<li>
+<code><a href="../reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="../reference/multiprocess.html">multiprocess_local()</a></code> stop with an error if <code>working_file</code>, which they delete, is one of the local reads files.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.4" id="sra2lab-034">sra2lab 0.3.4<a class="anchor" aria-label="anchor" href="#sra2lab-034"></a></h2>
 <div class="section level3">

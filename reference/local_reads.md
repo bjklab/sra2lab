@@ -1,4 +1,4 @@
-# Sketch, profile or functionally profile local paired-end reads
+# Sketch, profile or functionally profile local reads
 
 \`smash_local()\`, \`sylph_local()\` and \`funprofiler_local()\` are the
 counterparts of \[smash_runs()\], \[sylph_runs()\] and
@@ -6,7 +6,9 @@ counterparts of \[smash_runs()\], \[sylph_runs()\] and
 SRA runs, they take a table of specimens and a directory of FASTQ files,
 find each specimen's R1 and R2 files there, and then sketch or profile
 them exactly as the \`\*\_runs()\` functions do, writing the same
-outputs with the specimen ID in place of the run accession:
+outputs with the specimen ID in place of the run accession. If R1 and R2
+are already combined in one file, set \`layout\` (see "One reads file
+per specimen"). With separate files:
 
 - \`smash_local()\`:
 
@@ -41,7 +43,8 @@ smash_local(
   outdir = file.path("data", "smash"),
   quiet = FALSE,
   overwrite = FALSE,
-  smash_env = "smash_env"
+  smash_env = "smash_env",
+  layout = "paired"
 )
 
 sylph_local(
@@ -52,7 +55,8 @@ sylph_local(
   threads = 6,
   quiet = FALSE,
   overwrite = FALSE,
-  sylph_env = "sylph_env"
+  sylph_env = "sylph_env",
+  layout = "paired"
 )
 
 funprofiler_local(
@@ -66,7 +70,8 @@ funprofiler_local(
   working_file = "working_data.fastq.gz",
   quiet = FALSE,
   overwrite = FALSE,
-  funprofiler_env = "funprofiler_env"
+  funprofiler_env = "funprofiler_env",
+  layout = "paired"
 )
 ```
 
@@ -80,7 +85,7 @@ funprofiler_local(
 
 - local_files:
 
-  Directory holding the specimens' paired FASTQ files.
+  Directory holding the specimens' FASTQ files.
 
 - k:
 
@@ -119,6 +124,13 @@ funprofiler_local(
 - smash_env:
 
   Conda environment with sourmash (see \[setup_conda_sourmash()\]).
+
+- layout:
+
+  How each specimen's reads are stored: \`"paired"\` (the default), in
+  separate R1 and R2 files; \`"interleaved"\`, in one file with R1 and
+  R2 alternating; or \`"single"\`, in one file of merged, concatenated
+  or single-end reads. See "One reads file per specimen".
 
 - database:
 
@@ -187,6 +199,42 @@ again), a specimen that fails is reported with a warning, and \`quiet =
 TRUE\` hides the tools' console output. The local read files are never
 changed or deleted.
 
+## One reads file per specimen
+
+By default (\`layout = "paired"\`), each specimen needs separate R1 and
+R2 files. Two other layouts take one file per specimen instead:
+
+- \`"interleaved"\`:
+
+  R1 and R2 reads alternate in the file: each pair's R1 is followed by
+  its R2.
+
+- \`"single"\`:
+
+  anything else: overlapping pairs merged into longer reads (e.g. with
+  FLASH or BBMerge), all the R1 reads followed by all the R2 reads, or
+  single-end reads.
+
+The file is matched to its specimen as above, by its name without the
+\`.fastq\` or \`.fq\` (and \`.gz\`) ending: \`S-01.fastq.gz\` and
+\`S-01_merged.fq\` both belong to \`S-01\`, but \`S-01.merged.fq\` does
+not. One layout applies to every specimen in the call. Files with an
+\`\_R1\` or \`\_R2\` designator are ignored, so separate and combined
+files can share a directory. If a specimen matches more than one file,
+only one is used (preferring an exact match), with a warning.
+
+The layout is not checked against the file's contents. It matters only
+to RGI (see \[rgi_local()\]): sourmash and \`funcprofiler\` do not use
+pairing, and sylph sketches either kind of single file as single-end
+reads (\`sylph sketch -r\`), as \[sylph_runs()\] does, so its profile
+can differ slightly from that of separate R1 and R2 files.
+\`funprofiler_local()\` links \`working_file\` to the reads file rather
+than copying it.
+
+Output names do not include the layout, so use a different \`outdir\`
+(or \`overwrite = TRUE\`) to process the same specimens again with
+another one.
+
 ## See also
 
 \[smash_runs()\], \[sylph_runs()\] and \[funprofiler_runs()\] for SRA
@@ -208,5 +256,8 @@ sylph_local(specimens, "fastq", database = "../gtdb-r232-c200-dbv2.syl2db")
 
 # data/funprofiler/S-01_k11_scale1000_ko_profiles.csv, ...
 funprofiler_local(specimens, "fastq")
+
+# one interleaved file per specimen: fastq/S-01.fastq.gz, ...
+smash_local(specimens, "fastq", layout = "interleaved")
 } # }
 ```

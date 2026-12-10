@@ -68,14 +68,14 @@ internet connection.
 
 ## Process local reads
 
-Do the same for paired-end reads already on disk, found by specimen ID,
-including antibiotic resistance genes with
+Do the same for reads already on disk, found by specimen ID, including
+antibiotic resistance genes with
 [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md).
 
 - [`smash_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   [`sylph_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
   [`funprofiler_local()`](https://bjklab.github.io/sra2lab/reference/local_reads.md)
-  : Sketch, profile or functionally profile local paired-end reads
+  : Sketch, profile or functionally profile local reads
 - [`rgi_local()`](https://bjklab.github.io/sra2lab/reference/rgi_local.md)
   : Find antibiotic resistance genes in local reads with RGI
 
@@ -86,4 +86,4 @@ on each run or read pair, from a single download.
 
 - [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
   [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
-  : Run several processing pathways on each SRA run or local read pair
+  : Run several processing pathways on each SRA run or local specimen
