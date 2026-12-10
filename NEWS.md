@@ -1,3 +1,16 @@
+# sra2lab 0.4.0
+
+* `smash_local()`, `sylph_local()`, `funprofiler_local()`, `rgi_local()` and
+  `multiprocess_local()` can now process specimens whose reads are already in
+  one file, with the new `layout` argument: `"interleaved"` if R1 and R2
+  alternate, or `"single"` for merged, concatenated or single-end reads. The
+  default, `"paired"`, still uses separate R1 and R2 files.
+* `rgi_local()` and `multiprocess_local()` warn when `layout = "single"` is
+  used with KMA, because `rgi bwt` always gives KMA a single file as
+  interleaved pairs.
+* `funprofiler_local()` and `multiprocess_local()` stop with an error if
+  `working_file`, which they delete, is one of the local reads files.
+
 # sra2lab 0.3.4
 
 ## Documentation

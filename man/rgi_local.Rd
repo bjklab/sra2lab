@@ -16,7 +16,8 @@ rgi_local(
   threads = 6,
   quiet = FALSE,
   overwrite = FALSE,
-  rgi_env = "rgi_env"
+  rgi_env = "rgi_env",
+  layout = "paired"
 )
 }
 \arguments{
@@ -24,7 +25,7 @@ rgi_local(
 in the output file names, so they must be unique and must not contain
 `/` or `\`. Other columns are ignored.}
 
-\item{local_files}{Directory holding the specimens' paired FASTQ files.}
+\item{local_files}{Directory holding the specimens' FASTQ files.}
 
 \item{card_db}{The `localDB` directory of CARD data loaded with
 `rgi load --local` (see "CARD reference data"), or `NULL` to use the
@@ -57,6 +58,11 @@ to `data/rgi`.}
 If `FALSE` (the default), skip them.}
 
 \item{rgi_env}{Conda environment with RGI (see [setup_conda_rgi()]).}
+
+\item{layout}{How each specimen's reads are stored: `"paired"` (the
+default), in separate R1 and R2 files; `"interleaved"`, in one file with
+R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
+or single-end reads. See "One reads file per specimen".}
 }
 \value{
 A tibble with one row per specimen and aligner, invisibly, with
@@ -67,7 +73,7 @@ A tibble with one row per specimen and aligner, invisibly, with
   `message` (why it failed, otherwise `NA`).
 }
 \description{
-`rgi_local()` maps each specimen's paired-end reads to the Comprehensive
+`rgi_local()` maps each specimen's reads to the Comprehensive
 Antibiotic Resistance Database (CARD) with
 [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 one specimen at a time. It finds each specimen's R1 and R2 files in
@@ -85,6 +91,30 @@ skipped unless `overwrite = TRUE`, a specimen that fails is reported with a
 warning and recorded as `"failed"`, and `quiet = TRUE` hides RGI's console
 output.
 }
+\section{One reads file per specimen}{
+
+If each specimen's R1 and R2 are already combined in one file, set
+`layout` to `"interleaved"` (R1 and R2 alternate) or `"single"` (merged,
+concatenated or single-end reads). [smash_local()] describes both, and how
+the files are found.
+
+`rgi bwt` gives a single file to KMA as interleaved pairs (`kma -int`),
+and has no option to change that; Bowtie2 and BWA treat it as unpaired
+reads. So with KMA, interleaved files are mapped as pairs, like separate
+R1 and R2 files, but with `layout = "single"` each two neighbouring reads
+are treated as a pair though they are not, and a warning says so. In a
+test on 20,000 simulated read pairs, this changed the gene given to about
+1% of concatenated reads and 0.1% of merged reads, compared with running
+KMA on them as single-end reads. Bowtie2 and BWA spread the same reads
+over many more similar genes, so KMA is still the better choice for most
+uses. If you still have the original R1 and R2 files, they are the best
+input for RGI.
+
+The layout is not checked against the file's contents. If a concatenated
+or merged file is labelled `"interleaved"`, KMA pairs the wrong reads in
+the same way, but without a warning, so check how your files were made.
+}
+
 \section{CARD reference data}{
 
 `rgi bwt` needs CARD's reference data, annotated and loaded with RGI,

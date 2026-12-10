@@ -13,7 +13,7 @@ without storing all of its reads locally. `smash_stream()`,
 without storing any reads at all, by streaming each run straight into the
 tool.
 `smash_local()`, `sylph_local()`, `funprofiler_local()` and `rgi_local()` do the same for
-paired-end reads you already have on disk, found by specimen ID, and
+reads you already have on disk, found by specimen ID, and
 `multiprocess_runs()` and `multiprocess_local()` run several of these
 pathways on each run or read pair in one pass.
 
@@ -521,7 +521,7 @@ here.
 ## Local reads
 
 `smash_local()`, `sylph_local()`, `funprofiler_local()` and `rgi_local()`
-work like their `*_runs()` counterparts, but on paired-end reads already on disk. They take a
+work like their `*_runs()` counterparts, but on reads already on disk. They take a
 table with a `specimen_id` column and the directory holding the FASTQ files,
 find each specimen's R1 and R2 files, and write the same outputs with the
 specimen ID in place of the SRR ID:
@@ -564,6 +564,26 @@ named after the specimen; `sylph_local()` sketches them as a read pair
 reads file; and `rgi_local()` gives them to `rgi bwt` as a read pair
 (`-1 R1 -2 R2`). Specimens without both read files are reported and recorded as
 `"failed"`; the rest still go ahead. The local read files are never changed.
+
+### One reads file per specimen
+
+If each specimen's R1 and R2 are already combined in one file, such as
+`S-240926-01587.fastq.gz`, set `layout`. It works in all of the `*_local()`
+functions, including `multiprocess_local()`:
+
+```r
+# R1 and R2 alternate in the file
+sigs <- smash_local(specimens, local_files = "fastq", layout = "interleaved")
+
+# merged (e.g. with FLASH or BBMerge), concatenated or single-end reads
+sigs <- smash_local(specimens, local_files = "fastq", layout = "single")
+```
+
+Files are matched to specimens in the same way, and files with an `_R1` or
+`_R2` designator are ignored. The choice between the two matters for RGI,
+which always gives a single file to KMA as interleaved pairs: with
+`layout = "single"`, `rgi_local()` warns that this can change a few genes'
+results (see `?rgi_local`).
 
 ## Several pathways at once
 

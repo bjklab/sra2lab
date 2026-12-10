@@ -77,7 +77,7 @@ A tibble with one row per run and aligner, invisibly, with
 Resistance Database (CARD) with [RGI](https://github.com/arpcard/rgi)'s
 read-mapping command, `rgi bwt`, one run at a time. It downloads each run
 in `runs` (as in [smash_runs()]) and deletes the reads before moving on.
-[rgi_local()] does the same for paired-end reads already on disk.
+[rgi_local()] does the same for reads already on disk.
 }
 \details{
 For each run and aligner, `rgi bwt` (in `rgi_env`) aligns the reads to

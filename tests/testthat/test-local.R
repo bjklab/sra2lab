@@ -43,7 +43,8 @@ mock_local <- function(env = parent.frame(),
       }
       if (identical(args[5:6], c("sylph", "sketch"))) {
         name <- args[match("-S", args) + 1]
-        reads <- args[c(match("-1", args), match("-2", args)) + 1]
+        flags <- if ("-r" %in% args) "-r" else c("-1", "-2")
+        reads <- args[match(flags, args) + 1]
         calls$seen[[length(calls$seen) + 1]] <- first_lines(reads)
         if (name %in% fail) return(1L)
         dir <- args[match("-d", args) + 1]
@@ -324,4 +325,126 @@ test_that("the local functions have the documented defaults", {
   expect_equal(formals(funprofiler_local)$database,
                formals(funprofiler_runs)$database)
   expect_false(formals(smash_local)$quiet)
+})
+
+# One reads file per specimen ------------------------------------------------
+
+single_files <- c("S-1_S7.fastq.gz", "S-10.fq")
+
+# A directory of single reads files; each file's only line is "@<file>".
+single_fastq <- function(files = single_files) {
+  dir <- tempfile("fastq")
+  dir.create(dir)
+  for (f in files) {
+    con <- if (grepl("\\.gz$", f)) gzfile(file.path(dir, f), "w") else
+      file(file.path(dir, f), "w")
+    writeLines(paste0("@", f), con)
+    close(con)
+  }
+  dir
+}
+
+test_that("match_local_reads() finds single files, ignoring R1/R2 files", {
+  dir <- single_fastq(c(single_files, "S-2_R1.fastq.gz", "S-2_R2.fastq.gz",
+                        "S-3.fastq.gz", "S-3_L001.fastq.gz", "OTHER.fastq",
+                        "S-1.txt"))
+  ids <- c("S-1", "S-10", "S-2", "S-3")
+  for (layout in c("interleaved", "single")) {
+    expect_warning(
+      expect_warning(
+        expect_message(reads <- match_local_reads(ids, dir, layout),
+                       "specimens with files found: 3 of 4"),
+        "more than one FASTQ file in .*only one is used for each: S-3"
+      ),
+      "1 specimen\\(s\\) lack a reads file.*S-2"
+    )
+    expect_equal(basename(reads$r1), c(single_files, NA, "S-3.fastq.gz"))
+    expect_true(all(is.na(reads$r2)))
+  }
+  # paired layout ignores the single files
+  pairs <- suppressWarnings(suppressMessages(match_local_reads(ids, dir)))
+  expect_equal(basename(pairs$r1), c(NA, NA, "S-2_R1.fastq.gz", NA))
+})
+
+test_that("smash_local() and sylph_local() read a single file", {
+  calls <- mock_local()
+  fastq <- single_fastq()
+  out <- tempfile()
+  msgs <- capture_messages(
+    res <- smash_local(specimens, fastq, outdir = out, layout = "single")
+  )
+  expect_match(msgs, "[1/2] S-1: reading S-1_S7.fastq.gz\n", fixed = TRUE,
+               all = FALSE)
+  expect_equal(res$status, c("sketched", "sketched"))
+  expect_equal(calls$seen, list("@S-1_S7.fastq.gz", "@S-10.fq"))
+
+  calls <- mock_local()
+  db <- tempfile(fileext = ".syl2db")
+  writeLines("db", db)
+  res <- suppressMessages(sylph_local(specimens, fastq, database = db,
+                                      outdir = out, layout = "interleaved"))
+  expect_equal(res$status, c("profiled", "profiled"))
+  expect_equal(calls$args[[1]][9:12],
+               c("-r", file.path(fastq, "S-1_S7.fastq.gz"), "-S", "S-1"))
+})
+
+test_that("funprofiler_local() links to a single file and leaves it alone", {
+  calls <- mock_local()
+  fastq <- single_fastq()
+  dir <- tempfile()
+  dir.create(dir)
+  db <- file.path(dir, "KOs.sig.zip")
+  writeLines("db", db)
+  res <- suppressMessages(funprofiler_local(
+    specimens, fastq, database = db, outdir = file.path(dir, "out"),
+    working_file = file.path(dir, "w.fastq.gz"), layout = "single"
+  ))
+  expect_equal(res$status, c("profiled", "profiled"))
+  # the working file keeps each file's own compression
+  expect_equal(calls$args[[1]][6], file.path(dir, "w.fastq.gz"))
+  expect_equal(calls$args[[2]][6], file.path(dir, "w.fastq"))
+  expect_equal(calls$seen, list("@S-1_S7.fastq.gz", "@S-10.fq"))
+  # no working file or sketch is left, and the reads are untouched
+  expect_setequal(list.files(dir), c("KOs.sig.zip", "out"))
+  expect_setequal(list.files(fastq), single_files)
+  expect_equal(readLines(file.path(fastq, "S-10.fq")), "@S-10.fq")
+})
+
+test_that("working_file can't be one of the reads files", {
+  mock_local()
+  fastq <- single_fastq()
+  expect_error(
+    suppressMessages(funprofiler_local(
+      specimens, fastq, database = file.path(fastq, "S-10.fq"),
+      outdir = tempfile(), working_file = file.path(fastq, "S-10.fq"),
+      layout = "single"
+    )),
+    "`working_file` is also one of the local reads files"
+  )
+  expect_setequal(list.files(fastq), single_files)
+})
+
+test_that("a specimen without a single file fails and the rest continue", {
+  mock_local()
+  fastq <- single_fastq("S-10.fq")
+  res <- suppressWarnings(suppressMessages(
+    smash_local(specimens, fastq, outdir = tempfile(), layout = "single")
+  ))
+  expect_equal(res$status, c("failed", "sketched"))
+  expect_match(res$message[1], "no reads file found")
+})
+
+test_that("check_layout() validates layout and warns for KMA", {
+  expect_error(check_layout("merged"), "`layout` must be")
+  expect_error(check_layout(c("paired", "single")), "`layout` must be")
+  expect_error(check_layout(NA), "`layout` must be")
+  expect_silent(check_layout("single"))
+  expect_silent(check_layout("single", "bwa"))
+  expect_silent(check_layout("interleaved", "kma"))
+  expect_warning(check_layout("single", c("bwa", "kma")),
+                 "KMA as interleaved pairs")
+  for (f in list(smash_local, sylph_local, funprofiler_local, rgi_local,
+                 multiprocess_local)) {
+    expect_equal(formals(f)$layout, "paired")
+  }
 })

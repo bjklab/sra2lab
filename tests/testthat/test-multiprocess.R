@@ -411,6 +411,27 @@ test_that("multiprocess_local() runs rgi on the read pair", {
   expect_equal(calls$rgi_args[c(3, 5)], c("-1", "-2"))
 })
 
+test_that("multiprocess_local() runs every pathway on a single file", {
+  for (parallel in c(FALSE, .Platform$OS.type == "unix")) {
+    mock_multi()
+    dir <- local_multi_dir()
+    fastq <- file.path(dir, "fastq")
+    dir.create(fastq)
+    con <- gzfile(file.path(fastq, "S-1.fastq.gz"), "w")
+    writeLines("@S-1", con)
+    close(con)
+    expect_no_warning(res <- suppressMessages(do.call(
+      multiprocess_local,
+      c(list(tibble::tibble(specimen_id = "S-1"), fastq,
+             process_path = c("smash", "sylph", "funprofiler", "rgi"),
+             layout = "interleaved", parallel = parallel), multi_args(dir))
+    )))
+    expect_equal(res$status, c("sketched", "profiled", "profiled", "mapped"))
+    expect_equal(list.files(fastq), "S-1.fastq.gz")
+    expect_false(any(grepl("working", list.files(dir))))
+  }
+})
+
 test_that("a failed rgi pathway does not fail the others", {
   mock_multi(fail = list(rgi = "SRR0000001"))
   dir <- local_multi_dir()

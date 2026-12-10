@@ -1,7 +1,7 @@
 Package: sra2lab
 Type: Package
 Title: Conda Environments for SRA Download and Metagenomic Profiling
-Version: 0.3.4
+Version: 0.4.0
 Authors@R:
     person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
            role = c("aut", "cre"))
@@ -10,7 +10,7 @@ Description: Creates and documents conda environments for the tools used to
     Toolkit and EDirect) and to profile it (sylph, sourmash,
     fmh-funprofiler and the CARD Resistance Gene Identifier, RGI).
     Retrieves run-level SRA and BioSample metadata for a BioProject. SRA
-    runs or local paired-end reads can be sketched (sourmash), profiled
+    runs or local reads can be sketched (sourmash), profiled
     taxonomically (sylph) or functionally (fmh-funprofiler), or searched for
     antibiotic resistance genes (RGI), one sample at a time to keep local
     storage small.

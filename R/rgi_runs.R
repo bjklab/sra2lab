@@ -4,7 +4,7 @@
 #' Resistance Database (CARD) with [RGI](https://github.com/arpcard/rgi)'s
 #' read-mapping command, `rgi bwt`, one run at a time. It downloads each run
 #' in `runs` (as in [smash_runs()]) and deletes the reads before moving on.
-#' [rgi_local()] does the same for paired-end reads already on disk.
+#' [rgi_local()] does the same for reads already on disk.
 #'
 #' For each run and aligner, `rgi bwt` (in `rgi_env`) aligns the reads to
 #' CARD's reference sequences and writes, to `outdir`, files named
@@ -148,7 +148,7 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
 
 #' Find antibiotic resistance genes in local reads with RGI
 #'
-#' `rgi_local()` maps each specimen's paired-end reads to the Comprehensive
+#' `rgi_local()` maps each specimen's reads to the Comprehensive
 #' Antibiotic Resistance Database (CARD) with
 #' [RGI](https://github.com/arpcard/rgi)'s read-mapping command, `rgi bwt`,
 #' one specimen at a time. It finds each specimen's R1 and R2 files in
@@ -164,6 +164,28 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
 #' skipped unless `overwrite = TRUE`, a specimen that fails is reported with a
 #' warning and recorded as `"failed"`, and `quiet = TRUE` hides RGI's console
 #' output.
+#'
+#' @section One reads file per specimen:
+#' If each specimen's R1 and R2 are already combined in one file, set
+#' `layout` to `"interleaved"` (R1 and R2 alternate) or `"single"` (merged,
+#' concatenated or single-end reads). [smash_local()] describes both, and how
+#' the files are found.
+#'
+#' `rgi bwt` gives a single file to KMA as interleaved pairs (`kma -int`),
+#' and has no option to change that; Bowtie2 and BWA treat it as unpaired
+#' reads. So with KMA, interleaved files are mapped as pairs, like separate
+#' R1 and R2 files, but with `layout = "single"` each two neighbouring reads
+#' are treated as a pair though they are not, and a warning says so. In a
+#' test on 20,000 simulated read pairs, this changed the gene given to about
+#' 1% of concatenated reads and 0.1% of merged reads, compared with running
+#' KMA on them as single-end reads. Bowtie2 and BWA spread the same reads
+#' over many more similar genes, so KMA is still the better choice for most
+#' uses. If you still have the original R1 and R2 files, they are the best
+#' input for RGI.
+#'
+#' The layout is not checked against the file's contents. If a concatenated
+#' or merged file is labelled `"interleaved"`, KMA pairs the wrong reads in
+#' the same way, but without a warning, so check how your files were made.
 #'
 #' @inheritSection rgi_runs CARD reference data
 #' @inheritParams rgi_runs
@@ -197,22 +219,24 @@ rgi_local <- function(specimens, local_files, card_db = "../localDB",
                       aligner = "kma", include_wildcard = FALSE,
                       include_other_models = FALSE, keep_bam = FALSE,
                       outdir = file.path("data", "rgi"), threads = 6,
-                      quiet = FALSE, overwrite = FALSE, rgi_env = "rgi_env") {
+                      quiet = FALSE, overwrite = FALSE, rgi_env = "rgi_env",
+                      layout = "paired") {
   check_rgi_args(aligner, include_wildcard, include_other_models, keep_bam)
   check_flag(quiet, "quiet")
+  check_layout(layout, aligner)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_card_db(card_db, include_wildcard, include_other_models)
   check_env(rgi_env, "setup_conda_rgi()")
-  pairs <- match_local_reads(ids, local_files)
+  pairs <- match_local_reads(ids, local_files, layout)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   combos <- rgi_combos(aligner, include_wildcard, include_other_models)
   result <- process_samples(
     ids, "specimen_id", combos,
     outputs = rgi_outputs(outdir, combos),
-    get_reads = local_reads(pairs, local_files),
+    get_reads = local_reads(pairs, local_files, layout),
     work = rgi_work(combos, card_db, keep_bam, threads, rgi_env, quiet),
     output_col = "gene_mapping", done = "mapped", overwrite = overwrite
   )

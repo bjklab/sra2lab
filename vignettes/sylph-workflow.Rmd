@@ -368,7 +368,8 @@ dim(species_matrix)
 - Profile the rest of the BioProject with `sylph_runs(runs)`; already
   profiled runs are skipped.
 - Profile reads you already have on disk with `sylph_local()`, which finds
-  each specimen's R1 and R2 files by specimen ID.
+  each specimen's R1 and R2 files by specimen ID (or one combined file,
+  with `layout`).
 - Get sourmash signatures or functional profiles from the same downloads with
   `multiprocess_runs()`; see `vignette("funprofiler-workflow", package =
   "sra2lab")` for functional profiling.

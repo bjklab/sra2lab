@@ -417,7 +417,8 @@ SasG. The gut-enriched KOs include the SusC/SusD starch-binding proteins of
 - Profile the rest of the BioProject with `funprofiler_runs(runs)`; already
   profiled runs are skipped.
 - Profile reads you already have on disk with `funprofiler_local()`, which
-  finds each specimen's R1 and R2 files by specimen ID.
+  finds each specimen's R1 and R2 files by specimen ID (or one combined
+  file, with `layout`).
 - Get taxonomic profiles or sourmash signatures from the same downloads with
   `multiprocess_runs()`, e.g.
   `multiprocess_runs(runs, process_path = c("sylph", "funprofiler"))`.

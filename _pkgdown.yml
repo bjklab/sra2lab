@@ -49,7 +49,7 @@ reference:
       - rgi_stream
   - title: Process local reads
     desc: >
-      Do the same for paired-end reads already on disk, found by specimen
+      Do the same for reads already on disk, found by specimen
       ID, including antibiotic resistance genes with `rgi_local()`.
     contents:
       - local_reads

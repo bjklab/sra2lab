@@ -1,4 +1,4 @@
-#' Sketch, profile or functionally profile local paired-end reads
+#' Sketch, profile or functionally profile local reads
 #'
 #' `smash_local()`, `sylph_local()` and `funprofiler_local()` are the
 #' counterparts of [smash_runs()], [sylph_runs()] and [funprofiler_runs()]
@@ -6,7 +6,8 @@
 #' table of specimens and a directory of FASTQ files, find each specimen's R1
 #' and R2 files there, and then sketch or profile them exactly as the
 #' `*_runs()` functions do, writing the same outputs with the specimen ID in
-#' place of the run accession:
+#' place of the run accession. If R1 and R2 are already combined in one file,
+#' set `layout` (see "One reads file per specimen"). With separate files:
 #' \describe{
 #'   \item{`smash_local()`}{`<outdir>/<specimen_id>_k<k>_scale<scaled>_seed<seed>_<method>.sig`
 #'     (default `outdir`: `data/smash`). R1 and R2 are sketched together
@@ -47,10 +48,38 @@
 #' fails is reported with a warning, and `quiet = TRUE` hides the tools' console output. The local
 #' read files are never changed or deleted.
 #'
+#' @section One reads file per specimen:
+#' By default (`layout = "paired"`), each specimen needs separate R1 and R2
+#' files. Two other layouts take one file per specimen instead:
+#' \describe{
+#'   \item{`"interleaved"`}{R1 and R2 reads alternate in the file: each
+#'     pair's R1 is followed by its R2.}
+#'   \item{`"single"`}{anything else: overlapping pairs merged into longer
+#'     reads (e.g. with FLASH or BBMerge), all the R1 reads followed by all
+#'     the R2 reads, or single-end reads.}
+#' }
+#' The file is matched to its specimen as above, by its name without the
+#' `.fastq` or `.fq` (and `.gz`) ending: `S-01.fastq.gz` and
+#' `S-01_merged.fq` both belong to `S-01`, but `S-01.merged.fq` does not. One
+#' layout applies to every specimen in the call. Files with an `_R1` or `_R2`
+#' designator are ignored, so separate and combined files can share a
+#' directory. If a specimen matches more than one file, only one is used
+#' (preferring an exact match), with a warning.
+#'
+#' The layout is not checked against the file's contents. It matters only to
+#' RGI (see [rgi_local()]): sourmash and `funcprofiler` do not use pairing,
+#' and sylph sketches either kind of single file as single-end reads
+#' (`sylph sketch -r`), as [sylph_runs()] does, so its profile can differ
+#' slightly from that of separate R1 and R2 files. `funprofiler_local()`
+#' links `working_file` to the reads file rather than copying it.
+#'
+#' Output names do not include the layout, so use a different `outdir` (or
+#' `overwrite = TRUE`) to process the same specimens again with another one.
+#'
 #' @param specimens A data frame with a `specimen_id` column. The IDs are used
 #'   in the output file names, so they must be unique and must not contain
 #'   `/` or `\`. Other columns are ignored.
-#' @param local_files Directory holding the specimens' paired FASTQ files.
+#' @param local_files Directory holding the specimens' FASTQ files.
 #' @inheritParams smash_runs
 #' @param outdir Directory for the output files. Created if needed. Defaults
 #'   to `data/smash`, `data/sylph` or `data/funprofiler`.
@@ -65,6 +94,10 @@
 #' @param working_file For `funprofiler_local()`, the path of the temporary
 #'   file R1 and R2 are joined into. If the read files are not gzipped, the
 #'   `.gz` ending is dropped.
+#' @param layout How each specimen's reads are stored: `"paired"` (the
+#'   default), in separate R1 and R2 files; `"interleaved"`, in one file with
+#'   R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
+#'   or single-end reads. See "One reads file per specimen".
 #' @param sylph_env Conda environment with sylph (see [setup_conda_sylph()]).
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see
 #'   [setup_conda_funprofiler()]).
@@ -98,6 +131,9 @@
 #'
 #' # data/funprofiler/S-01_k11_scale1000_ko_profiles.csv, ...
 #' funprofiler_local(specimens, "fastq")
+#'
+#' # one interleaved file per specimen: fastq/S-01.fastq.gz, ...
+#' smash_local(specimens, "fastq", layout = "interleaved")
 #' }
 NULL
 
@@ -107,20 +143,21 @@ smash_local <- function(specimens, local_files, k = 31, scaled = 1000,
                         method = "abund", seed = 42,
                         outdir = file.path("data", "smash"),
                         quiet = FALSE, overwrite = FALSE,
-                        smash_env = "smash_env") {
+                        smash_env = "smash_env", layout = "paired") {
   check_sketch_args(k, scaled, method, seed)
   check_flag(quiet, "quiet")
+  check_layout(layout)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_env(smash_env, "setup_conda_sourmash()")
-  pairs <- match_local_reads(ids, local_files)
+  pairs <- match_local_reads(ids, local_files, layout)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   combos <- sketch_combos(k, scaled, method)
   result <- process_samples(
     ids, "specimen_id", combos,
     outputs = sketch_outputs(outdir, combos, seed),
-    get_reads = local_reads(pairs, local_files),
+    get_reads = local_reads(pairs, local_files, layout),
     work = sketch_work(combos, seed, smash_env, quiet),
     output_col = "signature", done = "sketched", overwrite = overwrite
   )
@@ -133,20 +170,21 @@ sylph_local <- function(specimens, local_files,
                         database = "../gtdb-r232-c200-dbv2.syl2db",
                         outdir = file.path("data", "sylph"),
                         threads = 6, quiet = FALSE, overwrite = FALSE,
-                        sylph_env = "sylph_env") {
+                        sylph_env = "sylph_env", layout = "paired") {
   check_flag(quiet, "quiet")
+  check_layout(layout)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_database(database, "sylph database")
   check_env(sylph_env, "setup_conda_sylph()")
-  pairs <- match_local_reads(ids, local_files)
+  pairs <- match_local_reads(ids, local_files, layout)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   result <- process_samples(
     ids, "specimen_id", one_output(),
     outputs = sylph_outputs(outdir),
-    get_reads = local_reads(pairs, local_files),
+    get_reads = local_reads(pairs, local_files, layout),
     work = sylph_work(database, threads, sylph_env, quiet),
     output_col = "profile", done = "profiled", overwrite = overwrite
   )
@@ -161,23 +199,26 @@ funprofiler_local <- function(specimens, local_files,
                               outdir = file.path("data", "funprofiler"),
                               working_file = "working_data.fastq.gz",
                               quiet = FALSE, overwrite = FALSE,
-                              funprofiler_env = "funprofiler_env") {
+                              funprofiler_env = "funprofiler_env",
+                              layout = "paired") {
   check_flag(quiet, "quiet")
+  check_layout(layout)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_ko_args(k, scaled, threshold_bp)
   check_database(database, "KO database")
   check_env(funprofiler_env, "setup_conda_funprofiler()")
   check_ko_database(database, k, scaled, funprofiler_env)
-  pairs <- match_local_reads(ids, local_files)
+  pairs <- match_local_reads(ids, local_files, layout)
 
   dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
   plain_file <- sub("\\.gz$", "", working_file)
   gz_file <- paste0(plain_file, ".gz")
+  check_working_file(c(gz_file, plain_file), pairs)
   on.exit(unlink(c(gz_file, plain_file, funcprofiler_leftovers(gz_file),
                    funcprofiler_leftovers(plain_file))), add = TRUE)
 
-  get_pair <- local_reads(pairs, local_files)
+  get_pair <- local_reads(pairs, local_files, layout)
   combos <- ko_combos(k, scaled)
   result <- process_samples(
     ids, "specimen_id", combos,
@@ -191,10 +232,39 @@ funprofiler_local <- function(specimens, local_files,
   invisible(result)
 }
 
+# The working file is deleted, so it must not be one of the local reads files.
+# Only directories are normalized: a working file left by a killed R session
+# may be a link to the reads, which is safe to delete.
+check_working_file <- function(working, pairs) {
+  reads <- c(pairs$r1, pairs$r2)
+  full <- function(f) {
+    file.path(normalizePath(dirname(f), mustWork = FALSE), basename(f))
+  }
+  clash <- intersect(full(working), full(reads[!is.na(reads)]))
+  if (length(clash)) {
+    stop("`working_file` is also one of the local reads files: ", clash[[1]],
+         ". Choose another name, as the working file is deleted.",
+         call. = FALSE)
+  }
+  invisible(working)
+}
+
 # Join an R1/R2 pair into one reads file (gzipped files can simply be
-# concatenated). Returns the joined file's path.
+# concatenated). Returns the joined file's path. A single reads file is only
+# linked to (or copied, if it can't be), so that funcprofiler writes its
+# sketch beside the link, not among the local reads.
 join_reads <- function(pair, gz_file, plain_file) {
   gz <- grepl("\\.gz$", pair)
+  if (length(pair) == 1) {
+    target <- if (gz) gz_file else plain_file
+    unlink(c(gz_file, plain_file))
+    ok <- suppressWarnings(file.symlink(normalizePath(pair), target)) ||
+      file.copy(pair, target, overwrite = TRUE)
+    if (!isTRUE(ok)) {
+      stop("Could not link ", basename(pair), " to ", target, call. = FALSE)
+    }
+    return(target)
+  }
   if (gz[[1]] != gz[[2]]) {
     stop("R1 and R2 must both be gzipped or both uncompressed: ",
          paste(basename(pair), collapse = ", "), call. = FALSE)

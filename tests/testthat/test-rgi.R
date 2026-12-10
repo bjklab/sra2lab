@@ -142,6 +142,27 @@ test_that("rgi_local() maps each specimen's R1 and R2 as a pair", {
   expect_setequal(list.files(fastq), files)
 })
 
+test_that("rgi_local() maps a single reads file", {
+  calls <- mock_rgi()
+  fastq <- tempfile("fastq")
+  dir.create(fastq)
+  con <- gzfile(file.path(fastq, "S-1.fastq.gz"), "w")
+  writeLines("@S-1", con)
+  close(con)
+  rgi_single <- function(layout) {
+    suppressMessages(rgi_local(
+      tibble::tibble(specimen_id = "S-1"), fastq, card_db = local_card_db(),
+      outdir = tempfile(), layout = layout
+    ))
+  }
+  expect_no_warning(res <- rgi_single("interleaved"))
+  expect_equal(res$status, "mapped")
+  expect_equal(basename(calls$bwt[[1]][4]), "S-1.fastq.gz")
+  expect_false("-2" %in% calls$bwt[[1]])
+  expect_warning(res <- rgi_single("single"), "KMA as interleaved pairs")
+  expect_equal(res$status, "mapped")
+})
+
 test_that("options set the rgi bwt flags and the output names", {
   calls <- mock_rgi()
   db <- local_card_db(c("card_wildcard_reference_all.fasta"))

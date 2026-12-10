@@ -337,9 +337,16 @@ stream_script <- paste(
 )
 
 # get_reads() for local specimens: the matched R1 and R2 files.
-local_reads <- function(pairs, local_files) {
+local_reads <- function(pairs, local_files, layout = "paired") {
   function(id, label) {
     i <- match(id, pairs$specimen_id)
+    if (layout != "paired") {
+      if (is.na(pairs$r1[i])) {
+        stop("no reads file found in ", local_files, call. = FALSE)
+      }
+      message(label, ": reading ", basename(pairs$r1[i]))
+      return(pairs$r1[i])
+    }
     if (is.na(pairs$r1[i]) || is.na(pairs$r2[i])) {
       stop("no R1/R2 read pair found in ", local_files, call. = FALSE)
     }
@@ -380,6 +387,25 @@ check_local_files <- function(local_files) {
   invisible(local_files)
 }
 
+# Check the `layout` of local reads files. RGI always gives a single reads
+# file to KMA as interleaved pairs, so warn if the reads are not (`aligner`
+# is NULL if RGI is not used).
+check_layout <- function(layout, aligner = NULL) {
+  layouts <- c("paired", "interleaved", "single")
+  if (!is.character(layout) || length(layout) != 1 ||
+      !layout %in% layouts) {
+    stop("`layout` must be \"paired\", \"interleaved\" or \"single\".",
+         call. = FALSE)
+  }
+  if (layout == "single" && "kma" %in% aligner) {
+    warning("RGI gives a single reads file to KMA as interleaved pairs, so ",
+            "with `layout = \"single\"` neighbouring reads are treated as ",
+            "pairs, which can change a few genes' results (see ?rgi_local).",
+            call. = FALSE)
+  }
+  invisible(layout)
+}
+
 # Find each specimen's paired read files in `local_files`, as lv2sra does:
 # files are recognized by their R1/R2 designator (e.g.
 # S-01_S294_R1_001.fastq.gz), and a file belongs to a specimen when the text
@@ -387,10 +413,21 @@ check_local_files <- function(local_files) {
 # anything else, so specimen S-1 does not claim the files of S-10. Each file
 # stem goes to its longest matching ID. Returns a data frame with columns
 # specimen_id, r1 and r2 (full paths, NA if not found).
-match_local_reads <- function(ids, local_files) {
-  pattern <- "_R[12](_001)?\\.f(ast)?q(\\.gz)?$"
+#
+# With any other `layout`, each specimen has one reads file, matched in the
+# same way by its name without the FASTQ ending; files with an R1/R2
+# designator are ignored. Its path is in r1, and r2 is always NA.
+match_local_reads <- function(ids, local_files, layout = "paired") {
+  paired <- layout == "paired"
+  pair_pattern <- "_R[12](_001)?\\.f(ast)?q(\\.gz)?$"
+  pattern <- if (paired) pair_pattern else "\\.f(ast)?q(\\.gz)?$"
   fq_files <- list.files(local_files, pattern = pattern)
-  fq_read <- sub("^.*_R([12])(_001)?\\.f(ast)?q(\\.gz)?$", "\\1", fq_files)
+  if (paired) {
+    fq_read <- sub("^.*_R([12])(_001)?\\.f(ast)?q(\\.gz)?$", "\\1", fq_files)
+  } else {
+    fq_files <- fq_files[!grepl(pair_pattern, fq_files)]
+    fq_read <- rep("1", length(fq_files))
+  }
   fq_stem <- sub(pattern, "", fq_files)
   fq_samples <- unique(fq_stem)
 
@@ -408,17 +445,19 @@ match_local_reads <- function(ids, local_files) {
 
   # take R1 and R2 from the same stem, preferring a complete pair and then
   # the shortest stem (an exact match to the specimen ID comes first)
-  stem_complete <- !is.na(stem_r1) & !is.na(stem_r2)
+  stem_complete <- !is.na(stem_r1) & (!paired | !is.na(stem_r2))
   stem_order <- order(!stem_complete, nchar(fq_samples))
   chosen <- stem_order[match(ids, stem_sample[stem_order])]
   r1 <- stem_r1[chosen]
   r2 <- stem_r2[chosen]
 
-  paired <- stem_sample[stem_complete & !is.na(stem_sample)]
-  multi <- unique(paired[duplicated(paired)])
+  complete <- stem_sample[stem_complete & !is.na(stem_sample)]
+  multi <- unique(complete[duplicated(complete)])
   if (length(multi)) {
-    warning(length(multi), " specimen(s) match more than one pair of FASTQ ",
-            "files in ", local_files, "; only one pair is used for each: ",
+    warning(length(multi), " specimen(s) match more than one ",
+            if (paired) "pair of FASTQ files" else "FASTQ file",
+            " in ", local_files, "; only one ", if (paired) "pair ",
+            "is used for each: ",
             paste(utils::head(multi, 10), collapse = ", "),
             if (length(multi) > 10) ", ..." else "", call. = FALSE)
   }
@@ -436,9 +475,10 @@ match_local_reads <- function(ids, local_files) {
                              file.path(local_files, f))
   pairs <- data.frame(specimen_id = ids, r1 = full(r1), r2 = full(r2),
                       stringsAsFactors = FALSE)
-  incomplete <- is.na(pairs$r1) | is.na(pairs$r2)
+  incomplete <- is.na(pairs$r1) | (paired & is.na(pairs$r2))
   if (any(incomplete)) {
-    warning(sum(incomplete), " specimen(s) lack an R1 and/or R2 file in ",
+    warning(sum(incomplete), " specimen(s) lack ",
+            if (paired) "an R1 and/or R2 file" else "a reads file", " in ",
             local_files, " and will be marked failed: ",
             paste(utils::head(ids[incomplete], 10), collapse = ", "),
             if (sum(incomplete) > 10) ", ..." else "", call. = FALSE)

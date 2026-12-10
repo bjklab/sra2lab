@@ -1,4 +1,4 @@
-#' Run several processing pathways on each SRA run or local read pair
+#' Run several processing pathways on each SRA run or local specimen
 #'
 #' `multiprocess_runs()` and `multiprocess_local()` combine [smash_runs()],
 #' [sylph_runs()], [funprofiler_runs()] and [rgi_runs()] (or [smash_local()],
@@ -30,7 +30,9 @@
 #' compressed if `working_file` ends in `.gz`), which every pathway then
 #' reads; it is deleted at the end. For local reads, R1 and R2 are found as in [smash_local()]; the
 #' smash, sylph and rgi pathways read the pair directly, and the funprofiler
-#' pathway joins them into `working_file` first.
+#' pathway joins them into `working_file` first. If each specimen's reads
+#' are already combined in one file, set `layout` (see [smash_local()], and
+#' [rgi_local()] for what it means for RGI).
 #'
 #' Arguments that mean different things for different tools are prefixed
 #' with the pathway's name: `smash_k` and `smash_scaled` are DNA k-mer sizes
@@ -116,6 +118,10 @@
 #'   `FALSE` (the default), skip them.
 #' @inheritParams smash_runs
 #' @inheritParams local_reads
+#' @param layout How each specimen's reads are stored: `"paired"` (the
+#'   default), in separate R1 and R2 files; `"interleaved"`, in one file with
+#'   R1 and R2 alternating; or `"single"`, in one file of merged, concatenated
+#'   or single-end reads. See [smash_local()].
 #' @param funprofiler_env Conda environment with fmh-funprofiler (see
 #'   [setup_conda_funprofiler()]).
 #' @param rgi_env Conda environment with RGI (see [setup_conda_rgi()]).
@@ -237,20 +243,22 @@ multiprocess_local <- function(specimens, local_files,
                                smash_env = "smash_env",
                                sylph_env = "sylph_env",
                                funprofiler_env = "funprofiler_env",
-                               rgi_env = "rgi_env") {
+                               rgi_env = "rgi_env", layout = "paired") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
   parallel <- check_parallel(parallel)
+  check_layout(layout, if ("rgi" %in% process_path) rgi_aligner)
   ids <- check_specimens(specimens)
   check_local_files(local_files)
   check_whole_numbers(threads, "threads", single = TRUE)
   opts <- mget(pathway_args)
   check_pathways(process_path, opts)
-  pairs <- match_local_reads(ids, local_files)
+  pairs <- match_local_reads(ids, local_files, layout)
 
   plain_file <- sub("\\.gz$", "", working_file)
   gz_file <- paste0(plain_file, ".gz")
   joined <- c(gz_file, plain_file)
+  if ("funprofiler" %in% process_path) check_working_file(joined, pairs)
   on.exit(unlink(c(joined, funcprofiler_leftovers(gz_file),
                    funcprofiler_leftovers(plain_file))), add = TRUE)
   paths <- build_pathways(
@@ -262,7 +270,7 @@ multiprocess_local <- function(specimens, local_files,
   )
   result <- run_pathways(
     ids, "specimen_id", paths,
-    get_reads = local_reads(pairs, local_files),
+    get_reads = local_reads(pairs, local_files, layout),
     overwrite = overwrite, parallel = parallel
   )
   invisible(result)

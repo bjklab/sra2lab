@@ -477,7 +477,7 @@ table(res$process, res$status)
   WSL2, keep the analysis directory in the Linux file system (under `~`),
   not on a Windows drive under `/mnt/`, which is much slower.
 
-`multiprocess_local()` does the same for paired-end reads already on disk,
+`multiprocess_local()` does the same for reads already on disk,
 found by specimen ID; see `?multiprocess`.
 
 # 6. Read the results
