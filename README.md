@@ -28,9 +28,11 @@ pathways on each run or read pair in one pass.
 ## Installation
 
 ```r
-# install.packages("devtools")
-devtools::install_github("bjklab/sra2lab", build_vignettes = TRUE)
+# install.packages("pak")
+pak::pak("bjklab/sra2lab")
 ```
+
+[pak](https://pak.r-lib.org/) installs *sra2lab*'s R dependencies as well.
 
 *sra2lab* runs on macOS and Linux. **On Windows**, use it inside the Windows
 Subsystem for Linux (WSL), because several of its tools have no Windows
@@ -40,33 +42,20 @@ how to set up WSL, R and conda, and how to work from Positron or VS Code.
 
 ### Vignettes
 
-Four vignettes walk through complete workflows on a public BioProject
+The vignettes are on the [package website](https://bjklab.github.io/sra2lab/articles/), under
+Articles. Four walk through complete workflows on a public BioProject
 ([PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220), skin and gut
 swab metagenomes), from setting up an analysis directory and conda
 environments to combining and plotting the results:
 
-```r
-vignette("sylph-workflow", package = "sra2lab")        # taxonomic profiling
-vignette("funprofiler-workflow", package = "sra2lab")  # functional profiling
-vignette("rgi-workflow", package = "sra2lab")          # antibiotic resistance genes
-vignette("multiprocess-workflow", package = "sra2lab") # all three in one pass
-```
+- [Taxonomic profiling with sylph](https://bjklab.github.io/sra2lab/articles/sylph-workflow.html)
+- [Functional profiling with fmh-funprofiler](https://bjklab.github.io/sra2lab/articles/funprofiler-workflow.html)
+- [Antibiotic resistance genes with RGI](https://bjklab.github.io/sra2lab/articles/rgi-workflow.html)
+- [All three in one pass](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.html)
 
-A shorter vignette shows how to process local reads several specimens at a
-time, by running the `*_local()` functions on groups of specimens in
-parallel R sessions with furrr:
-
-```r
-vignette("parallel-local", package = "sra2lab")
-```
-
-Another covers setting up a Windows PC:
-
-```r
-vignette("windows-wsl", package = "sra2lab")
-```
-
-They are built only if you install with `build_vignettes = TRUE`.
+Two shorter ones show how to [process local reads in
+parallel](https://bjklab.github.io/sra2lab/articles/parallel-local.html), several specimens at a time, and how to
+[set up a Windows PC](https://bjklab.github.io/sra2lab/articles/windows-wsl.html).
 
 ## Requirements
 

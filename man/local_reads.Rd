@@ -247,5 +247,7 @@ smash_local(specimens, "fastq", layout = "interleaved")
 [smash_runs()], [sylph_runs()] and [funprofiler_runs()] for SRA
   runs; [rgi_local()] to find antibiotic resistance genes in local reads;
   [multiprocess_local()] to run several pathways at once; and
-  `vignette("parallel-local")` to process several specimens at a time.
+  [Processing local reads in
+  parallel](https://bjklab.github.io/sra2lab/articles/parallel-local.html) to process several specimens at a
+  time.
 }
