@@ -102,20 +102,19 @@ sudo apt upgrade
 In the **Linux terminal**:
 
 ``` bash
-sudo apt install r-base r-base-dev git wget ca-certificates pandoc
+sudo apt install r-base r-base-dev git wget ca-certificates
 ```
 
 This installs R and the tools for building R packages. The others are
 used later: `git` by
 [`setup_conda_funprofiler()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md),
-`wget` to download files, and `pandoc` to build *sra2lab*’s vignettes.
+and `wget` to download files.
 
 Next, install the R packages that *sra2lab* needs, and the tidyverse,
 which the other vignettes use to work with the results:
 
 ``` bash
-sudo apt install r-cran-remotes r-cran-purrr r-cran-tibble r-cran-xml2 \
-  r-cran-knitr r-cran-rmarkdown r-cran-tidyverse
+sudo apt install r-cran-purrr r-cran-tibble r-cran-xml2 r-cran-tidyverse
 ```
 
 Installing them with `apt` is much quicker than
@@ -200,11 +199,15 @@ Start R by typing `R` in the Linux terminal. Then, in **R, in Linux**:
 
 ``` r
 
-remotes::install_github("bjklab/sra2lab", build_vignettes = TRUE)
+install.packages("pak")
+pak::pak("bjklab/sra2lab")
 ```
 
-If R asks whether to use a personal library, answer `yes`. Then check
-that *sra2lab* finds conda:
+If R asks whether to use a personal library, answer `yes`. Installing
+pak can take a few minutes, because R compiles it. The vignettes,
+including this one, are on the [package
+website](https://bjklab.github.io/sra2lab/articles/) rather than
+installed with the package. Then check that *sra2lab* finds conda:
 
 ``` r
 
@@ -320,10 +323,10 @@ If the folder starts with `/mnt/c`, you are in Linux, but your project
 is on the Windows drive.
 
 From here on, everything works as on any Linux computer, and you can
-follow the other vignettes unchanged, such as
-[`vignette("sylph-workflow")`](https://bjklab.github.io/sra2lab/articles/sylph-workflow.md)
-or
-[`vignette("multiprocess-workflow")`](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.md).
+follow the other vignettes unchanged, such as [Taxonomic profiling with
+sylph](https://bjklab.github.io/sra2lab/articles/sylph-workflow.html) or
+[All three in one
+pass](https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.html).
 
 ## Files on Windows and Linux
 

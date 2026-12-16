@@ -176,15 +176,13 @@ for commands that start with <code>sudo</code>.</p>
 <h2 id="install-r">3. Install R<a class="anchor" aria-label="anchor" href="#install-r"></a>
 </h2>
 <p>In the <strong>Linux terminal</strong>:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">sudo</span> apt install r-base r-base-dev git wget ca-certificates pandoc</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">sudo</span> apt install r-base r-base-dev git wget ca-certificates</span></code></pre></div>
 <p>This installs R and the tools for building R packages. The others are
 used later: <code>git</code> by <code><a href="../reference/setup_conda.html">setup_conda_funprofiler()</a></code>,
-<code>wget</code> to download files, and <code>pandoc</code> to build
-<em>sra2lab</em>’s vignettes.</p>
+and <code>wget</code> to download files.</p>
 <p>Next, install the R packages that <em>sra2lab</em> needs, and the
 tidyverse, which the other vignettes use to work with the results:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">sudo</span> apt install r-cran-remotes r-cran-purrr r-cran-tibble r-cran-xml2 <span class="dt">\</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  r-cran-knitr r-cran-rmarkdown r-cran-tidyverse</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">sudo</span> apt install r-cran-purrr r-cran-tibble r-cran-xml2 r-cran-tidyverse</span></code></pre></div>
 <p>Installing them with <code>apt</code> is much quicker than
 <code><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages()</a></code>, which on Linux usually has to compile
 each package.</p>
@@ -253,9 +251,13 @@ conda-forge and bioconda channels, so it works too, but tell
 <p>Start R by typing <code>R</code> in the Linux terminal. Then, in
 <strong>R, in Linux</strong>:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bjklab/sra2lab"</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pak"</span><span class="op">)</span></span>
+<span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"bjklab/sra2lab"</span><span class="op">)</span></span></code></pre></div>
 <p>If R asks whether to use a personal library, answer <code>yes</code>.
-Then check that <em>sra2lab</em> finds conda:</p>
+Installing pak can take a few minutes, because R compiles it. The
+vignettes, including this one, are on the <a href="https://bjklab.github.io/sra2lab/articles/">package website</a>
+rather than installed with the package. Then check that <em>sra2lab</em>
+finds conda:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bjklab.github.io/sra2lab/">sra2lab</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/conda_bin.html">conda_bin</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -348,9 +350,9 @@ console:</p>
 connected to WSL. If the folder starts with <code>/mnt/c</code>, you are
 in Linux, but your project is on the Windows drive.</p>
 <p>From here on, everything works as on any Linux computer, and you can
-follow the other vignettes unchanged, such as
-<code><a href="../articles/sylph-workflow.html">vignette("sylph-workflow")</a></code> or
-<code><a href="../articles/multiprocess-workflow.html">vignette("multiprocess-workflow")</a></code>.</p>
+follow the other vignettes unchanged, such as <a href="https://bjklab.github.io/sra2lab/articles/sylph-workflow.html">Taxonomic
+profiling with sylph</a> or <a href="https://bjklab.github.io/sra2lab/articles/multiprocess-workflow.html">All
+three in one pass</a>.</p>
 </div>
 </div>
 <div class="section level2">

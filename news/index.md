@@ -1,5 +1,14 @@
 # Changelog
 
+## sra2lab (development version)
+
+### Documentation
+
+- The installation instructions now use `pak::pak("bjklab/sra2lab")`,
+  which handles dependencies more reliably than
+  `devtools::install_github()`. pak doesn’t build vignettes, so the
+  README and help pages link to them on the package website instead.
+
 ## sra2lab 0.4.2
 
 - On Windows,
