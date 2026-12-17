@@ -172,6 +172,27 @@ for a directory with that name. Afterwards, `localDB` should hold
 others (about 80 MB). RGI builds its alignment indexes inside it the first
 time it maps reads.
 
+The same steps can be run from R, with the analysis directory as the working
+directory (step 1), which also prints the CARD version and
+checks the result:
+
+```{r load-card-r, eval = FALSE}
+system("cd ../ && \
+        wget -O data https://card.mcmaster.ca/latest/data && \
+        tar -xvf data ./card.json && \
+        conda run -n rgi_env rgi card_annotation -i card.json && \
+        conda run -n rgi_env rgi load -i card.json --local \\
+          --card_annotation card_database_v4.0.2.fasta \\
+          --card_annotation_all_models card_database_v4.0.2_all.fasta && \
+        conda run -n rgi_env rgi database --version --local", intern = TRUE)
+#> ... "4.0.2"
+
+# both should be TRUE
+file.exists("../localDB/card_reference.fasta",
+            "../localDB/card_reference_all.fasta")
+#> [1] TRUE TRUE
+```
+
 Then record which CARD release you used, with your methods and alongside
 `methods/rgi_env.yml`, since results depend on the CARD version as well as
 the RGI version:

@@ -98,10 +98,13 @@ the function stops early, for example on an error or interrupt.
 
 `k` is the *protein* k-mer size: `funcprofiler` accepts 7, 11 and 15
 (DNA k-mer sizes 21, 33 and 45), which the pre-built KEGG sketches
-(<https://zenodo.org/records/10045253>) all include. `scaled` must be at
+(<https://zenodo.org/records/10981414>) all include. `scaled` must be at
 least the database's scaled value (1000 for
-`KOs_sketched_scaled_1000.sig.zip`); sketches at other scaled values are
-available from <https://zenodo.org/records/10981414>. Before downloading
+`KOs_sketched_scaled_1000.sig.zip`); the same record has sketches at
+scaled values from 10 to 500, one file per `k`. (Version 1 of the record,
+<https://zenodo.org/records/10045253>, has the same
+`KOs_sketched_scaled_1000.sig.zip`, but only scaled = 1000 and 500.)
+Before downloading
 anything, `funprofiler_runs()` reads the database's manifest (with
 `sourmash sig fileinfo`) and stops with an error if it has no protein
 sketches for a requested `k`, or if a requested `scaled` is smaller than

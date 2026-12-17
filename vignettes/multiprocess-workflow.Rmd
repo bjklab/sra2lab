@@ -163,9 +163,16 @@ matching GTDB taxonomy, metadata and trees are at
 <https://gtdb.ecogenomic.org/downloads>.
 
 **fmh-funprofiler.** The pre-sketched KO databases are on Zenodo, at
-<https://zenodo.org/records/10045253>. This vignette uses
-`KOs_sketched_scaled_1000.sig.zip`, sketched with k = 11 and scaled = 1000,
-which must match `funprofiler_k` and `funprofiler_scaled`.
+<https://zenodo.org/records/10981414> (version 2 of the record, with
+sketches at scaled values from 10 to 1000; see
+`vignette("funprofiler-workflow")`). Version 1,
+<https://zenodo.org/records/10045253>, has the same
+`KOs_sketched_scaled_1000.sig.zip` (identical size and checksum), but only
+the scaled = 1000 and 500 sketches. This vignette uses
+`KOs_sketched_scaled_1000.sig.zip`, which has protein k-mer sizes 7, 11 and
+15 at scaled = 1000. Each value of `funprofiler_k` (k = 11, the default, in
+this vignette) must be one of the k-mer sizes in the database, and
+`funprofiler_scaled` must not be smaller than the database's scaled value.
 
 **RGI (essential: don't skip this).** RGI is installed without any reference
 data, so download CARD's data and load it with RGI. In a terminal:
@@ -194,10 +201,40 @@ conda run -n rgi_env rgi database --version --local
 so check the names it writes and use them in `rgi load`.
 `vignette("rgi-workflow")` explains each step.
 
+**All three from R.** Or download and load all three from R, with the
+analysis directory as the working directory (step 1), so that they land in
+the directory above it:
+
+```{r get-databases, eval = FALSE}
+# sylph: GTDB r232 two-stage database (about 20 GB)
+system("wget -P ../ http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv2.syl2db", intern = TRUE)
+
+# funprofiler: KO sketch at scaled = 1000
+system("wget -P ../ https://zenodo.org/records/10981414/files/KOs_sketched_scaled_1000.sig.zip", intern = TRUE)
+
+# RGI: download the latest CARD data, annotate it and load it into ../localDB
+system("cd ../ && \
+        wget -O data https://card.mcmaster.ca/latest/data && \
+        tar -xvf data ./card.json && \
+        conda run -n rgi_env rgi card_annotation -i card.json && \
+        conda run -n rgi_env rgi load -i card.json --local \\
+          --card_annotation card_database_v4.0.2.fasta \\
+          --card_annotation_all_models card_database_v4.0.2_all.fasta && \
+        conda run -n rgi_env rgi database --version --local", intern = TRUE)
+#> ... "4.0.2"
+
+# all should be TRUE
+file.exists("../gtdb-r232-c200-dbv2.syl2db",
+            "../KOs_sketched_scaled_1000.sig.zip",
+            "../localDB/card_reference.fasta",
+            "../localDB/card_reference_all.fasta")
+#> [1] TRUE TRUE TRUE TRUE
+```
+
 Before downloading any reads, `multiprocess_runs()` checks every chosen
 pathway's database and environment: that the sylph and KO databases exist,
-that the KO database was sketched with `funprofiler_k` and
-`funprofiler_scaled`, and that `localDB` holds the CARD data RGI needs. A
+that the KO database has each `funprofiler_k` and a scaled value no larger
+than `funprofiler_scaled`, and that `localDB` holds the CARD data RGI needs. A
 missing database stops it straight away, with the argument to fix:
 
 ```{r no-card, eval = FALSE}
