@@ -29,6 +29,7 @@ mock_smash <- function(env = parent.frame(), envs = c("sra_env", "smash_env"),
       # bash run conda smash_env combined -p ...
       if (any(grepl("fastq-dump -Z", args, fixed = TRUE))) {
         run <- args[9]
+        calls$stall <- c(calls$stall, Sys.getenv("SRA2LAB_STALL_TIMEOUT"))
         calls$streamed <- c(calls$streamed, run)
         if (run %in% c(fail_download, fail_sketch)) return(1L)
         writeLines("[{}]", args[12])
@@ -404,7 +405,7 @@ test_that("smash_stream() runs one pipeline per run, in the right envs", {
   expect_equal(args[1:6], c("run", "--no-capture-output", "-n", "my_sra",
                             "bash", "-c"))
   script <- args[7]
-  expect_match(script, "set -o pipefail;", fixed = TRUE)
+  expect_match(script, "set -o pipefail\n", fixed = TRUE)
   expect_match(script,
                "fastq-dump -Z --split-spot --skip-technical \"$1\" </dev/null |",
                fixed = TRUE)
@@ -484,4 +485,11 @@ test_that("with quiet = TRUE, smash_stream() logs the pipeline's output", {
   dir <- local_smash_dir()
   suppressMessages(smash_stream(runs[1, ], outdir = dir, quiet = TRUE))
   expect_true(all(nzchar(calls$stdout[[1]])))
+})
+
+test_that("smash_stream() passes stall_timeout to each stream", {
+  calls <- mock_smash()
+  dir <- local_smash_dir()
+  suppressMessages(smash_stream(runs, outdir = dir, stall_timeout = 120))
+  expect_equal(calls$stall, c("120", "120"))
 })

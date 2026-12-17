@@ -268,7 +268,7 @@ test_that("quiet = TRUE sends tool output to logs and reports the tail", {
   expect_warning(
     res <- suppressMessages(funprofiler_runs(
       runs, database = local_ko_db(dir), outdir = dir, quiet = TRUE,
-      working_file = file.path(dir, "w.gz")
+      retries = 0, working_file = file.path(dir, "w.gz")
     )),
     "funcprofiler failed \\(exit status 1\\)\\. Last output:"
   )

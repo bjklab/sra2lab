@@ -19,14 +19,28 @@
 #' processed, and is more likely than the `*_runs()` functions to fail if the
 #' connection is slow, drops out or is unreliable, or if NCBI is busy. A run
 #' whose stream is cut off fails (`fastq-dump`'s exit status fails the step)
-#' rather than being sketched, profiled or mapped from part of its reads; it
-#' is reported with a
-#' warning and recorded as `"failed"`, and the remaining runs still go
-#' ahead. Run the same call again to retry the failed runs; on an unreliable
-#' connection, the `*_runs()` functions, which finish each download before
-#' processing it, may be the better choice.
+#' rather than being sketched, profiled or mapped from part of its reads.
+#'
+#' A connection can also stall without dropping, leaving `fastq-dump`
+#' waiting for data that never comes. To stop such a stream instead of
+#' waiting forever, a watchdog checks every few seconds whether `fastq-dump`
+#' or the tool has done any work (used any CPU time); if neither has for
+#' `stall_timeout` seconds (5 minutes by default), it stops them, and the
+#' run fails with a message saying the stream stalled. A tool that is slow,
+#' but working, is not stopped.
+#'
+#' A run that fails is streamed again up to `retries` times (2 by default),
+#' after a wait of `retry_wait` seconds (30 by default) that doubles with
+#' each retry. If it still fails, it is reported with a warning and recorded
+#' as `"failed"`, and the remaining runs still go ahead. Run the same call
+#' again to retry the failed runs; on an unreliable connection, the
+#' `*_runs()` functions, which finish each download before processing it
+#' and can resume a download that was cut off, may be the better choice.
 #'
 #' @inheritParams sylph_runs
+#' @param stall_timeout Seconds without any progress after which a stream is
+#'   treated as stalled and stopped (default 300, i.e. 5 minutes); `Inf`
+#'   never stops a stream. See "Internet connection".
 #' @param threads Number of threads for `sylph`.
 #' @param quiet If `TRUE`, hide the console output of `fastq-dump` and
 #'   `sylph`. Defaults to `FALSE`.
@@ -44,8 +58,11 @@
 sylph_stream <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
                          outdir = file.path("data", "sylph"),
                          threads = 6, quiet = FALSE, overwrite = FALSE,
+                         retries = 2, retry_wait = 30, stall_timeout = 300,
                          sra_env = "sra_env", sylph_env = "sylph_env") {
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
+  check_stall_timeout(stall_timeout)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_database(database, "sylph database")
@@ -56,10 +73,11 @@ sylph_stream <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
   result <- process_samples(
     accessions, "run_accession", one_output(),
     outputs = sylph_outputs(outdir),
-    get_reads = stream_reads(sra_env),
+    get_reads = stream_reads(sra_env, stall_timeout),
     work = sylph_work(database, threads, sylph_env, quiet,
                       what = "streaming and profiling"),
-    output_col = "profile", done = "profiled", overwrite = overwrite
+    output_col = "profile", done = "profiled", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }
@@ -84,6 +102,7 @@ sylph_stream <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
 #'
 #' @inheritSection sylph_stream Internet connection
 #' @inheritParams funprofiler_runs
+#' @inheritParams sylph_stream
 #' @param quiet If `TRUE`, hide the console output of `fastq-dump` and
 #'   `funcprofiler`. Defaults to `FALSE`.
 #' @return A tibble with one row per run and combination of `k` and
@@ -103,9 +122,13 @@ funprofiler_stream <- function(runs,
                                k = 11, scaled = 1000, threshold_bp = 1000,
                                outdir = file.path("data", "funprofiler"),
                                quiet = FALSE, overwrite = FALSE,
+                               retries = 2, retry_wait = 30,
+                               stall_timeout = 300,
                                sra_env = "sra_env",
                                funprofiler_env = "funprofiler_env") {
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
+  check_stall_timeout(stall_timeout)
   accessions <- check_runs(runs)
   check_ko_args(k, scaled, threshold_bp)
   check_database(database, "KO database")
@@ -118,10 +141,11 @@ funprofiler_stream <- function(runs,
   result <- process_samples(
     accessions, "run_accession", combos,
     outputs = ko_outputs(outdir, combos),
-    get_reads = stream_reads(sra_env),
+    get_reads = stream_reads(sra_env, stall_timeout),
     work = ko_work(combos, database, threshold_bp, funprofiler_env, quiet,
                    what = "streaming and profiling"),
-    output_col = "profile", done = "profiled", overwrite = overwrite
+    output_col = "profile", done = "profiled", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }
@@ -159,6 +183,7 @@ funprofiler_stream <- function(runs,
 #'
 #' @inheritSection sylph_stream Internet connection
 #' @inheritParams rgi_runs
+#' @inheritParams sylph_stream
 #' @param threads Number of threads for `rgi bwt`.
 #' @param quiet If `TRUE`, hide the console output of `fastq-dump` and
 #'   `rgi`. Defaults to `FALSE`.
@@ -178,9 +203,12 @@ rgi_stream <- function(runs, card_db = "../localDB", aligner = "kma",
                        include_other_models = FALSE, keep_bam = FALSE,
                        outdir = file.path("data", "rgi"), threads = 6,
                        quiet = FALSE, overwrite = FALSE,
+                       retries = 2, retry_wait = 30, stall_timeout = 300,
                        sra_env = "sra_env", rgi_env = "rgi_env") {
   check_rgi_args(aligner, include_wildcard, include_other_models, keep_bam)
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
+  check_stall_timeout(stall_timeout)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_card_db(card_db, include_wildcard, include_other_models)
@@ -192,10 +220,11 @@ rgi_stream <- function(runs, card_db = "../localDB", aligner = "kma",
   result <- process_samples(
     accessions, "run_accession", combos,
     outputs = rgi_outputs(outdir, combos),
-    get_reads = stream_reads(sra_env),
+    get_reads = stream_reads(sra_env, stall_timeout),
     work = rgi_work(combos, card_db, keep_bam, threads, rgi_env, quiet,
                     what = "streaming and mapping reads to CARD"),
-    output_col = "gene_mapping", done = "mapped", overwrite = overwrite
+    output_col = "gene_mapping", done = "mapped", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }

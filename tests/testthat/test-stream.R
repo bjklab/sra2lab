@@ -9,8 +9,13 @@
 # fastq-dump writes `n` reads for the run (fewer, then fails, if `cut_off`);
 # a run named "BAD" fails at once. The fake conda runs the tool command
 # given, ignoring `run --no-capture-output -n <env>`.
+# With `hang`, it writes its reads and then waits without exiting, as it
+# does when its connection stalls; `stall` sets the stall watchdog's limit
+# (SRA2LAB_STALL_TIMEOUT), and `marker` is put in the fake fastq-dump, so a
+# test can check that none is left running.
 run_stream_script <- function(tool, run = "SRR1", n = 1000, cut_off = FALSE,
-                              timeout = 20) {
+                              timeout = 20, hang = FALSE, stall = NULL,
+                              marker = "fake-dump") {
   skip_on_os("windows")
   dir <- tempfile("script")
   dir.create(dir)
@@ -22,6 +27,7 @@ run_stream_script <- function(tool, run = "SRR1", n = 1000, cut_off = FALSE,
     "[ \"$run\" = BAD ] && { echo 'item not found' >&2; exit 3; }",
     sprintf("for i in $(seq 1 %d); do printf '@%%s.%%d\\nACGT\\n+\\nIIII\\n' \"$run\" \"$i\"; done", n),
     if (cut_off) "echo 'connection lost' >&2; exit 1",
+    if (hang) sprintf("sleep 600 # %s", marker),
     "exit 0"
   ), file.path(bin, "fastq-dump"))
   writeLines(c("#!/bin/bash", "shift 4", "exec \"$@\""),
@@ -36,6 +42,13 @@ run_stream_script <- function(tool, run = "SRR1", n = 1000, cut_off = FALSE,
   withr_path <- Sys.getenv("PATH")
   Sys.setenv(PATH = paste(bin, withr_path, sep = ":"))
   on.exit(Sys.setenv(PATH = withr_path), add = TRUE)
+  if (!is.null(stall)) {
+    Sys.setenv(SRA2LAB_STALL_TIMEOUT = stall,
+               SRA2LAB_STALL_WATCH = stall_watch_script,
+               SRA2LAB_STALL_FLAG = file.path(dir, "stalled"))
+    on.exit(Sys.unsetenv(c("SRA2LAB_STALL_TIMEOUT", "SRA2LAB_STALL_WATCH",
+                           "SRA2LAB_STALL_FLAG")), add = TRUE)
+  }
   status <- system2("timeout", c(timeout, "bash", shQuote(args)),
                     stdout = log, stderr = log)
   list(status = status,
@@ -102,6 +115,100 @@ test_that("a successful step does not wait for fastq-dump's grace period", {
   expect_lt(elapsed, 5)
 })
 
+# Whether a process whose command line contains `pattern` is running.
+running <- function(pattern) {
+  ps <- suppressWarnings(system2("ps", c("-A", "-o", "args="), stdout = TRUE))
+  any(grepl(pattern, ps, fixed = TRUE))
+}
+
+test_that("a stalled stream is stopped by the watchdog, leaving nothing running", {
+  skip_if_not(has_timeout())
+  marker <- paste0("stalled-dump-", Sys.getpid())
+  elapsed <- system.time(
+    res <- run_stream_script(c("bash", "-c", "cat FIFO > OUT"), n = 10,
+                             hang = TRUE, stall = "2", marker = marker,
+                             timeout = 30)
+  )[["elapsed"]]
+  expect_equal(res$status, 124L)
+  expect_match(res$log, "The stream stalled: no data for 2 seconds",
+               fixed = TRUE, all = FALSE)
+  expect_lt(elapsed, 20)
+  expect_false(res$fifo_left)
+  Sys.sleep(1)
+  expect_false(running(marker))
+})
+
+test_that("a tool that is busy, but not reading, is not treated as stalled", {
+  skip_if_not(has_timeout())
+  # the tool works (uses CPU) for 5 seconds before reading anything, longer
+  # than the 2-second limit, while fastq-dump waits for it
+  busy <- paste("end=$((SECONDS + 5));",
+                "while [ $SECONDS -lt $end ]; do :; done;",
+                "wc -l < FIFO > OUT")
+  res <- run_stream_script(c("bash", "-c", busy), stall = "2", timeout = 30)
+  expect_equal(res$status, 0L)
+  expect_equal(as.integer(res$out), 4000L)
+})
+
+test_that("without a stall limit, no watchdog is started", {
+  skip_if_not(has_timeout())
+  res <- run_stream_script(c("bash", "-c", "wc -l < FIFO > OUT"), stall = "0")
+  expect_equal(res$status, 0L)
+  expect_false(any(grepl("stalled", res$log)))
+})
+
+test_that("with_stall_timeout() sets up the watchdog only while the code runs", {
+  Sys.unsetenv(c("SRA2LAB_STALL_TIMEOUT", "SRA2LAB_STALL_WATCH",
+                 "SRA2LAB_STALL_FLAG"))
+  seen <- NULL
+  with_stall_timeout(300, {
+    seen <- Sys.getenv(c("SRA2LAB_STALL_TIMEOUT", "SRA2LAB_STALL_WATCH",
+                         "SRA2LAB_STALL_FLAG"))
+    0L
+  })
+  expect_equal(unname(seen[1:2]), c("300", stall_watch_script))
+  expect_true(nzchar(seen[[3]]))
+  with_stall_timeout(Inf, {
+    seen <- Sys.getenv("SRA2LAB_STALL_TIMEOUT")
+    0L
+  })
+  expect_equal(seen, "0")
+  expect_equal(Sys.getenv(c("SRA2LAB_STALL_TIMEOUT", "SRA2LAB_STALL_WATCH",
+                            "SRA2LAB_STALL_FLAG"), unset = NA, names = FALSE),
+               rep(NA_character_, 3))
+})
+
+test_that("a stall is reported as status 124, whatever status reaches R", {
+  # e.g. conda run passing on the watchdog's SIGTERM, giving 143
+  status <- with_stall_timeout(60, {
+    file.create(Sys.getenv("SRA2LAB_STALL_FLAG"))
+    structure(143L, log_tail = "last line")
+  })
+  expect_equal(as.integer(status), 124L)
+  expect_equal(attr(status, "log_tail"), "last line")
+  expect_equal(with_stall_timeout(60, 1L), 1L)
+})
+
+test_that("the stream scripts do not include the watchdog script itself", {
+  expect_false(grepl("ps -A", stream_script, fixed = TRUE))
+  expect_lt(nchar(stall_watch_start), 400)
+})
+
+test_that("check_stall_timeout() accepts seconds above 0, or Inf", {
+  expect_silent(check_stall_timeout(300))
+  expect_silent(check_stall_timeout(Inf))
+  expect_error(check_stall_timeout(0), "`stall_timeout`")
+  expect_error(check_stall_timeout(NA_real_), "`stall_timeout`")
+  expect_error(check_stall_timeout("300"), "`stall_timeout`")
+})
+
+test_that("a stalled stream's failure message says so", {
+  expect_error(step_error("fastq-dump | sylph sketch", 124L),
+               "failed (exit status 124): the stream stalled", fixed = TRUE)
+  expect_error(step_error("sylph profile", 124L),
+               "sylph profile failed (exit status 124).", fixed = TRUE)
+})
+
 # The functions -----------------------------------------------------------------
 
 # Mock run_conda(). A streamed step (bash running stream_script in the SRA
@@ -134,6 +241,7 @@ mock_stream <- function(env = parent.frame(),
                        env = args[11], fifo = args[12],
                        cmd = args[13:length(args)])
         calls$streams[[length(calls$streams) + 1]] <- stream
+        calls$stall <- c(calls$stall, Sys.getenv("SRA2LAB_STALL_TIMEOUT"))
         if (!dir.exists(dirname(stream$fifo))) return(99L)
         if (stream$run %in% fail_stream) return(1L)
         cmd <- stream$cmd
@@ -336,4 +444,40 @@ test_that("the *_stream() functions check their inputs before streaming", {
   expect_error(sylph_stream(stream_runs, database = db),
                "'sylph_env' does not exist")
   expect_length(calls$streams, 0)
+})
+
+test_that("the *_stream() functions pass stall_timeout to each stream", {
+  calls <- mock_stream()
+  dir <- stream_dir()
+  db <- local_file(dir, "db.syldb")
+  suppressMessages(sylph_stream(stream_runs, database = db,
+                                outdir = file.path(dir, "a")))
+  expect_equal(calls$stall, c("300", "300"))
+  calls <- mock_stream()
+  suppressMessages(sylph_stream(stream_runs, database = db,
+                                outdir = file.path(dir, "b"),
+                                stall_timeout = 45))
+  expect_equal(calls$stall, c("45", "45"))
+  calls <- mock_stream()
+  suppressMessages(sylph_stream(stream_runs, database = db,
+                                outdir = file.path(dir, "c"),
+                                stall_timeout = Inf))
+  expect_equal(calls$stall, c("0", "0"))
+  expect_error(sylph_stream(stream_runs, database = db, stall_timeout = 0),
+               "`stall_timeout`")
+  expect_error(sylph_stream(stream_runs, database = db, retries = -1),
+               "`retries`")
+})
+
+test_that("a failed stream is streamed again on a retry", {
+  calls <- mock_stream(fail_stream = "SRR0000001")
+  dir <- stream_dir()
+  db <- local_file(dir, "db.syldb")
+  expect_warning(res <- suppressMessages(sylph_stream(
+    stream_runs, database = db, outdir = dir, retries = 2
+  )), "SRR0000001")
+  runs_streamed <- vapply(calls$streams, `[[`, "", "run")
+  expect_equal(sum(runs_streamed == "SRR0000001"), 3)
+  expect_equal(sum(runs_streamed == "SRR0000002"), 1)
+  expect_equal(res$status, c("failed", "profiled"))
 })

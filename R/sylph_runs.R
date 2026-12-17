@@ -51,6 +51,7 @@
 #' unfinished by an interrupted, killed or crashed R session are made again,
 #' not skipped (see [smash_runs()]).
 #'
+#' @inheritSection smash_runs Retries and resumed downloads
 #' @inheritParams smash_runs
 #' @param database Path to a sylph database (`.syldb`, or a two-stage
 #'   `.syl2db`), passed to `sylph profile` with `-d`. Defaults to
@@ -87,8 +88,10 @@ sylph_runs <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
                        outdir = file.path("data", "sylph"),
                        working_file = "working_data.fastq.gz",
                        threads = 6, quiet = FALSE, overwrite = FALSE,
+                       retries = 2, retry_wait = 30,
                        sra_env = "sra_env", sylph_env = "sylph_env") {
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_database(database, "sylph database")
@@ -103,7 +106,8 @@ sylph_runs <- function(runs, database = "../gtdb-r232-c200-dbv2.syl2db",
     outputs = sylph_outputs(outdir),
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
     work = sylph_work(database, threads, sylph_env, quiet),
-    output_col = "profile", done = "profiled", overwrite = overwrite
+    output_col = "profile", done = "profiled", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }

@@ -280,3 +280,212 @@ test_that("a failed prefetch fails the run without extracting it", {
   )
   expect_length(calls$args, 1)
 })
+
+# Retries -------------------------------------------------------------------
+
+test_that("a failed sample is retried, reusing its reads, then succeeds", {
+  dir <- local_dir()
+  got <- 0
+  tries <- 0
+  waits <- numeric()
+  local_mocked_bindings(retry_sleep = function(seconds) {
+    waits <<- c(waits, seconds)
+  })
+  reads <- file.path(dir, "reads.fastq")
+  writeLines("@r\nACGT\n+\nIIII", reads)
+  msgs <- capture_messages(res <- process_samples(
+    "S1", "id", data.frame(row.names = 1L),
+    outputs = function(id) file.path(dir, paste0(id, ".txt")),
+    get_reads = function(id, label) {
+      got <<- got + 1
+      reads
+    },
+    work = function(id, reads, todo, outs, label) {
+      tries <<- tries + 1
+      if (tries < 3) stop("tool failed")
+      writeLines("done", outs[todo])
+    },
+    output_col = "output", done = "made", retries = 2, retry_wait = 30
+  ))
+  expect_equal(res$status, "made")
+  expect_equal(tries, 3)
+  expect_equal(got, 1)            # the reads were got once, and reused
+  expect_equal(waits, c(30, 60))  # each wait twice the one before
+  expect_match(msgs, "S1: tool failed; retrying in 30 seconds (retry 1 of 2) ...",
+               fixed = TRUE, all = FALSE)
+  expect_match(msgs, "retrying in 1 minute \\(retry 2 of 2\\)", all = FALSE)
+  expect_false(file.exists(incomplete_markers(res$output)))
+})
+
+test_that("reads that could not be got are got again on a retry", {
+  dir <- local_dir()
+  got <- 0
+  res <- suppressMessages(process_samples(
+    "S1", "id", data.frame(row.names = 1L),
+    outputs = function(id) file.path(dir, paste0(id, ".txt")),
+    get_reads = function(id, label) {
+      got <<- got + 1
+      if (got == 1) stop("prefetch failed (exit status 3).")
+      "reads"
+    },
+    work = write_output, output_col = "output", done = "made", retries = 1
+  ))
+  expect_equal(res$status, "made")
+  expect_equal(got, 2)
+})
+
+test_that("a sample that keeps failing is recorded as failed after its retries", {
+  dir <- local_dir()
+  tries <- 0
+  expect_warning(res <- suppressMessages(process_samples(
+    c("S1", "S2"), "id", data.frame(row.names = 1L),
+    outputs = function(id) file.path(dir, paste0(id, ".txt")),
+    get_reads = function(id, label) "reads",
+    work = function(id, reads, todo, outs, label) {
+      if (id == "S1") {
+        tries <<- tries + 1
+        writeLines("partial", outs[todo])
+        stop("tool failed")
+      }
+      writeLines("done", outs[todo])
+    },
+    output_col = "output", done = "made", retries = 2
+  )), "S1: tool failed")
+  expect_equal(tries, 3)
+  expect_equal(res$status, c("failed", "made"))
+  expect_false(file.exists(file.path(dir, "S1.txt")))
+  expect_false(any(file.exists(incomplete_markers(file.path(dir, "S1.txt")))))
+})
+
+test_that("retries = 0 does not retry", {
+  tries <- 0
+  suppressWarnings(suppressMessages(run_samples(
+    local_dir(), function(id, reads, todo, outs, label) {
+      tries <<- tries + 1
+      stop("tool failed")
+    }, ids = "S1"
+  )))
+  expect_equal(tries, 1)
+})
+
+test_that("a retry redoes only the outputs that failed", {
+  dir <- local_dir()
+  todos <- list()
+  res <- suppressMessages(process_samples(
+    "S1", "id", data.frame(k = c(1, 2)),
+    outputs = function(id) file.path(dir, paste0(id, "_", 1:2, ".txt")),
+    get_reads = function(id, label) "reads",
+    work = function(id, reads, todo, outs, label) {
+      todos[[length(todos) + 1]] <<- todo
+      problems <- rep(NA_character_, 2)
+      for (i in which(todo)) {
+        if (i == 2 && length(todos) == 1) problems[i] <- "k=2 failed" else
+          writeLines("done", outs[i])
+      }
+      output_problems(problems)
+    },
+    output_col = "output", done = "made", retries = 1
+  ))
+  expect_equal(todos, list(c(TRUE, TRUE), c(FALSE, TRUE)))
+  expect_equal(res$status, c("made", "made"))
+})
+
+test_that("check_retries() validates retries and retry_wait", {
+  expect_silent(check_retries(0, 0))
+  expect_silent(check_retries(3, 12.5))
+  expect_error(check_retries(-1, 30), "`retries`")
+  expect_error(check_retries(1.5, 30), "`retries`")
+  expect_error(check_retries(c(1, 2), 30), "`retries`")
+  expect_error(check_retries(1, -1), "`retry_wait`")
+  expect_error(check_retries(1, Inf), "`retry_wait`")
+  expect_error(check_retries(1, "30"), "`retry_wait`")
+})
+
+test_that("format_seconds() gives readable waits", {
+  expect_equal(format_seconds(30), "30 seconds")
+  expect_equal(format_seconds(60), "1 minute")
+  expect_equal(format_seconds(120), "2 minutes")
+  expect_equal(format_seconds(90), "1.5 minutes")
+})
+
+# Resumed downloads ------------------------------------------------------
+
+test_that("a failed download is kept, then resumed by the next attempt", {
+  dir <- local_dir()
+  working <- file.path(dir, "w.fastq.gz")
+  dl <- file.path(dir, "w_sra")
+  calls <- new.env()
+  calls$n <- 0
+  local_mocked_bindings(run_conda = function(args, intern = FALSE,
+                                              stdout = "", stderr = "") {
+    if ("prefetch" %in% args) {
+      calls$n <- calls$n + 1
+      run_dir <- file.path(args[match("--output-directory", args) + 1],
+                           args[length(args)])
+      dir.create(run_dir, recursive = TRUE, showWarnings = FALSE)
+      partial <- file.path(run_dir, "SRR1.sra.tmp")
+      if (calls$n == 1) {
+        writeLines("half", partial)  # cut off partway
+        return(3L)
+      }
+      # the second attempt finds the partial download, and finishes it
+      calls$resumed <- file.exists(partial)
+      file.rename(partial, file.path(run_dir, "SRR1.sra"))
+      return(0L)
+    }
+    n <- length(args)
+    writeLines(strrep("@SRR1\nACGT\n+\nIIII\n", 5), args[n - 2])
+    0L
+  })
+  get_reads <- sra_reads(working, 4, "sra_env", quiet = TRUE)
+  msgs <- capture_messages(expect_error(get_reads("SRR1", "[1/1] SRR1"),
+                                        "prefetch failed"))
+  expect_true(file.exists(file.path(dl, "SRR1", "SRR1.sra.tmp")))
+  expect_false(dir.exists(file.path(dl, "fasterq_tmp")))
+  expect_match(msgs, "kept its download in .*w_sra so that the next attempt resumes it",
+               all = FALSE)
+
+  msgs <- capture_messages(get_reads("SRR1", "[1/1] SRR1"))
+  expect_match(msgs[1], "downloading (prefetch) and resuming the earlier download",
+               fixed = TRUE)
+  expect_true(calls$resumed)
+  expect_true(file.exists(working))
+  expect_false(dir.exists(dl))  # deleted once the reads are extracted
+})
+
+test_that("a complete download is kept if extraction fails", {
+  dir <- local_dir()
+  working <- file.path(dir, "w.fastq.gz")
+  local_mocked_bindings(run_conda = function(args, intern = FALSE,
+                                              stdout = "", stderr = "") {
+    if ("prefetch" %in% args) return(mock_prefetch_call(args))
+    3L  # fasterq-dump fails
+  })
+  expect_error(suppressMessages(
+    sra_reads(working, 4, "sra_env", TRUE)("SRR1", "x")
+  ), "fasterq-dump failed")
+  expect_true(file.exists(file.path(dir, "w_sra", "SRR1", "SRR1.sra")))
+  expect_false(dir.exists(file.path(dir, "w_sra", "fasterq_tmp")))
+})
+
+test_that("another run's kept download is deleted before a new download", {
+  dir <- local_dir()
+  working <- file.path(dir, "w.fastq.gz")
+  dl <- file.path(dir, "w_sra")
+  dir.create(file.path(dl, "SRR9"), recursive = TRUE)
+  writeLines("old", file.path(dl, "SRR9", "SRR9.sra.tmp"))
+  seen <- NULL
+  local_mocked_bindings(run_conda = function(args, intern = FALSE,
+                                              stdout = "", stderr = "") {
+    if ("prefetch" %in% args) {
+      seen <<- dir.exists(file.path(dl, "SRR9"))
+      return(mock_prefetch_call(args))
+    }
+    writeLines(strrep("@SRR1\nACGT\n+\nIIII\n", 5), args[length(args) - 2])
+    0L
+  })
+  msgs <- capture_messages(sra_reads(working, 4, "sra_env", TRUE)("SRR1", "x"))
+  expect_false(seen)
+  expect_no_match(msgs, "resuming")
+  expect_false(dir.exists(dl))
+})

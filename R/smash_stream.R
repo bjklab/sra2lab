@@ -37,6 +37,7 @@
 #'
 #' @inheritSection sylph_stream Internet connection
 #' @inheritParams smash_runs
+#' @inheritParams sylph_stream
 #' @param quiet If `TRUE`, hide the console output of `fastq-dump` and
 #'   `sourmash`. Defaults to `FALSE`.
 #'
@@ -58,9 +59,12 @@ smash_stream <- function(runs, k = 31, scaled = 1000,
                          method = "abund", seed = 42,
                          outdir = file.path("data", "smash"),
                          quiet = FALSE, overwrite = FALSE,
+                         retries = 2, retry_wait = 30, stall_timeout = 300,
                          sra_env = "sra_env", smash_env = "smash_env") {
   check_sketch_args(k, scaled, method, seed)
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
+  check_stall_timeout(stall_timeout)
   accessions <- check_runs(runs)
 
   check_env(sra_env, "setup_conda_sra()")
@@ -74,40 +78,49 @@ smash_stream <- function(runs, k = 31, scaled = 1000,
     outputs = sketch_outputs(outdir, combos, seed),
     # nothing to download: the reads are streamed by stream_work()
     get_reads = function(id, label) id,
-    work = stream_work(combos, seed, sra_env, smash_env, quiet),
-    output_col = "signature", done = "sketched", overwrite = overwrite
+    work = stream_work(combos, seed, sra_env, smash_env, quiet,
+                       stall_timeout),
+    output_col = "signature", done = "sketched", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }
 
 # Internal helpers ---------------------------------------------------------
 
-stream_work <- function(combos, seed, sra_env, smash_env, quiet) {
+stream_work <- function(combos, seed, sra_env, smash_env, quiet,
+                        stall_timeout = Inf) {
   function(id, reads, todo, outs, label) {
     message(label, ": streaming and sketching ...")
     stream_sketch(id, outs[todo], combos[todo, , drop = FALSE], seed,
-                  sra_env, smash_env, quiet)
+                  sra_env, smash_env, quiet, stall_timeout)
   }
 }
 
 # Stream a run's reads with fastq-dump (in `sra_env`) into sourmash sketch
 # (in `smash_env`), with one signature file per row of `combos`. bash runs
 # the pipeline in `sra_env`, and starts sourmash with `conda run`; `pipefail`
-# makes a failed or cut-off stream fail the pipeline.
+# makes a failed or cut-off stream fail the pipeline, and the stall
+# watchdog (see stall_watch_script) stops one that stalls.
 stream_sketch <- function(run, signatures, combos, seed, sra_env, smash_env,
-                          quiet = FALSE) {
+                          quiet = FALSE, stall_timeout = Inf) {
   script <- paste(
-    "set -o pipefail;",
-    "fastq-dump -Z --split-spot --skip-technical \"$1\" </dev/null |",
-    "\"$2\" run --no-capture-output -n \"$3\"",
-    "sourmash sketch dna \"${@:5}\" --name \"$1\" -o \"$4\" -"
+    "set -o pipefail",
+    stall_watch_start,
+    paste("fastq-dump -Z --split-spot --skip-technical \"$1\" </dev/null |",
+          "\"$2\" run --no-capture-output -n \"$3\"",
+          "sourmash sketch dna \"${@:5}\" --name \"$1\" -o \"$4\" -"),
+    "status=$?",
+    stall_watch_end,
+    "exit \"$status\"",
+    sep = "\n"
   )
   sketch_to_files(signatures, combos, smash_env, quiet, function(combined) {
-    status <- run_conda_logged(c(
+    status <- with_stall_timeout(stall_timeout, run_conda_logged(c(
       "run", "--no-capture-output", "-n", sra_env,
       "bash", "-c", script, "bash", run, conda_bin(), smash_env, combined,
       sketch_params(combos, seed)
-    ), quiet = quiet)
+    ), quiet = quiet))
     list(status = status, step = "fastq-dump | sourmash sketch")
   })
 }

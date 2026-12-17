@@ -296,10 +296,14 @@ hides the first sign of a slow or failing download: a large run can show
 nothing after "downloading (prefetch) ..." or "extracting and compressing
 reads (fasterq-dump) ..." for many minutes. For a first run, or on an
 unreliable connection, leave `quiet` at its default (`FALSE`). Either way, a
-run that fails is reported straight away, with a line such as `[2/8]
-SRR41520919: FAILED: fasterq-dump failed (exit status N). ...`; the reason
-is kept in the result's `message` column, and running the same call again
-retries only the failed runs.
+run that fails is tried again, up to twice by default (`retries`), with a
+line such as `[2/8] SRR41520919: fasterq-dump failed (exit status N);
+retrying in 30 seconds (retry 1 of 2) ...`, and a download that was cut off
+resumes where it stopped. A run that still fails is reported straight away,
+with a line such as `[2/8] SRR41520919: FAILED: fasterq-dump failed (exit
+status N). ...`; the reason is kept in the result's `message` column, and
+running the same call again retries only the failed runs. See [If a run
+stalls or stops](https://bjklab.github.io/sra2lab/#if-a-run-stalls-or-stops).
 
 For each run, `rgi bwt` writes several files, named
 `<SRR>_<aligner>.<output>`:

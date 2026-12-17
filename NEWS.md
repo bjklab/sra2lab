@@ -1,6 +1,31 @@
-# sra2lab (development version)
+# sra2lab 0.5.0
+
+## More reliable downloads and streams
+
+* A run that fails in `smash_runs()`, `sylph_runs()`, `funprofiler_runs()`,
+  `rgi_runs()`, their `*_stream()` twins or `multiprocess_runs()` is now
+  tried again before it is recorded as failed, with the new `retries`
+  (default 2) and `retry_wait` (default 30 seconds, doubling with each
+  retry) arguments. A retry redoes only what failed, reusing a run's reads
+  if they were downloaded. Use `retries = 0` for the previous behaviour.
+
+* The `*_runs()` functions and `multiprocess_runs()` now keep a run's
+  download if it fails or is interrupted partway, so the next attempt (a
+  retry, or the same call run again) resumes it with `prefetch` instead of
+  starting again. One run's download is kept at most, in the
+  `working_data_sra` folder next to `working_file`.
+
+* The `*_stream()` functions now stop a stream that has stalled, rather
+  than waiting forever: if neither `fastq-dump` nor the tool does any work
+  (uses any CPU time) for `stall_timeout` seconds (new argument, default
+  300), the stream is stopped and the run fails with a message saying so,
+  and is then retried. `stall_timeout = Inf` turns this off.
 
 ## Documentation
+
+* New README section, "If a run stalls or stops", on retries, resumed
+  downloads, stalled streams, running out of memory, and keeping long jobs
+  running.
 
 * The installation instructions now use `pak::pak("bjklab/sra2lab")`, which
   handles dependencies more reliably than `devtools::install_github()`. pak

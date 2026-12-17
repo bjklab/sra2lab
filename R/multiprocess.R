@@ -117,6 +117,15 @@
 #'   `FALSE`.
 #' @param overwrite If `TRUE`, make outputs that already exist again. If
 #'   `FALSE` (the default), skip them.
+#' @param retries For `multiprocess_runs()`, how many more times to try a
+#'   run whose download, or any pathway, fails before recording it as
+#'   failed (default 2; 0 for no retries). A retry redoes only what failed:
+#'   only the failed pathways, with the same reads if they were downloaded.
+#'   A download that fails is kept and resumed; see [smash_runs()],
+#'   "Retries and resumed downloads".
+#' @param retry_wait For `multiprocess_runs()`, seconds to wait before the
+#'   first retry of a run (default 30); each later retry waits twice as
+#'   long as the one before.
 #' @inheritParams smash_runs
 #' @inheritParams local_reads
 #' @param layout How each specimen's reads are stored: `"paired"` (the
@@ -195,12 +204,14 @@ multiprocess_runs <- function(runs,
                               working_file = "working_data.fastq.gz",
                               threads = 6, parallel = FALSE, quiet = FALSE,
                               overwrite = FALSE,
+                              retries = 2, retry_wait = 30,
                               sra_env = "sra_env", smash_env = "smash_env",
                               sylph_env = "sylph_env",
                               funprofiler_env = "funprofiler_env",
                               rgi_env = "rgi_env") {
   process_path <- check_process_path(process_path)
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
   parallel <- check_parallel(parallel)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
@@ -214,7 +225,8 @@ multiprocess_runs <- function(runs,
   result <- run_pathways(
     accessions, "run_accession", paths,
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
-    overwrite = overwrite, parallel = parallel
+    overwrite = overwrite, parallel = parallel,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }
@@ -426,7 +438,7 @@ build_pathways <- function(process_path, o, ko_reads = identity,
 # only that pathway's outputs. With `parallel = TRUE`, the sample's pathways
 # run at the same time, each in a forked R process (see run_forked()).
 run_pathways <- function(ids, id_col, paths, get_reads, overwrite,
-                         parallel = FALSE) {
+                         parallel = FALSE, retries = 0, retry_wait = 30) {
   combos <- do.call(rbind, lapply(paths, `[[`, "combos"))
   rownames(combos) <- NULL
   which_path <- rep(seq_along(paths),
@@ -470,7 +482,8 @@ run_pathways <- function(ids, id_col, paths, get_reads, overwrite,
       }
       output_problems(problems)
     },
-    output_col = "output", done = done, overwrite = overwrite
+    output_col = "output", done = done, overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
 }
 

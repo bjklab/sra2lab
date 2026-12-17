@@ -245,6 +245,7 @@ test_that("quiet = TRUE sends tool output to logs and reports the tail", {
   expect_warning(
     res <- suppressMessages(sylph_runs(runs, database = local_db(dir),
                                        outdir = dir, quiet = TRUE,
+                                       retries = 0,
                                        working_file = file.path(dir, "w.gz"))),
     "sylph profile failed \\(exit status 1\\)\\. Last output:"
   )

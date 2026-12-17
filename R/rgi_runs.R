@@ -68,6 +68,7 @@
 #' with a warning and recorded as `"failed"`, and `quiet = TRUE` hides the
 #' tools' console output.
 #'
+#' @inheritSection smash_runs Retries and resumed downloads
 #' @inheritParams smash_runs
 #' @param card_db The `localDB` directory of CARD data loaded with
 #'   `rgi load --local` (see "CARD reference data"), or `NULL` to use the
@@ -123,10 +124,12 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
                      include_wildcard = FALSE, include_other_models = FALSE,
                      keep_bam = FALSE, outdir = file.path("data", "rgi"),
                      working_file = "working_data.fastq.gz", threads = 6,
-                     quiet = FALSE, overwrite = FALSE, sra_env = "sra_env",
+                     quiet = FALSE, overwrite = FALSE,
+                     retries = 2, retry_wait = 30, sra_env = "sra_env",
                      rgi_env = "rgi_env") {
   check_rgi_args(aligner, include_wildcard, include_other_models, keep_bam)
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
   accessions <- check_runs(runs)
   check_whole_numbers(threads, "threads", single = TRUE)
   check_card_db(card_db, include_wildcard, include_other_models)
@@ -141,7 +144,8 @@ rgi_runs <- function(runs, card_db = "../localDB", aligner = "kma",
     outputs = rgi_outputs(outdir, combos),
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
     work = rgi_work(combos, card_db, keep_bam, threads, rgi_env, quiet),
-    output_col = "gene_mapping", done = "mapped", overwrite = overwrite
+    output_col = "gene_mapping", done = "mapped", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }

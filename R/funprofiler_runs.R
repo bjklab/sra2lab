@@ -72,6 +72,7 @@
 #' to be made. Profiles left unfinished by an interrupted, killed or crashed R
 #' session are made again, not skipped (see [smash_runs()]).
 #'
+#' @inheritSection smash_runs Retries and resumed downloads
 #' @inheritParams smash_runs
 #' @param database Path to a KO reference sketch (`.sig.zip` or `.sbt.zip`)
 #'   for `funcprofiler`. Defaults to `"../KOs_sketched_scaled_1000.sig.zip"`.
@@ -115,9 +116,11 @@ funprofiler_runs <- function(runs,
                              outdir = file.path("data", "funprofiler"),
                              working_file = "working_data.fastq.gz",
                              threads = 6, quiet = FALSE, overwrite = FALSE,
+                             retries = 2, retry_wait = 30,
                              sra_env = "sra_env",
                              funprofiler_env = "funprofiler_env") {
   check_flag(quiet, "quiet")
+  check_retries(retries, retry_wait)
   accessions <- check_runs(runs)
   check_ko_args(k, scaled, threshold_bp)
   check_whole_numbers(threads, "threads", single = TRUE)
@@ -136,7 +139,8 @@ funprofiler_runs <- function(runs,
     outputs = ko_outputs(outdir, combos),
     get_reads = sra_reads(working_file, threads, sra_env, quiet),
     work = ko_work(combos, database, threshold_bp, funprofiler_env, quiet),
-    output_col = "profile", done = "profiled", overwrite = overwrite
+    output_col = "profile", done = "profiled", overwrite = overwrite,
+    retries = retries, retry_wait = retry_wait
   )
   invisible(result)
 }
