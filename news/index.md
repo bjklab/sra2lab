@@ -1,5 +1,12 @@
 # Changelog
 
+## sra2lab 0.5.1
+
+### Documentation
+
+- The README and pkgdown site now show the kmerverse logo, as *sra2lab*
+  is part of the [kmerverse](https://bjklab.github.io/kmerverse/).
+
 ## sra2lab 0.5.0
 
 ### More reliable downloads and streams

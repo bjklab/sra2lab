@@ -5,6 +5,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Conda Environments for SRA Download and Metagenomic Profiling • sra2lab</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
@@ -12,6 +17,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Conda Environments for SRA Download and Metagenomic Profiling">
 <meta name="description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash, fmh-funprofiler and the CARD Resistance Gene Identifier, RGI). Retrieves run-level SRA and BioSample metadata for a BioProject. SRA runs or local reads can be sketched (sourmash), profiled taxonomically (sylph) or functionally (fmh-funprofiler), or searched for antibiotic resistance genes (RGI), one sample at a time to keep local storage small.">
 <meta property="og:description" content="Creates and documents conda environments for the tools used to find and download sequence data from the NCBI Sequence Read Archive (SRA Toolkit and EDirect) and to profile it (sylph, sourmash, fmh-funprofiler and the CARD Resistance Gene Identifier, RGI). Retrieves run-level SRA and BioSample metadata for a BioProject. SRA runs or local reads can be sketched (sourmash), profiled taxonomically (sylph) or functionally (fmh-funprofiler), or searched for antibiotic resistance genes (RGI), one sample at a time to keep local storage small.">
+<meta property="og:image" content="https://bjklab.github.io/sra2lab/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -60,9 +66,13 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="sra2lab">sra2lab<a class="anchor" aria-label="anchor" href="#sra2lab"></a>
-</h1></div>
+<div class="page-header">
+<img src="logo.png" class="logo" alt=""><h1 id="sra2lab-">sra2lab 
+<a class="anchor" aria-label="anchor" href="#sra2lab-"></a>
+</h1>
+</div>
 <p>The <em>sra2lab</em> package sets up and documents the conda environments used to find and download sequence data from the NCBI Sequence Read Archive (SRA) and to profile it. It also retrieves run-level SRA and BioSample metadata for a BioProject, and sketches SRA runs with sourmash (<code><a href="reference/smash_runs.html">smash_runs()</a></code>), profiles their taxa with sylph (<code><a href="reference/sylph_runs.html">sylph_runs()</a></code>), or profiles their KEGG Orthology (KO) content with fmh-funprofiler (<code><a href="reference/funprofiler_runs.html">funprofiler_runs()</a></code>), or finds their antibiotic resistance genes with the CARD Resistance Gene Identifier (<code><a href="reference/rgi_runs.html">rgi_runs()</a></code>), one run at a time, so a whole BioProject can be processed without storing all of its reads locally. <code><a href="reference/smash_stream.html">smash_stream()</a></code>, <code><a href="reference/sylph_stream.html">sylph_stream()</a></code>, <code><a href="reference/funprofiler_stream.html">funprofiler_stream()</a></code> and <code><a href="reference/rgi_stream.html">rgi_stream()</a></code> do the same without storing any reads at all, by streaming each run straight into the tool. <code><a href="reference/local_reads.html">smash_local()</a></code>, <code><a href="reference/local_reads.html">sylph_local()</a></code>, <code><a href="reference/local_reads.html">funprofiler_local()</a></code> and <code><a href="reference/rgi_local.html">rgi_local()</a></code> do the same for reads you already have on disk, found by specimen ID, and <code><a href="reference/multiprocess.html">multiprocess_runs()</a></code> and <code><a href="reference/multiprocess.html">multiprocess_local()</a></code> run several of these pathways on each run or read pair in one pass.</p>
+<p><em>sra2lab</em> is part of the <a href="https://bjklab.github.io/kmerverse/" class="external-link">kmerverse</a>, a set of R packages for microbiome science, molecular epidemiology and microbial genomics that work together.</p>
 <table class="table">
 <colgroup>
 <col width="16%">

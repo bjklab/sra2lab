@@ -33,6 +33,11 @@ and
 [`multiprocess_local()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
 run several of these pathways on each run or read pair in one pass.
 
+*sra2lab* is part of the
+[kmerverse](https://bjklab.github.io/kmerverse/), a set of R packages
+for microbiome science, molecular epidemiology and microbial genomics
+that work together.
+
 | Tool | Setup | Document | Default env |
 |----|----|----|----|
 | [SRA Toolkit](https://github.com/ncbi/sra-tools) + [EDirect](https://www.ncbi.nlm.nih.gov/books/NBK179288/) | [`setup_conda_sra()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md) | [`document_conda_sra()`](https://bjklab.github.io/sra2lab/reference/document_conda.md) | `sra_env` |
