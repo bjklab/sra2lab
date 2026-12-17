@@ -15,7 +15,7 @@ counterpart of [smash_runs()]."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,6 +71,8 @@ counterpart of [smash_runs()].</p>
 <span>  threads <span class="op">=</span> <span class="fl">6</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  retries <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  retry_wait <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  sra_env <span class="op">=</span> <span class="st">"sra_env"</span>,</span>
 <span>  sylph_env <span class="op">=</span> <span class="st">"sylph_env"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -116,6 +118,17 @@ faster but takes several times the disk space.</p></dd>
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
 <dd><p>If `TRUE`, profile runs whose profile file already exists
 again. If `FALSE` (the default), skip them.</p></dd>
+
+
+<dt id="arg-retries">retries<a class="anchor" aria-label="anchor" href="#arg-retries"></a></dt>
+<dd><p>How many more times to try a run that fails before
+recording it as failed (default 2; 0 for no retries). See "Retries and
+resumed downloads".</p></dd>
+
+
+<dt id="arg-retry-wait">retry_wait<a class="anchor" aria-label="anchor" href="#arg-retry-wait"></a></dt>
+<dd><p>Seconds to wait before the first retry of a run
+(default 30); each later retry waits twice as long as the one before.</p></dd>
 
 
 <dt id="arg-sra-env">sra_env<a class="anchor" aria-label="anchor" href="#arg-sra-env"></a></dt>
@@ -173,6 +186,44 @@ whose profile already exists are skipped unless `overwrite = TRUE`, so an
 interrupted job can be restarted with the same call. Profiles left
 unfinished by an interrupted, killed or crashed R session are made again,
 not skipped (see [smash_runs()]).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="retries-and-resumed-downloads">Retries and resumed downloads<a class="anchor" aria-label="anchor" href="#retries-and-resumed-downloads"></a></h2>
+
+
+<p>A run that fails, for example because the connection dropped or NCBI was
+busy, is tried again up to `retries` times (2 by default) before it is
+recorded as failed, after a wait of `retry_wait` seconds (30 by default)
+that doubles with each retry, so the default waits are 30 seconds and 1
+minute. A retry redoes only what failed: if the reads were downloaded
+and extracted but a tool failed, the same reads are used again.</p>
+<p>If a run's download or extraction fails, or the function is interrupted
+during it, the run's download (finished or partial) is kept in the
+folder next to `working_file`, instead of being deleted. The next attempt
+at that run, whether a retry or the same call run again later, resumes
+the download where it stopped instead of starting again. Only one run's
+download is kept: it is deleted when another run is downloaded, or once
+its own reads are extracted. To get the space back without retrying,
+delete the folder (`working_data_sra` for the default `working_file`).</p>
+<p>Run the same call again to retry the runs that still failed: runs whose
+outputs exist are skipped.
+Each failure is also reported straight away, with a
+`[3/120] SRR...: FAILED: &lt;reason&gt;` message, since R shows warnings only
+once the whole call has finished; the reason is kept in the result's
+`message` column.
+Signature
+files that already exist (for the same run and parameters) are skipped
+unless `overwrite = TRUE`, so an interrupted job can be restarted with the
+same call. A run is downloaded only if at least one of its signature files
+still needs sketching, and then only the missing combinations are
+sketched.</p>
+<p>Only finished outputs are skipped. While an output is being made, a hidden,
+empty marker file sits beside it (e.g.
+`.SRR123456_k31_scale1000_seed42_abund.sig.incomplete`), removed once the
+output is written. If R is interrupted (e.g. with Esc or Ctrl-C), the
+unfinished outputs and their markers are removed before it stops; if R is
+killed or the computer crashes, the marker stays, and the next call makes
+that output again instead of skipping it.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

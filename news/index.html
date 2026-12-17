@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,10 +45,17 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="sra2lab-development-version">sra2lab (development version)<a class="anchor" aria-label="anchor" href="#sra2lab-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.5.0" id="sra2lab-050">sra2lab 0.5.0<a class="anchor" aria-label="anchor" href="#sra2lab-050"></a></h2>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
-<ul><li>The installation instructions now use <code>pak::pak("bjklab/sra2lab")</code>, which handles dependencies more reliably than <code>devtools::install_github()</code>. pak doesn’t build vignettes, so the README and help pages link to them on the package website instead.</li>
+<h3 id="more-reliable-downloads-and-streams-0-5-0">More reliable downloads and streams<a class="anchor" aria-label="anchor" href="#more-reliable-downloads-and-streams-0-5-0"></a></h3>
+<ul><li><p>A run that fails in <code><a href="../reference/smash_runs.html">smash_runs()</a></code>, <code><a href="../reference/sylph_runs.html">sylph_runs()</a></code>, <code><a href="../reference/funprofiler_runs.html">funprofiler_runs()</a></code>, <code><a href="../reference/rgi_runs.html">rgi_runs()</a></code>, their <code>*_stream()</code> twins or <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> is now tried again before it is recorded as failed, with the new <code>retries</code> (default 2) and <code>retry_wait</code> (default 30 seconds, doubling with each retry) arguments. A retry redoes only what failed, reusing a run’s reads if they were downloaded. Use <code>retries = 0</code> for the previous behaviour.</p></li>
+<li><p>The <code>*_runs()</code> functions and <code><a href="../reference/multiprocess.html">multiprocess_runs()</a></code> now keep a run’s download if it fails or is interrupted partway, so the next attempt (a retry, or the same call run again) resumes it with <code>prefetch</code> instead of starting again. One run’s download is kept at most, in the <code>working_data_sra</code> folder next to <code>working_file</code>.</p></li>
+<li><p>The <code>*_stream()</code> functions now stop a stream that has stalled, rather than waiting forever: if neither <code>fastq-dump</code> nor the tool does any work (uses any CPU time) for <code>stall_timeout</code> seconds (new argument, default 300), the stream is stopped and the run fails with a message saying so, and is then retried. <code>stall_timeout = Inf</code> turns this off.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-5-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-5-0"></a></h3>
+<ul><li><p>New README section, “If a run stalls or stops”, on retries, resumed downloads, stalled streams, running out of memory, and keeping long jobs running.</p></li>
+<li><p>The installation instructions now use <code>pak::pak("bjklab/sra2lab")</code>, which handles dependencies more reliably than <code>devtools::install_github()</code>. pak doesn’t build vignettes, so the README and help pages link to them on the package website instead.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

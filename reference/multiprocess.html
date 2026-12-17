@@ -67,7 +67,7 @@ other."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -166,6 +166,8 @@ other.</p>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  retries <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  retry_wait <span class="op">=</span> <span class="fl">30</span>,</span>
 <span>  sra_env <span class="op">=</span> <span class="st">"sra_env"</span>,</span>
 <span>  smash_env <span class="op">=</span> <span class="st">"smash_env"</span>,</span>
 <span>  sylph_env <span class="op">=</span> <span class="st">"sylph_env"</span>,</span>
@@ -279,6 +281,21 @@ Positron or RStudio, where forking fails or is unreliable.</p></dd>
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
 <dd><p>If `TRUE`, make outputs that already exist again. If
 `FALSE` (the default), skip them.</p></dd>
+
+
+<dt id="arg-retries">retries<a class="anchor" aria-label="anchor" href="#arg-retries"></a></dt>
+<dd><p>For `multiprocess_runs()`, how many more times to try a
+run whose download, or any pathway, fails before recording it as
+failed (default 2; 0 for no retries). A retry redoes only what failed:
+only the failed pathways, with the same reads if they were downloaded.
+A download that fails is kept and resumed; see [smash_runs()],
+"Retries and resumed downloads".</p></dd>
+
+
+<dt id="arg-retry-wait">retry_wait<a class="anchor" aria-label="anchor" href="#arg-retry-wait"></a></dt>
+<dd><p>For `multiprocess_runs()`, seconds to wait before the
+first retry of a run (default 30); each later retry waits twice as
+long as the one before.</p></dd>
 
 
 <dt id="arg-sra-env">sra_env<a class="anchor" aria-label="anchor" href="#arg-sra-env"></a></dt>

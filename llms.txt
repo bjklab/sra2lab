@@ -446,8 +446,10 @@ restarted with the same call (`overwrite = TRUE` sketches them again).
 Only finished files are skipped: an output left half-written by an
 interrupted, killed or crashed R session is made again (each function
 marks the outputs it is making with a hidden `.<file>.incomplete` file
-until they are written). A run that fails to download or sketch is
-reported with a warning, and the remaining runs still go ahead.
+until they are written). A run that fails to download or sketch is tried
+again, up to twice by default; if it still fails, it is reported with a
+warning, and the remaining runs still go ahead. See [If a run stalls or
+stops](#if-a-run-stalls-or-stops).
 
 `prefetch`, `fasterq-dump` and `sourmash` print a lot of progress
 output; `smash_runs(..., quiet = TRUE)` hides it (the default is
@@ -517,13 +519,16 @@ column.
 downloaded while the tool runs, so the `*_stream()` functions are more
 likely to fail than the `*_runs()` functions if the connection is slow,
 drops out or is unreliable, or if NCBI is busy. A run whose stream is
-cut off fails, rather than being processed from part of its reads, and
-is recorded as `"failed"`; run the same call again to retry it. On an
-unreliable connection, use the `*_runs()` functions, which finish each
-download before processing it. Also, `fastq-dump` is single-threaded, so
-for large runs on a fast connection the `*_runs()` functions can be
-quicker, and a stream can only be read once, so with several `k` and
-`scaled` combinations
+cut off fails, rather than being processed from part of its reads, and a
+stream that stalls is stopped after 5 minutes without progress
+(`stall_timeout`); either way the run is streamed again, up to twice by
+default, before it is recorded as `"failed"`. On an unreliable
+connection, use the `*_runs()` functions, which finish each download
+before processing it and resume a download that was cut off. See [If a
+run stalls or stops](#if-a-run-stalls-or-stops). Also, `fastq-dump` is
+single-threaded, so for large runs on a fast connection the `*_runs()`
+functions can be quicker, and a stream can only be read once, so with
+several `k` and `scaled` combinations
 ([`funprofiler_stream()`](https://bjklab.github.io/sra2lab/reference/funprofiler_stream.md))
 or aligners
 ([`rgi_stream()`](https://bjklab.github.io/sra2lab/reference/rgi_stream.md)),
@@ -832,6 +837,88 @@ for RGI; and `smash_outdir`, `sylph_outdir`, `funprofiler_outdir` and
 `process` column naming the pathway. If one pathway fails for a sample,
 the others still run; if the download fails, all of that sample’s
 outputs fail.
+
+## If a run stalls or stops
+
+Downloading from the SRA depends on the network and on NCBI, so some
+runs will fail now and then. The `*_runs()`, `*_stream()` and
+[`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
+functions deal with most failures without help:
+
+- **Failed runs are tried again.** A run that fails is retried up to
+  `retries` times (2 by default), after a wait of `retry_wait` seconds
+  (30 by default) that doubles each time, so 30 seconds and then 1
+  minute. A retry redoes only what failed: if a run’s reads were
+  downloaded but a tool failed, the same reads are used again. You will
+  see a message such as:
+
+      [4/53] SRR41944120: prefetch failed (exit status 3); retrying in 30 seconds (retry 1 of 2) ...
+
+  Use `retries = 0` to record failures straight away, or a larger
+  `retries` and `retry_wait` on a poor connection.
+
+- **Downloads resume.** If a `*_runs()` or
+  [`multiprocess_runs()`](https://bjklab.github.io/sra2lab/reference/multiprocess.md)
+  download is cut off, the part already downloaded is kept (in the
+  `working_data_sra` folder next to the working file), and the next
+  attempt at that run carries on from where it stopped, instead of
+  starting again.
+
+- **Stalled streams are stopped.** A connection can stall without
+  dropping, leaving a `*_stream()` function waiting forever. If neither
+  `fastq-dump` nor the tool does any work for `stall_timeout` seconds
+  (300, i.e. 5 minutes, by default), the stream is stopped and the run
+  fails with a message saying it stalled, and is then retried. A tool
+  that is busy, even for a long time, is not stopped. Use
+  `stall_timeout = Inf` to turn this off.
+
+If runs still fail, or the whole call stops:
+
+1.  **Run the same call again.** Finished outputs are skipped, so only
+    the failed runs are tried again, and outputs left half-made by an
+    interrupted call are made again. A download the previous call left
+    unfinished is resumed. To keep trying until every run succeeds:
+
+    ``` r
+
+    for (attempt in 1:5) {
+      res <- sylph_runs(to_sketch)
+      if (!any(res$status == "failed")) break
+      Sys.sleep(300)    # wait 5 minutes before the next round
+    }
+    res[res$status == "failed", c("run_accession", "message")]
+    ```
+
+2.  **On an unreliable connection, use `*_runs()` rather than
+    `*_stream()`.** A download that is cut off resumes; a stream that is
+    cut off starts again from the beginning.
+
+3.  **Check for running out of memory.** If R stops without an error, or
+    your editor reports that the R session crashed or restarted, the
+    computer probably ran out of memory. sylph needs about 4 GB with the
+    GTDB r232 database, on top of R and your editor. On Linux or WSL2,
+    run `sudo dmesg | grep -i -E "killed process|out of memory"`
+    straight afterwards to check. WSL2 can only use half of the
+    computer’s memory by default; see [Memory, disk space and long
+    jobs](https://bjklab.github.io/sra2lab/articles/windows-wsl.html#memory-disk-space-and-long-jobs)
+    to allow more.
+
+4.  **Keep long jobs running.** Jobs stop if the computer sleeps, and a
+    job run from an editor’s console stops if the editor loses its
+    connection (for example to WSL2). Set the computer not to sleep, and
+    run long jobs as a script from a terminal, inside `tmux`
+    (`sudo apt install tmux` on Ubuntu or WSL2) so that the job carries
+    on if the terminal is closed:
+
+    ``` bash
+    tmux new -s sra2lab          # reattach later with: tmux attach -t sra2lab
+    Rscript my_script.R
+    ```
+
+5.  **On WSL2 with a VPN**, connections can stall instead of failing. If
+    streams or downloads stall only while the VPN is on, setting
+    `networkingMode=mirrored` in the `[wsl2]` section of `.wslconfig`
+    (Windows 11), then running `wsl --shutdown`, often helps.
 
 ## Notes
 

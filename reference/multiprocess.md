@@ -63,6 +63,8 @@ multiprocess_runs(
   parallel = FALSE,
   quiet = FALSE,
   overwrite = FALSE,
+  retries = 2,
+  retry_wait = 30,
   sra_env = "sra_env",
   smash_env = "smash_env",
   sylph_env = "sylph_env",
@@ -173,6 +175,21 @@ multiprocess_local(
 
   If \`TRUE\`, make outputs that already exist again. If \`FALSE\` (the
   default), skip them.
+
+- retries:
+
+  For \`multiprocess_runs()\`, how many more times to try a run whose
+  download, or any pathway, fails before recording it as failed (default
+  2; 0 for no retries). A retry redoes only what failed: only the failed
+  pathways, with the same reads if they were downloaded. A download that
+  fails is kept and resumed; see \[smash_runs()\], "Retries and resumed
+  downloads".
+
+- retry_wait:
+
+  For \`multiprocess_runs()\`, seconds to wait before the first retry of
+  a run (default 30); each later retry waits twice as long as the one
+  before.
 
 - sra_env:
 

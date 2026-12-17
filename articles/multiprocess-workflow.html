@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sra2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -431,10 +431,15 @@ download: a large run can show nothing after “downloading (prefetch) …”
 or “extracting and compressing reads (fasterq-dump) …” for many minutes.
 For a first run, or on an unreliable connection, leave
 <code>quiet</code> at its default (<code>FALSE</code>). Either way, a
-run that fails is reported straight away, with a line such as
+run that fails is tried again, up to twice by default
+(<code>retries</code>), with a line such as
+<code>[2/8] SRR41520919: fasterq-dump failed (exit status N); retrying in 30 seconds (retry 1 of 2) ...</code>,
+and a download that was cut off resumes where it stopped. A run that
+still fails is reported straight away, with a line such as
 <code>[2/8] SRR41520919: FAILED: fasterq-dump failed (exit status N). ...</code>;
 the reason is kept in the result’s <code>message</code> column, and
-running the same call again retries only the failed runs.</p>
+running the same call again retries only the failed runs. See <a href="https://bjklab.github.io/sra2lab/#if-a-run-stalls-or-stops">If a
+run stalls or stops</a>.</p>
 <div class="section level3">
 <h3 id="running-the-pathways-in-parallel">Running the pathways in parallel<a class="anchor" aria-label="anchor" href="#running-the-pathways-in-parallel"></a>
 </h3>
