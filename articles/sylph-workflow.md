@@ -68,6 +68,17 @@ dir.create(analysis_dir, recursive = TRUE, showWarnings = FALSE)
 setwd(analysis_dir)
 ```
 
+If you don’t have the database yet, download it into the directory above
+(once per computer; it needs `wget`). It is large, so check afterwards
+that the download finished: sylph rejects an incomplete `.syl2db` file.
+
+``` r
+
+system("wget -P ../ http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv2.syl2db", intern = TRUE)
+file.exists("../gtdb-r232-c200-dbv2.syl2db")
+#> [1] TRUE
+```
+
 ## 2. Set up and document the conda environments
 
 [`sylph_runs()`](https://bjklab.github.io/sra2lab/reference/sylph_runs.md)

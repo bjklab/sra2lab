@@ -33,10 +33,14 @@ You need:
   `~/miniconda3/bin/conda` by default; see
   [`?conda_bin`](https://bjklab.github.io/sra2lab/reference/conda_bin.md)
   if yours is elsewhere.
-- **A KO reference sketch.** Pre-built KO sketches are at
-  <https://zenodo.org/records/10045253>. This vignette uses
-  `KOs_sketched_scaled_1000.sig.zip` (about 100 MB), which has protein
-  k-mer sizes 7, 11 and 15 at scaled = 1000.
+- **A KO reference sketch.** Pre-built KO sketches are on Zenodo, at
+  <https://zenodo.org/records/10981414> (version 2 of the record, April
+  2024). This vignette uses `KOs_sketched_scaled_1000.sig.zip` (about
+  100 MB), which has protein k-mer sizes 7, 11 and 15 at scaled = 1000.
+  Version 1 of the record, <https://zenodo.org/records/10045253>
+  (October 2023), has the same file (identical size and checksum), so
+  either gives the same results, but not the sketches at other scaled
+  values (step 4).
 - **Internet access** to NCBI, and enough disk space in the analysis
   directory for one run’s download, its reads, and the temporary files
   `fasterq-dump` writes while extracting them (several times the
@@ -71,6 +75,16 @@ library(sra2lab)
 analysis_dir <- "~/projects/PRJNA1556220"
 dir.create(analysis_dir, recursive = TRUE, showWarnings = FALSE)
 setwd(analysis_dir)
+```
+
+If you don’t have the KO sketch yet, download it into the directory
+above (once per computer; it needs `wget`):
+
+``` r
+
+system("wget -P ../ https://zenodo.org/records/10981414/files/KOs_sketched_scaled_1000.sig.zip", intern = TRUE)
+file.exists("../KOs_sketched_scaled_1000.sig.zip")
+#> [1] TRUE
 ```
 
 ## 2. Set up and document the conda environments
@@ -235,8 +249,16 @@ The settings:
   33 and 45). k = 11 is the setting used in the fmh-funprofiler
   examples.
 - **`scaled`** is the sketch’s scaled value, and must not be smaller
-  than the database’s (1000 here). Sketches at other scaled values are
-  at <https://zenodo.org/records/10981414>.
+  than the database’s (1000 here). The same Zenodo record,
+  <https://zenodo.org/records/10981414>, also has
+  `KOs_sketched_scaled_500.sig.zip`, and one file per protein k (7, 11
+  or
+  15. at each of scaled = 10, 50, 100, 150, 200, 250 and 500, named
+      `KO_AA_sketch_scaled_<scaled>_k<k>.sig.zip` (from about 70 MB to 4
+      GB), so you can download only the k you need. Version 1 of the
+      record, <https://zenodo.org/records/10045253>, has only the scaled
+      = 1000 and 500 sketches and three sourmash search-tree
+      (`.sbt.zip`) files.
 - **`threshold_bp`** (default 1000) is the minimum estimated overlap, in
   base pairs, for a KO to be reported.
 

@@ -170,16 +170,27 @@ database isn’t found.
   default).
 
 - **[`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md):
-  a KEGG Orthology (KO) sketch.** Pre-built KO sketches are at
-  <https://zenodo.org/records/10045253>. The default,
+  a KEGG Orthology (KO) sketch.** Pre-built KO sketches are on Zenodo,
+  at <https://zenodo.org/records/10981414> (version 2 of the record,
+  April 2024). The default,
   `database = "../KOs_sketched_scaled_1000.sig.zip"` (about 100 MB),
   expects `KOs_sketched_scaled_1000.sig.zip` in the directory above your
   working directory; it has protein k = 7, 11 and 15 at scaled = 1000.
-  Sketches at other scaled values are at
-  <https://zenodo.org/records/10981414>.
+  The record also has `KOs_sketched_scaled_500.sig.zip`, and one file
+  per protein k (7, 11 or 15) at each of scaled = 10, 50, 100, 150, 200,
+  250 and 500, named `KO_AA_sketch_scaled_<scaled>_k<k>.sig.zip` (from
+  about 70 MB to 4 GB), so you can download only the k you need.
   [`funprofiler_runs()`](https://bjklab.github.io/sra2lab/reference/funprofiler_runs.md)
   checks that the database has each requested `k` and that `scaled` is
   not smaller than the database’s.
+
+  Version 1 of the record, <https://zenodo.org/records/10045253>
+  (October 2023), has only `KOs_sketched_scaled_1000.sig.zip`,
+  `KOs_sketched_scaled_500.sig.zip` and three sourmash search-tree files
+  (`KOs_sbt_scaled_1000_k_<k>.sbt.zip`). Its
+  `KOs_sketched_scaled_1000.sig.zip` is the same file as version 2’s
+  (identical size and checksum), so either download gives the same
+  results.
 
 - **[`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md):
   CARD reference data, loaded with RGI.** RGI needs CARD’s data
@@ -190,6 +201,43 @@ database isn’t found.
   it.
   [`rgi_runs()`](https://bjklab.github.io/sra2lab/reference/rgi_runs.md)
   checks that it holds the data the chosen options need.
+
+To download all three at once, run this from R once per computer, with
+an analysis directory as the working directory, so that the databases
+land in the directory above it where the functions look by default. It
+needs `wget` and `tar`, and `rgi_env` from
+[`setup_conda_rgi()`](https://bjklab.github.io/sra2lab/reference/setup_conda.md):
+
+``` r
+
+# sylph: GTDB r232 two-stage database (about 20 GB)
+system("wget -P ../ http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv2.syl2db", intern = TRUE)
+
+# funprofiler: KO sketch, protein k = 7, 11 and 15 at scaled = 1000
+system("wget -P ../ https://zenodo.org/records/10981414/files/KOs_sketched_scaled_1000.sig.zip", intern = TRUE)
+
+# RGI: download the latest CARD data, annotate it and load it into ../localDB
+system("cd ../ && \
+        wget -O data https://card.mcmaster.ca/latest/data && \
+        tar -xvf data ./card.json && \
+        conda run -n rgi_env rgi card_annotation -i card.json && \
+        conda run -n rgi_env rgi load -i card.json --local \\
+          --card_annotation card_database_v4.0.2.fasta \\
+          --card_annotation_all_models card_database_v4.0.2_all.fasta && \
+        conda run -n rgi_env rgi database --version --local", intern = TRUE)
+#> ... "4.0.2"   <- the CARD version: record it with your methods
+
+# check that CARD loaded: both should be TRUE
+file.exists("../localDB/card_reference.fasta",
+            "../localDB/card_reference_all.fasta")
+#> [1] TRUE TRUE
+```
+
+`rgi card_annotation` names its files after the CARD version, here
+4.0.2. If CARD has released a newer version, `rgi load` will fail to
+find those names: check the names of the `card_database_v*.fasta` files
+written to the directory above, and change them in the `rgi load` line
+to match.
 
 To use a database somewhere else, or a different one, pass its path as
 `database` (or `card_db` for RGI).
@@ -531,7 +579,7 @@ works the same way again, but gives each run a functional profile: the
 KEGG Orthology groups (KOs) found in its reads, with their relative
 abundances. It needs a KO reference sketch, such as
 `KOs_sketched_scaled_1000.sig.zip` from
-[Zenodo](https://zenodo.org/records/10045253) (see [Reference
+[Zenodo](https://zenodo.org/records/10981414) (see [Reference
 databases](#reference-databases-sylph-funprofiler-and-rgi)); by default
 it looks for `../KOs_sketched_scaled_1000.sig.zip`.
 
@@ -594,7 +642,9 @@ conda run -n rgi_env rgi load -i card.json --local \
 ```
 
 (`rgi card_annotation` names its files after the CARD version, here
-4.0.2.) Then, from the analysis directory:
+4.0.2.) To do the same from R instead, see [Reference
+databases](#reference-databases-sylph-funprofiler-and-rgi). Then, from
+the analysis directory:
 
 ``` r
 
