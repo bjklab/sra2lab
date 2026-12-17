@@ -1,4 +1,4 @@
-# sra2lab
+# sra2lab <a href="https://bjklab.github.io/kmerverse/"><img src="man/figures/logo.png" align="right" height="139" alt="Part of the kmerverse" /></a>
 
 The *sra2lab* package sets up and documents the conda environments used to
 find and download sequence data from the NCBI Sequence Read Archive (SRA) and
@@ -16,6 +16,10 @@ tool.
 reads you already have on disk, found by specimen ID, and
 `multiprocess_runs()` and `multiprocess_local()` run several of these
 pathways on each run or read pair in one pass.
+
+*sra2lab* is part of the [kmerverse](https://bjklab.github.io/kmerverse/),
+a set of R packages for microbiome science, molecular epidemiology and
+microbial genomics that work together.
 
 | Tool | Setup | Document | Default env |
 |------|-------|----------|-------------|
